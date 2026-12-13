@@ -3,7 +3,6 @@ package dev.lilrajoo.routines.ui.setup
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationManager
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -131,15 +130,16 @@ fun settingsFixIntent(context: Context, id: String): Intent? = when (id) {
     else -> null
 }
 
-/** Starts [intent]; if no activity handles it, falls back to the app's details page. */
+/** Starts [intent]; if it cannot be opened, falls back to the app's details page. */
 fun startSafely(context: Context, intent: Intent) {
     try {
         context.startActivity(intent)
-    } catch (e: ActivityNotFoundException) {
-        Log.w(TAG, "No activity for ${intent.action}; opening app details", e)
+    } catch (e: Exception) {
+        // ActivityNotFoundException or SecurityException (some OEM settings pages are not exported to us).
+        Log.w(TAG, "Cannot open ${intent.action}; opening app details", e)
         try {
             context.startActivity(appDetailsIntent(context))
-        } catch (e2: ActivityNotFoundException) {
+        } catch (e2: Exception) {
             Log.e(TAG, "App details page unavailable", e2)
         }
     }

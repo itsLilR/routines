@@ -13,6 +13,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Place
+import android.util.Log
+import kotlin.coroutines.cancellation.CancellationException
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -41,6 +43,7 @@ import dev.lilrajoo.routines.data.RuleEntity
 import dev.lilrajoo.routines.engine.TimeTriggerScheduler
 import kotlinx.coroutines.launch
 
+const val SAVE_FAILED = "Could not update the rule"
 const val ALARM_FAILED = "Saved, but the time alarm couldn't be set"
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -104,8 +107,15 @@ fun RulesScreen(
                             checked = rule.enabled,
                             onCheckedChange = { enabled ->
                                 scope.launch {
-                                    container.ruleDao.setEnabled(rule.id, enabled)
-                                    if (!TimeTriggerScheduler.rearmAllSafely(context)) notify(ALARM_FAILED)
+                                    try {
+                                        container.ruleDao.setEnabled(rule.id, enabled)
+                                        if (!TimeTriggerScheduler.rearmAllSafely(context)) notify(ALARM_FAILED)
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        Log.e("RulesScreen", "Changing the rule failed", e)
+                                        notify(SAVE_FAILED)
+                                    }
                                 }
                             },
                         )
@@ -128,7 +138,15 @@ fun RulesScreen(
                 TextButton(onClick = {
                     deleting = null
                     scope.launch {
-                        container.ruleDao.delete(rule)
+                        try {
+                            container.ruleDao.delete(rule)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.e("RulesScreen", "Deleting the rule failed", e)
+                            notify(SAVE_FAILED)
+                            return@launch
+                        }
                         val cancelled = try {
                             TimeTriggerScheduler.cancel(context, rule.id)
                             true
