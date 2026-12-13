@@ -12,6 +12,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import android.util.Log
+import kotlin.coroutines.cancellation.CancellationException
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -155,8 +157,15 @@ fun RuleEditorScreen(
                                     container.ruleDao.upsert(d.toEntity(registry))
                                     if (!TimeTriggerScheduler.rearmAllSafely(context)) notify(ALARM_FAILED)
                                     onDone()
+                                } catch (e: CancellationException) {
+                                    throw e
                                 } catch (e: IllegalArgumentException) {
                                     saveFailed = e.message ?: "Could not save"
+                                    saving = false
+                                } catch (e: Exception) {
+                                    // Database errors (disk full, locked) must not crash the app or leave Save stuck.
+                                    Log.e("RuleEditor", "Saving the rule failed", e)
+                                    saveFailed = "Could not save"
                                     saving = false
                                 }
                             }
