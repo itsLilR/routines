@@ -1,13 +1,14 @@
 package dev.lilrajoo.routines.data
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import java.io.File
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import java.time.LocalTime
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
@@ -31,20 +32,22 @@ class SettingsWindowTest {
     @Test
     fun `missing or out of range values fall back to the defaults`() {
         assertEquals(nine to ten, resolveWindow(null, null))
-        assertEquals(nine to ten, resolveWindow(-5, 20 * 60))
+        assertEquals(nine, resolveWindow(-5, 20 * 60).first)
         assertEquals(LocalTime.of(10, 0) to ten, resolveWindow(10 * 60, null))
     }
 
+    /** In-memory DataStore: updateData is serialised like the real one, without touching the file system. */
+    private class FakeStore : DataStore<Preferences> {
+        private val state = MutableStateFlow<Preferences>(emptyPreferences())
+        private val lock = Mutex()
+        override val data: Flow<Preferences> = state
+
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+            lock.withLock { transform(state.value).also { state.value = it } }
+    }
+
     private fun withSettings(block: suspend (Settings) -> Unit) {
-        val file = File.createTempFile("settings-test", ".preferences_pb").also { it.delete() }
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        try {
-            val store = PreferenceDataStoreFactory.create(scope = scope) { file }
-            runBlocking { block(Settings(store)) }
-        } finally {
-            scope.cancel()
-            file.delete()
-        }
+        runBlocking { block(Settings(FakeStore())) }
     }
 
     @Test

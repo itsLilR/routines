@@ -46,11 +46,11 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState {
     }
 
     val windowStart: Flow<LocalTime> = dataStore.data.map {
-        minutesToTime(it[windowStartKey], DEFAULT_WINDOW_START)
+        resolveWindow(it[windowStartKey], it[windowEndKey]).first
     }
 
     val windowEnd: Flow<LocalTime> = dataStore.data.map {
-        minutesToTime(it[windowEndKey], DEFAULT_WINDOW_END)
+        resolveWindow(it[windowStartKey], it[windowEndKey]).second
     }
 
     /** Empty means reminders apply everywhere. */
@@ -93,16 +93,25 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState {
         dataStore.edit { it[quickAmountsKey] = Json.encodeToString(quickAmountsSerializer, value) }
     }
 
-    suspend fun setWindowStart(value: LocalTime) {
-        dataStore.edit { it[windowStartKey] = timeToMinutes(value) }
-    }
-
-    suspend fun setWindowEnd(value: LocalTime) {
-        dataStore.edit { it[windowEndKey] = timeToMinutes(value) }
+    /** Writes both ends in one edit, so a cancelled caller can never leave a start after the end. */
+    suspend fun setWindow(start: LocalTime, end: LocalTime) {
+        require(start < end) { "window start must be before its end" }
+        dataStore.edit {
+            it[windowStartKey] = timeToMinutes(start)
+            it[windowEndKey] = timeToMinutes(end)
+        }
     }
 
     suspend fun setWaterPlaceIds(value: Set<Long>) {
         dataStore.edit { it[waterPlacesKey] = value.map { id -> id.toString() }.toSet() }
+    }
+
+    /** Atomically reads, transforms and stores the water place ids. */
+    suspend fun updateWaterPlaceIds(transform: (Set<Long>) -> Set<Long>) {
+        dataStore.edit { prefs ->
+            val next = transform(decodePlaceIds(prefs[waterPlacesKey]))
+            prefs[waterPlacesKey] = next.map { id -> id.toString() }.toSet()
+        }
     }
 
     /** Atomically reads, transforms and stores the inside-areas map; returns the new value. */
@@ -117,10 +126,6 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState {
         return result
     }
 
-    suspend fun setInsidePlaceAreas(value: Map<Long, Set<Long>>) {
-        dataStore.edit { it[insideAreasKey] = Json.encodeToString(insideAreasSerializer, value) }
-    }
-
     suspend fun setLastWaterEventMillis(value: Long?) {
         dataStore.edit { prefs ->
             if (value == null) prefs.remove(lastWaterEventKey) else prefs[lastWaterEventKey] = value
@@ -133,10 +138,11 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState {
 
     private companion object {
         const val DEFAULT_GOAL_ML = 2500
-        val DEFAULT_WINDOW_START: LocalTime = LocalTime.of(9, 0)
-        val DEFAULT_WINDOW_END: LocalTime = LocalTime.of(22, 0)
     }
 }
+
+private val DEFAULT_WINDOW_START: LocalTime = LocalTime.of(9, 0)
+private val DEFAULT_WINDOW_END: LocalTime = LocalTime.of(22, 0)
 
 private val DEFAULT_QUICK_AMOUNTS = listOf(250, 500)
 private val quickAmountsDecoder = ListSerializer(Int.serializer())
@@ -155,3 +161,10 @@ internal fun decodePlaceIds(raw: Set<String>?): Set<Long> =
 
 internal fun minutesToTime(minutes: Int?, default: LocalTime): LocalTime =
     if (minutes != null && minutes in 0 until 24 * 60) LocalTime.of(minutes / 60, minutes % 60) else default
+
+/** The stored window, or the defaults for each end that is missing; both defaults if start is not before end. */
+internal fun resolveWindow(startMin: Int?, endMin: Int?): Pair<LocalTime, LocalTime> {
+    val start = minutesToTime(startMin, DEFAULT_WINDOW_START)
+    val end = minutesToTime(endMin, DEFAULT_WINDOW_END)
+    return if (start < end) start to end else DEFAULT_WINDOW_START to DEFAULT_WINDOW_END
+}
