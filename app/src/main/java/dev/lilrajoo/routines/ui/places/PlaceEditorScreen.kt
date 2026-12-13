@@ -38,6 +38,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -141,10 +142,7 @@ fun PlaceEditorScreen(
 
     if (!loaded) return
 
-    Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
@@ -157,10 +155,14 @@ fun PlaceEditorScreen(
             areas = areas,
             selected = selected,
             onTap = ::setPin,
-            modifier = Modifier.fillMaxWidth().height(380.dp),
+            modifier = Modifier.fillMaxWidth().height(300.dp).clipToBounds(),
         )
         Text("Tap the map to move the selected area's pin.", style = MaterialTheme.typography.bodySmall)
 
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
         Text("Areas")
         areas.forEachIndexed { index, area ->
             Row(
@@ -212,6 +214,7 @@ fun PlaceEditorScreen(
             ) { Text("Save") }
             TextButton(onClick = onDone) { Text("Cancel") }
         }
+        }
     }
 }
 
@@ -256,8 +259,6 @@ private fun PlaceMap(
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
-            // Keep the page's scroll from stealing pans and pinches on the map.
-            setOnTouchListener { v, _ -> v.parent?.requestDisallowInterceptTouchEvent(true); false }
             controller.setZoom(16.0)
             val first = areas.firstOrNull()
             controller.setCenter(if (first != null) GeoPoint(first.lat, first.lng) else GeoPoint(51.5074, -0.1278))

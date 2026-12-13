@@ -35,6 +35,7 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState {
     private val setupCompleteKey = booleanPreferencesKey("setup_complete")
     private val liveCardKey = booleanPreferencesKey("live_card_enabled")
     private val autoUpdateCheckKey = booleanPreferencesKey("auto_update_check")
+    private val themeModeKey = stringPreferencesKey("theme_mode")
     private val lastNotifiedUpdateKey = stringPreferencesKey("last_notified_update")
 
     private val quickAmountsSerializer = ListSerializer(Int.serializer())
@@ -77,6 +78,14 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState {
 
     /** Daily background check for a new release; on by default. */
     val autoUpdateCheck: Flow<Boolean> = dataStore.data.map { it[autoUpdateCheckKey] ?: true }
+
+    /** App theme; follows the phone unless the user picks light or dark. */
+    val themeMode: Flow<dev.lilrajoo.routines.ui.theme.ThemeMode> =
+        dataStore.data.map { dev.lilrajoo.routines.ui.theme.ThemeMode.fromKey(it[themeModeKey]) }
+
+    suspend fun setThemeMode(mode: dev.lilrajoo.routines.ui.theme.ThemeMode) {
+        dataStore.edit { it[themeModeKey] = mode.key }
+    }
 
     suspend fun setAutoUpdateCheck(value: Boolean) {
         dataStore.edit { it[autoUpdateCheckKey] = value }

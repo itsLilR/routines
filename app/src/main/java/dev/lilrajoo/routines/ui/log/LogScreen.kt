@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,7 +47,7 @@ private val FailRed = Color(0xFFC62828)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LogScreen(container: AppContainer, modifier: Modifier = Modifier) {
+fun LogScreen(container: AppContainer, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val entries by container.logDao.observeRecent(LOG_LIMIT).collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var confirmClear by remember { mutableStateOf(false) }
@@ -56,6 +57,11 @@ fun LogScreen(container: AppContainer, modifier: Modifier = Modifier) {
         topBar = {
             TopAppBar(
                 title = { Text("Log") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
                 actions = {
                     IconButton(onClick = { confirmClear = true }, enabled = entries.isNotEmpty()) {
                         Icon(Icons.Filled.Delete, contentDescription = "Clear log")
