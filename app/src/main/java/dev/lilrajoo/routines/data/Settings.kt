@@ -33,6 +33,7 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState {
     private val lastWaterEventKey = longPreferencesKey("last_water_event_millis")
     private val colorOsAutostartKey = booleanPreferencesKey("coloros_autostart_confirmed")
     private val setupCompleteKey = booleanPreferencesKey("setup_complete")
+    private val liveCardKey = booleanPreferencesKey("live_card_enabled")
 
     private val quickAmountsSerializer = ListSerializer(Int.serializer())
     private val insideAreasSerializer =
@@ -68,6 +69,13 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState {
     val colorOsAutostartConfirmed: Flow<Boolean> = dataStore.data.map { it[colorOsAutostartKey] ?: false }
 
     val setupComplete: Flow<Boolean> = dataStore.data.map { it[setupCompleteKey] ?: false }
+
+    /** Opt-in Maps-style promoted Live Update for the water reminder; off by default. */
+    val liveCardEnabled: Flow<Boolean> = dataStore.data.map { it[liveCardKey] ?: false }
+
+    suspend fun setLiveCardEnabled(value: Boolean) {
+        dataStore.edit { it[liveCardKey] = value }
+    }
 
     suspend fun setColorOsAutostartConfirmed(value: Boolean) {
         dataStore.edit { it[colorOsAutostartKey] = value }

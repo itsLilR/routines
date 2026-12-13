@@ -2,6 +2,7 @@ package dev.lilrajoo.routines.ui.setup
 
 import android.Manifest
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -24,6 +25,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import dev.lilrajoo.routines.AppContainer
 import dev.lilrajoo.routines.engine.TimeTriggerScheduler
+import dev.lilrajoo.routines.notifications.NotificationChannels
 import dev.lilrajoo.routines.water.WaterReminders
 import dev.lilrajoo.routines.widget.scheduleNextMidnight
 import kotlin.coroutines.cancellation.CancellationException
@@ -32,6 +34,7 @@ import kotlin.coroutines.cancellation.CancellationException
 
 object HealthIds {
     const val NOTIFICATIONS = "notifications"
+    const val POPUP = "popup"
     const val FINE_LOCATION = "fine_location"
     const val BACKGROUND_LOCATION = "background_location"
     const val EXACT_ALARMS = "exact_alarms"
@@ -41,6 +44,8 @@ object HealthIds {
 
 data class PermissionSnapshot(
     val notifications: Boolean,
+    /** The water channel is allowed to show pop-up (heads-up) banners. */
+    val popupAllowed: Boolean,
     val fineLocation: Boolean,
     val backgroundLocation: Boolean,
     val exactAlarms: Boolean,
@@ -58,6 +63,7 @@ data class HealthStatus(
 
 fun healthItems(s: PermissionSnapshot): List<HealthStatus> = listOf(
     HealthStatus(HealthIds.NOTIFICATIONS, "Notifications", s.notifications, required = true),
+    HealthStatus(HealthIds.POPUP, "Pop-up notifications", s.popupAllowed, required = false),
     HealthStatus(HealthIds.FINE_LOCATION, "Precise location", s.fineLocation, required = true),
     // Background location is only grantable after fine location, so it cannot be ok without it.
     HealthStatus(
@@ -93,8 +99,11 @@ private fun granted(context: Context, permission: String): Boolean =
 fun readSnapshot(context: Context, colorOsAutostartConfirmed: Boolean): PermissionSnapshot {
     val alarms = context.getSystemService(AlarmManager::class.java)
     val power = context.getSystemService(PowerManager::class.java)
+    val nm = context.getSystemService(NotificationManager::class.java)
     return PermissionSnapshot(
         notifications = granted(context, Manifest.permission.POST_NOTIFICATIONS),
+        popupAllowed = nm.getNotificationChannel(NotificationChannels.WATER)?.importance
+            ?.let { it >= NotificationManager.IMPORTANCE_HIGH } ?: false,
         fineLocation = granted(context, Manifest.permission.ACCESS_FINE_LOCATION),
         backgroundLocation = granted(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION),
         exactAlarms = alarms.canScheduleExactAlarms(),
@@ -116,6 +125,9 @@ fun settingsFixIntent(context: Context, id: String): Intent? = when (id) {
     HealthIds.EXACT_ALARMS -> Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, packageUri(context))
     HealthIds.BATTERY -> Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri(context))
     HealthIds.COLOROS_AUTOSTART -> appDetailsIntent(context)
+    HealthIds.POPUP -> Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        .putExtra(Settings.EXTRA_CHANNEL_ID, NotificationChannels.WATER)
     else -> null
 }
 

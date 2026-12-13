@@ -8,6 +8,7 @@ import org.junit.Test
 class HealthCheckTest {
     private val allOk = PermissionSnapshot(
         notifications = true,
+        popupAllowed = true,
         fineLocation = true,
         backgroundLocation = true,
         exactAlarms = true,
@@ -20,6 +21,7 @@ class HealthCheckTest {
         assertEquals(
             listOf(
                 HealthIds.NOTIFICATIONS,
+                HealthIds.POPUP,
                 HealthIds.FINE_LOCATION,
                 HealthIds.BACKGROUND_LOCATION,
                 HealthIds.EXACT_ALARMS,
@@ -44,9 +46,17 @@ class HealthCheckTest {
     }
 
     @Test
-    fun onlyColorOsAutostartIsOptional() {
+    fun onlyPopupAndColorOsAutostartAreOptional() {
         val optional = healthItems(allOk).filterNot { it.required }.map { it.id }
-        assertEquals(listOf(HealthIds.COLOROS_AUTOSTART), optional)
+        assertEquals(listOf(HealthIds.POPUP, HealthIds.COLOROS_AUTOSTART), optional)
+    }
+
+    @Test
+    fun popupIsNotRequiredAndFollowsTheSnapshot() {
+        val item = healthItems(allOk.copy(popupAllowed = false)).first { it.id == HealthIds.POPUP }
+        assertFalse(item.required)
+        assertFalse(item.ok)
+        assertTrue(allRequiredOk(healthItems(allOk.copy(popupAllowed = false))))
     }
 
     @Test

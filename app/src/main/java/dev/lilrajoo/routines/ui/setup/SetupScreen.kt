@@ -40,6 +40,8 @@ import kotlinx.coroutines.launch
 
 private fun explanation(id: String): String = when (id) {
     HealthIds.NOTIFICATIONS -> "Needed for water reminders and rule alerts."
+    HealthIds.POPUP ->
+        "Lets the water reminder pop up on screen. Set Water reminders to Pop up on screen, then come back."
     HealthIds.FINE_LOCATION -> "Needed to detect when you arrive at or leave a place."
     HealthIds.BACKGROUND_LOCATION ->
         "Grant precise location first. On the page that opens, choose Allow all the time."

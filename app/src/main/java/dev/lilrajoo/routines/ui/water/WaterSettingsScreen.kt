@@ -21,10 +21,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,7 +44,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.lilrajoo.routines.AppContainer
 import dev.lilrajoo.routines.BuildConfig
+import dev.lilrajoo.routines.ui.setup.startSafely
 import dev.lilrajoo.routines.water.WaterReminders
+import dev.lilrajoo.routines.water.canPostPromoted
 import java.time.LocalTime
 import kotlinx.coroutines.launch
 
@@ -63,6 +72,7 @@ fun WaterSettingsScreen(container: AppContainer, onBack: () -> Unit, modifier: M
             QuickAmountsSection(container)
             WindowSection(container)
             PlacesSection(container)
+            LiveCardSection(container)
             if (BuildConfig.DEBUG) DebugSection()
         }
     }
@@ -231,6 +241,49 @@ private fun PlacesSection(container: AppContainer) {
                 )
                 Text(place.name)
             }
+        }
+    }
+}
+
+@Composable
+private fun LiveCardSection(container: AppContainer) {
+    val context = LocalContext.current
+    val enabled by container.settings.liveCardEnabled.collectAsState(initial = false)
+    val scope = rememberCoroutineScope()
+    var supported by remember { mutableStateOf(canPostPromoted(context)) }
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) supported = canPostPromoted(context)
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SectionTitle("Lock screen")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Maps-style live card")
+                Text("Only works if your phone supports it", style = MaterialTheme.typography.bodySmall)
+            }
+            Switch(
+                checked = enabled && supported,
+                onCheckedChange = { scope.launch { container.settings.setLiveCardEnabled(it) } },
+                enabled = supported,
+            )
+        }
+        if (!supported) {
+            Text(
+                "Turn on Live updates for Routines in your phone's notification settings.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            TextButton(onClick = {
+                startSafely(
+                    context,
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                )
+            }) { Text("Open notification settings") }
         }
     }
 }
