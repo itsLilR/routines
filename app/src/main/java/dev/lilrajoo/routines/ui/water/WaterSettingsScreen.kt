@@ -1,0 +1,237 @@
+package dev.lilrajoo.routines.ui.water
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import dev.lilrajoo.routines.AppContainer
+import dev.lilrajoo.routines.BuildConfig
+import dev.lilrajoo.routines.water.WaterReminders
+import java.time.LocalTime
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WaterSettingsScreen(container: AppContainer, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = { Text("Water settings") },
+                navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            GoalSection(container)
+            QuickAmountsSection(container)
+            WindowSection(container)
+            PlacesSection(container)
+            if (BuildConfig.DEBUG) DebugSection()
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) = Text(text, style = MaterialTheme.typography.titleMedium)
+
+@Composable
+private fun GoalSection(container: AppContainer) {
+    val goal by container.settings.goalMl.collectAsState(initial = 2500)
+    var text by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle("Daily goal")
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = text ?: goal.toString(),
+                onValueChange = { text = it; error = false },
+                label = { Text("Goal (ml)") },
+                singleLine = true,
+                isError = error,
+                supportingText = { Text(if (error) "Enter $GOAL_MIN_ML to $GOAL_MAX_ML ml" else "$GOAL_MIN_ML to $GOAL_MAX_ML ml") },
+                modifier = Modifier.weight(1f),
+            )
+            Button(onClick = {
+                val parsed = parseGoal(text ?: goal.toString())
+                if (parsed == null) {
+                    error = true
+                } else {
+                    scope.launch { container.settings.setGoalMl(parsed) }
+                    text = null
+                }
+            }) { Text("Save") }
+        }
+    }
+}
+
+@Composable
+private fun QuickAmountsSection(container: AppContainer) {
+    val amounts by container.settings.quickAmountsMl.collectAsState(initial = emptyList())
+    var text by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle("Quick amounts")
+        amounts.forEach { ml ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("$ml ml", Modifier.weight(1f))
+                TextButton(
+                    enabled = amounts.size > 1,
+                    onClick = { scope.launch { container.settings.setQuickAmountsMl(amounts - ml) } },
+                ) { Text("Remove") }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it; error = false },
+                label = { Text("Add amount (ml)") },
+                singleLine = true,
+                isError = error,
+                supportingText = {
+                    Text(
+                        if (error) "$QUICK_MIN_ML to $QUICK_MAX_ML ml, no duplicates, up to $QUICK_MAX_COUNT"
+                        else "$QUICK_MIN_ML to $QUICK_MAX_ML ml",
+                    )
+                },
+                modifier = Modifier.weight(1f),
+            )
+            Button(onClick = {
+                val updated = addQuickAmount(amounts, text)
+                if (updated == null) {
+                    error = true
+                } else {
+                    scope.launch { container.settings.setQuickAmountsMl(updated) }
+                    text = ""
+                }
+            }) { Text("Add") }
+        }
+    }
+}
+
+@Composable
+private fun WindowSection(container: AppContainer) {
+    val context = LocalContext.current
+    val savedStart by container.settings.windowStart.collectAsState(initial = LocalTime.of(9, 0))
+    val savedEnd by container.settings.windowEnd.collectAsState(initial = LocalTime.of(22, 0))
+    var pendingStart by remember { mutableStateOf<Int?>(null) }
+    var pendingEnd by remember { mutableStateOf<Int?>(null) }
+    var error by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    val startHour = pendingStart ?: savedStart.hour
+    val endHour = pendingEnd ?: savedEnd.hour
+
+    fun apply(newStart: Int, newEnd: Int) {
+        if (!isValidWindow(newStart, newEnd)) {
+            pendingStart = newStart
+            pendingEnd = newEnd
+            error = true
+            return
+        }
+        pendingStart = null
+        pendingEnd = null
+        error = false
+        scope.launch {
+            container.settings.setWindowStart(LocalTime.of(newStart, 0))
+            container.settings.setWindowEnd(LocalTime.of(newEnd, 0))
+            WaterReminders.scheduleNext(context)
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle("Reminder window")
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("From")
+            HourPicker(startHour) { apply(it, endHour) }
+            Text("to")
+            HourPicker(endHour) { apply(startHour, it) }
+        }
+        if (error) {
+            Text("The end must be later than the start.", color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+@Composable
+private fun HourPicker(hour: Int, onPick: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Column {
+        OutlinedButton(onClick = { open = true }) { Text("%02d:00".format(hour)) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            (0..23).forEach { h ->
+                DropdownMenuItem(text = { Text("%02d:00".format(h)) }, onClick = { open = false; onPick(h) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlacesSection(container: AppContainer) {
+    val context = LocalContext.current
+    val places by container.placeDao.observePlaces().collectAsState(initial = emptyList())
+    val selected by container.settings.waterPlaceIds.collectAsState(initial = emptySet())
+    val scope = rememberCoroutineScope()
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SectionTitle("Remind me only at")
+        Text(
+            if (selected.isEmpty()) "No place selected: reminders everywhere." else "Reminders only inside the selected places.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        if (places.isEmpty()) Text("No places defined yet.")
+        places.forEach { place ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(
+                    checked = place.id in selected,
+                    onCheckedChange = { checked ->
+                        val updated = if (checked) selected + place.id else selected - place.id
+                        scope.launch {
+                            container.settings.setWaterPlaceIds(updated)
+                            WaterReminders.scheduleNext(context)
+                        }
+                    },
+                )
+                Text(place.name)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DebugSection() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    OutlinedButton(onClick = { scope.launch { WaterReminders.fireNow(context) } }) { Text("Fire reminder now") }
+}
