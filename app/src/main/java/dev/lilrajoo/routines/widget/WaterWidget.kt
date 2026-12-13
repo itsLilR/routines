@@ -48,6 +48,7 @@ import androidx.compose.material3.darkColorScheme
 import dev.lilrajoo.routines.MainActivity
 import dev.lilrajoo.routines.R
 import dev.lilrajoo.routines.RoutinesApp
+import dev.lilrajoo.routines.ui.water.displayMaxMl
 import dev.lilrajoo.routines.ui.water.fillFraction
 import dev.lilrajoo.routines.ui.water.formatLitres
 import kotlinx.coroutines.flow.catch
@@ -122,10 +123,11 @@ class WaterWidget : GlanceAppWidget() {
             data.quickAmounts,
             LocalContext.current.resources.configuration.fontScale,
         )
-        val fraction = fillFraction(data.totalMl, data.goalMl)
+        val maxMl = displayMaxMl(data.totalMl, data.goalMl)
+        val fraction = fillFraction(data.totalMl, maxMl)
         val total = if (data.failed) "\u2014" else formatLitres(data.totalMl)
-        val goal = if (data.failed) "" else "of ${formatLitres(data.goalMl)}"
-        val progress = if (data.failed) "\u2014" else "${formatLitres(data.totalMl)} / ${formatLitres(data.goalMl)}"
+        val goal = if (data.failed) "" else "of ${formatLitres(maxMl)}"
+        val progress = if (data.failed) "\u2014" else "${formatLitres(data.totalMl)} / ${formatLitres(maxMl)}"
         val open = layout.tapAmount?.let { actionRunCallback<LogDrinkAction>(LogDrinkAction.paramsFor(it)) }
             ?: actionStartActivity(
                 Intent(LocalContext.current, MainActivity::class.java).putExtra("tab", "water"),

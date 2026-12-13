@@ -12,13 +12,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Place
 import android.util.Log
 import kotlin.coroutines.cancellation.CancellationException
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -54,7 +51,6 @@ const val ALARM_FAILED = "Saved, but the time alarm couldn't be set"
 fun RulesScreen(
     container: AppContainer,
     onOpenPlaces: () -> Unit,
-    onOpenAbout: () -> Unit,
     onEditRule: (Long) -> Unit,
     notify: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -64,7 +60,6 @@ fun RulesScreen(
     val places by container.placeDao.observePlaces().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var deleting by remember { mutableStateOf<RuleEntity?>(null) }
-    var menuOpen by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier,
@@ -73,15 +68,6 @@ fun RulesScreen(
                 title = { Text("Routines") },
                 actions = {
                     IconButton(onClick = onOpenPlaces) { Icon(Icons.Filled.Place, contentDescription = "Places") }
-                    IconButton(onClick = { menuOpen = true }) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = "More options")
-                    }
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(
-                            text = { Text("About") },
-                            onClick = { menuOpen = false; onOpenAbout() },
-                        )
-                    }
                 },
             )
         },
