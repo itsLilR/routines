@@ -15,6 +15,7 @@ import dev.lilrajoo.routines.engine.RuleEngine
 import dev.lilrajoo.routines.engine.blocks.registerNotifyBlock
 import dev.lilrajoo.routines.engine.blocks.registerPlaceBlocks
 import dev.lilrajoo.routines.engine.blocks.registerTailscaleBlocks
+import dev.lilrajoo.routines.engine.blocks.registerTimeBlocks
 import dev.lilrajoo.routines.notifications.AndroidAlertNotifier
 import dev.lilrajoo.routines.places.GeofenceManager
 import dev.lilrajoo.routines.tailscale.AndroidTailscaleController
@@ -46,6 +47,7 @@ class AppContainer(context: Context) {
 
     val registry = BlockRegistry().also {
         registerPlaceBlocks(it)
+        registerTimeBlocks(it)
         registerTailscaleBlocks(it, AndroidTailscaleController(appContext), alertNotifier)
         registerNotifyBlock(it, alertNotifier)
     }

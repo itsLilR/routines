@@ -2,6 +2,7 @@ package dev.lilrajoo.routines
 
 import android.app.Application
 import android.util.Log
+import dev.lilrajoo.routines.engine.TimeTriggerScheduler
 import dev.lilrajoo.routines.water.WaterReminders
 import dev.lilrajoo.routines.widget.scheduleNextMidnight
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +30,13 @@ class RoutinesApp : Application() {
                 throw e
             } catch (e: Exception) {
                 Log.e("RoutinesApp", "Scheduling widget midnight refresh failed", e)
+            }
+            try {
+                TimeTriggerScheduler.rearmAll(this@RoutinesApp)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("RoutinesApp", "Arming time triggers failed", e)
             }
         }
     }

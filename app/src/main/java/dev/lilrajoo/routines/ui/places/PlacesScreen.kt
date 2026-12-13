@@ -1,6 +1,8 @@
 package dev.lilrajoo.routines.ui.places
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,7 +11,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,16 +40,18 @@ import kotlinx.coroutines.launch
 /** Id of the place being edited; [NEW_PLACE] for a new one; null while showing the list. */
 private const val NEW_PLACE = 0L
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlacesScreen(container: AppContainer, modifier: Modifier = Modifier) {
+fun PlacesScreen(container: AppContainer, onBack: () -> Unit, modifier: Modifier = Modifier) {
     var editing by remember { mutableStateOf<Long?>(null) }
+    BackHandler(enabled = editing != null) { editing = null }
     val current = editing
     if (current != null) {
         PlaceEditorScreen(
             container = container,
             placeId = current,
             onDone = { editing = null },
-            modifier = modifier,
+            modifier = modifier.safeDrawingPadding(),
         )
         return
     }
@@ -49,11 +60,23 @@ fun PlacesScreen(container: AppContainer, modifier: Modifier = Modifier) {
     val areas by container.placeDao.observeAreas().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
 
-    Column(modifier.fillMaxSize().padding(16.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Places", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-            Button(onClick = { editing = NEW_PLACE }) { Text("Add place") }
-        }
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = { Text("Places") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { editing = NEW_PLACE }) { Icon(Icons.Filled.Add, contentDescription = "Add place") }
+                },
+            )
+        },
+    ) { padding ->
+    Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
         if (places.isEmpty()) {
             Text("No places yet.", modifier = Modifier.padding(top = 16.dp))
         }
@@ -73,6 +96,7 @@ fun PlacesScreen(container: AppContainer, modifier: Modifier = Modifier) {
                 HorizontalDivider()
             }
         }
+    }
     }
 }
 
