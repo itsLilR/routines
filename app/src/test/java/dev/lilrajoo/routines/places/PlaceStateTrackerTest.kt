@@ -71,4 +71,17 @@ class PlaceStateTrackerTest {
         val existing = mapOf(1L to setOf(10L, 12L), 2L to setOf(20L, 21L))
         assertEquals(inside, pruneInside(inside, existing))
     }
+
+    @Test
+    fun `sequential transforms enter two areas of one place emit one Arrived`() {
+        val events = mutableListOf<Event>()
+        var state = emptyMap<Long, Set<Long>>()
+        for (areaId in listOf(10L, 11L)) {
+            val (next, event) = tracker.onAreaEnter(1, areaId, state)
+            state = next
+            event?.let { events += it }
+        }
+        assertEquals(mapOf(1L to setOf(10L, 11L)), state)
+        assertEquals(listOf<Event>(Event.PlaceArrived(1)), events)
+    }
 }
