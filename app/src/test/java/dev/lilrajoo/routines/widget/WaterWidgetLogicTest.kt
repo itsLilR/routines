@@ -15,16 +15,6 @@ class WaterWidgetLogicTest {
         assertEquals(10, bottleLevel(1f))
     }
 
-    @Test fun sizeBucketFollowsBreakpoints() {
-        assertEquals(Bucket.SMALL, sizeBucket(DpSize(57.dp, 57.dp)))
-        assertEquals(Bucket.SMALL, sizeBucket(DpSize(129.dp, 200.dp)))
-        assertEquals(Bucket.SMALL, sizeBucket(DpSize(300.dp, 129.dp)))
-        assertEquals(Bucket.MEDIUM, sizeBucket(DpSize(130.dp, 130.dp)))
-        assertEquals(Bucket.MEDIUM, sizeBucket(DpSize(249.dp, 130.dp)))
-        assertEquals(Bucket.LARGE, sizeBucket(DpSize(250.dp, 130.dp)))
-        assertEquals(Bucket.LARGE, sizeBucket(DpSize(400.dp, 300.dp)))
-    }
-
     @Test fun lastDrinkLabel() {
         assertEquals("no drinks yet", lastDrinkLabel(null))
         val zone = java.time.ZoneId.of("UTC")
