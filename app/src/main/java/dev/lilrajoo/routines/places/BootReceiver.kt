@@ -7,6 +7,7 @@ import android.content.Intent
 import android.util.Log
 import dev.lilrajoo.routines.RoutinesApp
 import dev.lilrajoo.routines.water.WaterReminders
+import dev.lilrajoo.routines.widget.scheduleNextMidnight
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -34,6 +35,13 @@ class BootReceiver : BroadcastReceiver() {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Re-scheduling water reminder failed", e)
+                }
+                try {
+                    scheduleNextMidnight(appContext)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Re-arming widget midnight refresh failed", e)
                 }
             } finally {
                 pending.finish()

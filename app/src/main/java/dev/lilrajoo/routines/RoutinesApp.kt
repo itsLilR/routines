@@ -3,6 +3,7 @@ package dev.lilrajoo.routines
 import android.app.Application
 import android.util.Log
 import dev.lilrajoo.routines.water.WaterReminders
+import dev.lilrajoo.routines.widget.scheduleNextMidnight
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -21,6 +22,13 @@ class RoutinesApp : Application() {
                 throw e
             } catch (e: Exception) {
                 Log.e("RoutinesApp", "Scheduling water reminder failed", e)
+            }
+            try {
+                scheduleNextMidnight(this@RoutinesApp)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("RoutinesApp", "Scheduling widget midnight refresh failed", e)
             }
         }
     }

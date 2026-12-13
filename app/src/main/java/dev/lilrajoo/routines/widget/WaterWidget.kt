@@ -51,6 +51,7 @@ private data class WidgetData(
     val goalMl: Int,
     val quickAmounts: List<Int>,
     val lastDrinkMillis: Long?,
+    val failed: Boolean = false,
 )
 
 class WaterWidget : GlanceAppWidget() {
@@ -70,7 +71,7 @@ class WaterWidget : GlanceAppWidget() {
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Reading widget state failed", e)
-            WidgetData(0, 0, emptyList(), null)
+            WidgetData(0, 0, emptyList(), null, failed = true)
         }
         provideContent {
             GlanceTheme(colors = WidgetColors) {
@@ -83,7 +84,9 @@ class WaterWidget : GlanceAppWidget() {
     private fun Content(data: WidgetData) {
         val bucket = sizeBucket(LocalSize.current)
         val fraction = fillFraction(data.totalMl, data.goalMl)
-        val progress = "${formatLitres(data.totalMl)} / ${formatLitres(data.goalMl)}"
+        val progress = if (data.failed) "—" else "${formatLitres(data.totalMl)} / ${formatLitres(data.goalMl)}"
+        val total = if (data.failed) "—" else formatLitres(data.totalMl)
+        val goal = if (data.failed) "" else "of ${formatLitres(data.goalMl)}"
         val open = actionStartActivity(
             Intent(LocalContext.current, MainActivity::class.java).putExtra("tab", "water"),
         )
@@ -92,7 +95,7 @@ class WaterWidget : GlanceAppWidget() {
                 .fillMaxSize()
                 .background(GlanceTheme.colors.widgetBackground)
                 .cornerRadius(16.dp)
-                .padding(8.dp)
+                .padding(if (bucket == Bucket.SMALL) 4.dp else 8.dp)
                 .clickable(open),
         ) {
             when (bucket) {
@@ -101,24 +104,28 @@ class WaterWidget : GlanceAppWidget() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ProgressText(progress)
-                    Spacer(GlanceModifier.height(4.dp))
-                    AmountButton(data.quickAmounts.firstOrNull() ?: DEFAULT_AMOUNT)
+                    ProgressText(total, 12.sp)
+                    Spacer(GlanceModifier.height(2.dp))
+                    AmountButton(data.quickAmounts.firstOrNull() ?: DEFAULT_AMOUNT, compact = true)
                 }
                 Bucket.MEDIUM -> Row(
                     modifier = GlanceModifier.fillMaxSize(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Bottle(fraction, GlanceModifier.fillMaxHeight().width(36.dp))
+                    Bottle(fraction, GlanceModifier.fillMaxHeight().width(28.dp))
                     Spacer(GlanceModifier.width(8.dp))
                     Column(verticalAlignment = Alignment.CenterVertically) {
-                        ProgressText(progress)
-                        Spacer(GlanceModifier.height(6.dp))
-                        Row {
-                            data.quickAmounts.take(2).ifEmpty { listOf(DEFAULT_AMOUNT) }.forEach {
-                                AmountButton(it)
-                                Spacer(GlanceModifier.width(4.dp))
-                            }
+                        ProgressText(total, 14.sp)
+                        if (goal.isNotEmpty()) {
+                            Text(
+                                goal,
+                                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp),
+                            )
+                        }
+                        Spacer(GlanceModifier.height(4.dp))
+                        data.quickAmounts.take(2).ifEmpty { listOf(DEFAULT_AMOUNT) }.forEach {
+                            AmountButton(it)
+                            Spacer(GlanceModifier.height(4.dp))
                         }
                     }
                 }
@@ -148,12 +155,12 @@ class WaterWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun ProgressText(text: String) {
+    private fun ProgressText(text: String, size: androidx.compose.ui.unit.TextUnit = 14.sp) {
         Text(
             text,
             style = TextStyle(
                 color = GlanceTheme.colors.onSurface,
-                fontSize = 14.sp,
+                fontSize = size,
                 fontWeight = FontWeight.Bold,
             ),
         )
@@ -169,12 +176,12 @@ class WaterWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun AmountButton(ml: Int) {
+    private fun AmountButton(ml: Int, compact: Boolean = false) {
         Box(
             modifier = GlanceModifier
                 .background(GlanceTheme.colors.primary)
                 .cornerRadius(16.dp)
-                .padding(horizontal = 10.dp, vertical = 6.dp)
+                .padding(horizontal = if (compact) 8.dp else 10.dp, vertical = if (compact) 3.dp else 6.dp)
                 .clickable(actionRunCallback<LogDrinkAction>(actionParametersOf(LogDrinkAction.ML_KEY to ml))),
             contentAlignment = Alignment.Center,
         ) {
@@ -182,7 +189,7 @@ class WaterWidget : GlanceAppWidget() {
                 "+$ml",
                 style = TextStyle(
                     color = GlanceTheme.colors.onPrimary,
-                    fontSize = 13.sp,
+                    fontSize = if (compact) 12.sp else 13.sp,
                     fontWeight = FontWeight.Medium,
                 ),
             )
