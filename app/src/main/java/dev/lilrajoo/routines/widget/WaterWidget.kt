@@ -126,9 +126,10 @@ class WaterWidget : GlanceAppWidget() {
         val total = if (data.failed) "\u2014" else formatLitres(data.totalMl)
         val goal = if (data.failed) "" else "of ${formatLitres(data.goalMl)}"
         val progress = if (data.failed) "\u2014" else "${formatLitres(data.totalMl)} / ${formatLitres(data.goalMl)}"
-        val open = actionStartActivity(
-            Intent(LocalContext.current, MainActivity::class.java).putExtra("tab", "water"),
-        )
+        val open = layout.tapAmount?.let { actionRunCallback<LogDrinkAction>(LogDrinkAction.paramsFor(it)) }
+            ?: actionStartActivity(
+                Intent(LocalContext.current, MainActivity::class.java).putExtra("tab", "water"),
+            )
         Box(
             modifier = GlanceModifier
                 .fillMaxSize()
@@ -161,10 +162,10 @@ class WaterWidget : GlanceAppWidget() {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         ProgressText(total, 15.sp)
-                        if (goal.isNotEmpty()) Caption(goal, 11.sp)
+                        if (goal.isNotEmpty() && layout.showGoal) Caption(goal, 11.sp)
                     }
                     if (layout.buttons.isNotEmpty()) Spacer(GlanceModifier.width(8.dp))
-                    ButtonRow(layout.buttons, layout.buttonHeight)
+                    ButtonRow(layout.buttons, layout.buttonHeight, layout.compact)
                 }
                 Bucket.MEDIUM -> Row(
                     modifier = GlanceModifier.fillMaxSize(),
@@ -179,11 +180,11 @@ class WaterWidget : GlanceAppWidget() {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         ProgressText(total, 18.sp)
-                        if (goal.isNotEmpty()) Caption(goal, 12.sp)
+                        if (goal.isNotEmpty() && layout.showGoal) Caption(goal, 12.sp)
                         if (layout.buttons.isNotEmpty()) Spacer(GlanceModifier.height(8.dp))
                         layout.buttons.forEachIndexed { i, ml ->
                             if (i > 0) Spacer(GlanceModifier.height(BUTTON_GAP))
-                            AmountButton(ml, layout.buttonHeight, GlanceModifier.fillMaxWidth())
+                            AmountButton(ml, layout.buttonHeight, layout.compact, GlanceModifier.fillMaxWidth())
                         }
                     }
                 }
@@ -211,7 +212,7 @@ class WaterWidget : GlanceAppWidget() {
                         Row(
                             modifier = GlanceModifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                        ) { ButtonRow(layout.buttons, layout.buttonHeight) }
+                        ) { ButtonRow(layout.buttons, layout.buttonHeight, layout.compact) }
                         if (layout.showLast) {
                             Spacer(GlanceModifier.height(6.dp))
                             Caption(lastDrinkLabel(data.lastDrinkMillis), 12.sp)
@@ -255,21 +256,21 @@ class WaterWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun ButtonRow(amounts: List<Int>, height: Dp) {
+    private fun ButtonRow(amounts: List<Int>, height: Dp, compact: Boolean) {
         amounts.forEachIndexed { i, ml ->
             if (i > 0) Spacer(GlanceModifier.width(BUTTON_GAP))
-            AmountButton(ml, height, GlanceModifier)
+            AmountButton(ml, height, compact, GlanceModifier)
         }
     }
 
     /** One quick-add button; every button carries its own ml in its own callback. */
     @Composable
-    private fun AmountButton(ml: Int, height: Dp, modifier: GlanceModifier) {
+    private fun AmountButton(ml: Int, height: Dp, compact: Boolean, modifier: GlanceModifier) {
         Box(
             modifier = modifier
                 .height(height)
                 .background(ImageProvider(R.drawable.widget_button_bg))
-                .padding(horizontal = 9.dp)
+                .padding(horizontal = if (compact) 7.dp else 9.dp)
                 .clickable(actionRunCallback<LogDrinkAction>(LogDrinkAction.paramsFor(ml))),
             contentAlignment = Alignment.Center,
         ) {
@@ -278,7 +279,7 @@ class WaterWidget : GlanceAppWidget() {
                 maxLines = 1,
                 style = TextStyle(
                     color = ColorProvider(Color.White),
-                    fontSize = 13.sp,
+                    fontSize = if (compact) 11.sp else 13.sp,
                     fontWeight = FontWeight.Bold,
                 ),
             )

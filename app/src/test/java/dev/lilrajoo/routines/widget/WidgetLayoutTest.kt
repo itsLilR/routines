@@ -56,12 +56,9 @@ class WidgetLayoutTest {
             val l = layout(w, h, fontScale = scale)
             val tag = "$w x $h @$scale"
             if (l.bucket == Bucket.MEDIUM) {
-                l.buttons.forEach { assertTrue("$tag too wide", buttonWidth(it, scale) <= l.buttonAreaWidth) }
-                val used = l.buttonHeight * l.buttons.size + BUTTON_GAP * (l.buttons.size - 1)
-                // Text block above the buttons is at least 44dp; the stack must stay inside the padded height.
-                assertTrue("$tag stack too tall", used + 44.dp <= h.dp - l.padding * 2 || l.buttons.size == 1)
+                l.buttons.forEach { assertTrue("$tag too wide", buttonWidth(it, scale, l.compact) <= l.buttonAreaWidth) }
             } else if (l.buttons.isNotEmpty()) {
-                assertTrue("$tag row too wide", buttonRowWidth(l.buttons, scale) <= l.buttonAreaWidth)
+                assertTrue("$tag row too wide", buttonRowWidth(l.buttons, scale, l.compact) <= l.buttonAreaWidth)
             }
         }
     }
@@ -71,7 +68,7 @@ class WidgetLayoutTest {
             val small = layout(w, 70, fontScale = scale)
             if (small.buttons.isNotEmpty()) {
                 // padding both sides + bottle + two 8dp gaps + 52dp text + the buttons
-                val total = small.padding * 2 + small.bottleWidth + 16.dp + 52.dp * scale + buttonRowWidth(small.buttons, scale)
+                val total = small.padding * 2 + small.bottleWidth + 16.dp + 52.dp * scale + buttonRowWidth(small.buttons, scale, small.compact)
                 assertTrue("small $w @$scale overflows", total <= w.dp)
             }
             val large = layout(w.coerceAtLeast(250), 160, fontScale = scale)
@@ -90,9 +87,48 @@ class WidgetLayoutTest {
     @Test fun mediumAlwaysKeepsAtLeastOneButton() {
         for (scale in listOf(1.0f, 1.3f, 2.0f)) for (w in 110..249 step 10) for (h in 110..300 step 20) {
             val l = layout(w, h, fontScale = scale)
-            assertTrue("$w x $h @$scale", l.buttons.isNotEmpty())
-            assertTrue("$w x $h @$scale", buttonWidth(l.buttons[0], scale) <= l.buttonAreaWidth)
+            if (l.bucket == Bucket.MEDIUM) {
+                assertTrue("$w x $h @$scale", l.buttons.isNotEmpty())
+                assertTrue("$w x $h @$scale", buttonWidth(l.buttons[0], scale, l.compact) <= l.buttonAreaWidth)
+            } else {
+                // Fallback keeps a log control: the whole widget taps to +250.
+                assertEquals("$w x $h @$scale", Bucket.TINY, l.bucket)
+                assertEquals(250, l.tapAmount)
+            }
         }
+    }
+
+    @Test fun contentHeightAlwaysFitsMediumAndSmall() {
+        for (scale in listOf(1.0f, 1.3f, 2.0f)) for (w in 110..400 step 10) for (h in 40..400 step 10) {
+            val l = layout(w, h, fontScale = scale)
+            if (l.bucket == Bucket.MEDIUM || l.bucket == Bucket.SMALL) {
+                assertTrue("$w x $h @$scale ${l.contentHeight}", l.contentHeight <= h.dp - l.padding * 2)
+            }
+        }
+    }
+
+    @Test fun mediumDegradesGoalThenCompactThenTiny() {
+        val full = layout(160, 160)
+        assertTrue(full.showGoal && !full.compact)
+        val tight = layout(160, 130, fontScale = 2f)
+        assertEquals(Bucket.MEDIUM, tight.bucket)
+        assertFalse(tight.showGoal)
+        assertEquals(1, tight.buttons.size)
+        val shortest = layout(160, 110, fontScale = 2f)
+        assertEquals(Bucket.TINY, shortest.bucket)
+        assertEquals(250, shortest.tapAmount)
+    }
+
+    @Test fun smallDegradesGoalThenCompact() {
+        assertTrue(layout(160, 60).showGoal)
+        val noGoal = layout(160, 48)
+        assertEquals(Bucket.SMALL, noGoal.bucket)
+        assertFalse(noGoal.showGoal)
+        assertFalse(noGoal.compact)
+        val compact = layout(160, 44)
+        assertEquals(Bucket.SMALL, compact.bucket)
+        assertTrue(compact.compact)
+        assertEquals(listOf(250), compact.buttons)
     }
 
     @Test fun fontScaleWidensAndHeightensButtons() {
