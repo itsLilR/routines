@@ -1,0 +1,73 @@
+package dev.lilrajoo.routines.engine.blocks
+
+import dev.lilrajoo.routines.engine.Action
+import dev.lilrajoo.routines.engine.ActionResult
+import dev.lilrajoo.routines.engine.BlockContext
+import dev.lilrajoo.routines.engine.BlockRegistry
+import dev.lilrajoo.routines.engine.BlockSpec
+import dev.lilrajoo.routines.engine.Kind
+import dev.lilrajoo.routines.engine.ParamSpec
+import dev.lilrajoo.routines.engine.ParamType
+import dev.lilrajoo.routines.notifications.AlertNotifier
+import dev.lilrajoo.routines.tailscale.TailscaleController
+import kotlin.coroutines.cancellation.CancellationException
+
+class TailscaleAction(
+    override val config: Map<String, String>,
+    private val controller: TailscaleController,
+    private val notifier: AlertNotifier,
+) : Action {
+    private val on = when (config["state"]) {
+        "on" -> true
+        "off" -> false
+        else -> throw IllegalArgumentException("state must be on or off")
+    }
+    override val id = ID
+
+    override suspend fun run(ctx: BlockContext): ActionResult {
+        val installed = try {
+            controller.isInstalled()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return fail(false, "Tailscale check failed: ${e.message}")
+        }
+        if (!installed) return fail(false, "Tailscale not installed")
+        return try {
+            controller.setConnected(on)
+            ActionResult(true, if (on) "Tailscale turned on" else "Tailscale turned off")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            fail(true, "Tailscale couldn't be switched: ${e.message}")
+        }
+    }
+
+    private fun fail(installed: Boolean, message: String): ActionResult {
+        try {
+            notifier.tailscaleFailed(installed)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // The failure is still recorded in the Log via the result.
+        }
+        return ActionResult(false, message)
+    }
+
+    companion object { const val ID = "action.tailscale" }
+}
+
+fun registerTailscaleBlocks(
+    registry: BlockRegistry,
+    controller: TailscaleController,
+    notifier: AlertNotifier,
+) {
+    registry.register(
+        BlockSpec(
+            TailscaleAction.ID,
+            Kind.ACTION,
+            "Switch Tailscale",
+            listOf(ParamSpec("state", "Tailscale", ParamType.CHOICE, listOf("on", "off"))),
+        ),
+    ) { TailscaleAction(it, controller, notifier) }
+}

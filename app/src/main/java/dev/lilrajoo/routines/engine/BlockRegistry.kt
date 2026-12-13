@@ -4,7 +4,12 @@ enum class Kind { TRIGGER, CONDITION, ACTION }
 
 enum class ParamType { PLACE, TIME, TEXT, CHOICE }
 
-data class ParamSpec(val key: String, val label: String, val type: ParamType)
+data class ParamSpec(
+    val key: String,
+    val label: String,
+    val type: ParamType,
+    val choices: List<String> = emptyList(),
+)
 
 data class BlockSpec(val id: String, val kind: Kind, val label: String, val params: List<ParamSpec>)
 
