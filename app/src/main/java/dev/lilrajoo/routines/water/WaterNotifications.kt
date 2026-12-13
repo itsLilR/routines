@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import dev.lilrajoo.routines.MainActivity
 import dev.lilrajoo.routines.RoutinesApp
 import dev.lilrajoo.routines.notifications.NotificationChannels
 import dev.lilrajoo.routines.notifications.ensureWater
@@ -40,6 +41,14 @@ object WaterNotifications {
             .setContentTitle("Drink water")
             .setContentText("${litres(total)} of ${litres(goal)} today")
             .setOngoing(true)
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    context,
+                    2,
+                    Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                ),
+            )
             .addAction(Notification.Action.Builder(null, "Drank", drank).build())
         requestPromotedOngoing(builder)
         context.getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, builder.build())
@@ -55,7 +64,7 @@ object WaterNotifications {
             Notification.Builder::class.java
                 .getMethod("setRequestPromotedOngoing", Boolean::class.javaPrimitiveType)
                 .invoke(builder, true)
-        } catch (e: ReflectiveOperationException) {
+        } catch (e: Exception) {
             // Not available on this build; keep the plain ongoing notification.
         }
     }

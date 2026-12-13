@@ -14,12 +14,12 @@ import kotlin.coroutines.cancellation.CancellationException
 class DrankReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val appContext = context.applicationContext
-        // Cancel first so a second tap on the same notification can't log twice.
-        WaterNotifications.cancel(appContext)
-        val container = (appContext as RoutinesApp).container
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
+                // Cancel first so a second tap on the same notification can't log twice.
+                WaterNotifications.cancel(appContext)
+                val container = (appContext as RoutinesApp).container
                 container.waterRepository.logDrink(WaterNotifications.DRANK_ML)
             } catch (e: CancellationException) {
                 throw e

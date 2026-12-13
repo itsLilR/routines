@@ -19,13 +19,19 @@ class ReminderReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                val places = container.settings.waterPlaceIds.first()
-                val inside = container.settings.insidePlaceAreas.first()
-                if (places.isEmpty() || places.any { !inside[it].isNullOrEmpty() }) {
-                    WaterNotifications.show(appContext)
+                try {
+                    val places = container.settings.waterPlaceIds.first()
+                    val inside = container.settings.insidePlaceAreas.first()
+                    if (shouldRemind(places, inside)) WaterNotifications.show(appContext)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Posting water reminder failed", e)
+                } finally {
+                    // Always record the event and reschedule, or one posting failure ends all reminders.
+                    container.settings.setLastWaterEventMillis(System.currentTimeMillis())
+                    WaterReminders.scheduleNext(appContext)
                 }
-                container.settings.setLastWaterEventMillis(System.currentTimeMillis())
-                WaterReminders.scheduleNext(appContext)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
