@@ -33,27 +33,25 @@ class Settings(private val dataStore: DataStore<Preferences>) {
     val goalMl: Flow<Int> = dataStore.data.map { it[goalKey] ?: DEFAULT_GOAL_ML }
 
     val quickAmountsMl: Flow<List<Int>> = dataStore.data.map { prefs ->
-        prefs[quickAmountsKey]?.let { Json.decodeFromString(quickAmountsSerializer, it) }
-            ?: DEFAULT_QUICK_AMOUNTS
+        decodeQuickAmounts(prefs[quickAmountsKey])
     }
 
     val windowStart: Flow<LocalTime> = dataStore.data.map {
-        minutesToTime(it[windowStartKey] ?: DEFAULT_WINDOW_START_MIN)
+        minutesToTime(it[windowStartKey], DEFAULT_WINDOW_START)
     }
 
     val windowEnd: Flow<LocalTime> = dataStore.data.map {
-        minutesToTime(it[windowEndKey] ?: DEFAULT_WINDOW_END_MIN)
+        minutesToTime(it[windowEndKey], DEFAULT_WINDOW_END)
     }
 
     /** Empty means reminders apply everywhere. */
     val waterPlaceIds: Flow<Set<Long>> = dataStore.data.map { prefs ->
-        prefs[waterPlacesKey].orEmpty().map { it.toLong() }.toSet()
+        decodePlaceIds(prefs[waterPlacesKey])
     }
 
     /** Place id -> ids of that place's areas the device is currently inside. */
     val insidePlaceAreas: Flow<Map<Long, Set<Long>>> = dataStore.data.map { prefs ->
-        prefs[insideAreasKey]?.let { Json.decodeFromString(insideAreasSerializer, it) }
-            ?: emptyMap()
+        decodeInsideAreas(prefs[insideAreasKey])
     }
 
     val lastWaterEventMillis: Flow<Long?> = dataStore.data.map { it[lastWaterEventKey] }
@@ -88,14 +86,29 @@ class Settings(private val dataStore: DataStore<Preferences>) {
         }
     }
 
-    private fun minutesToTime(minutes: Int): LocalTime = LocalTime.of(minutes / 60, minutes % 60)
-
     private fun timeToMinutes(time: LocalTime): Int = time.hour * 60 + time.minute
 
     private companion object {
         const val DEFAULT_GOAL_ML = 2500
-        val DEFAULT_QUICK_AMOUNTS = listOf(250, 500)
-        const val DEFAULT_WINDOW_START_MIN = 9 * 60
-        const val DEFAULT_WINDOW_END_MIN = 22 * 60
+        val DEFAULT_WINDOW_START: LocalTime = LocalTime.of(9, 0)
+        val DEFAULT_WINDOW_END: LocalTime = LocalTime.of(22, 0)
     }
 }
+
+private val DEFAULT_QUICK_AMOUNTS = listOf(250, 500)
+private val quickAmountsDecoder = ListSerializer(Int.serializer())
+private val insideAreasDecoder = MapSerializer(Long.serializer(), SetSerializer(Long.serializer()))
+
+internal fun decodeQuickAmounts(raw: String?): List<Int> =
+    raw?.let { runCatching { Json.decodeFromString(quickAmountsDecoder, it) }.getOrNull() }
+        ?: DEFAULT_QUICK_AMOUNTS
+
+internal fun decodeInsideAreas(raw: String?): Map<Long, Set<Long>> =
+    raw?.let { runCatching { Json.decodeFromString(insideAreasDecoder, it) }.getOrNull() }
+        ?: emptyMap()
+
+internal fun decodePlaceIds(raw: Set<String>?): Set<Long> =
+    raw.orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
+
+internal fun minutesToTime(minutes: Int?, default: LocalTime): LocalTime =
+    if (minutes != null && minutes in 0 until 24 * 60) LocalTime.of(minutes / 60, minutes % 60) else default
