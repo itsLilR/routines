@@ -18,7 +18,9 @@ import dev.lilrajoo.routines.engine.blocks.registerTailscaleBlocks
 import dev.lilrajoo.routines.notifications.AndroidAlertNotifier
 import dev.lilrajoo.routines.places.GeofenceManager
 import dev.lilrajoo.routines.tailscale.AndroidTailscaleController
+import androidx.glance.appwidget.updateAll
 import dev.lilrajoo.routines.water.WaterReminders
+import dev.lilrajoo.routines.widget.WaterWidget
 import dev.lilrajoo.routines.water.WaterRepository
 import java.time.ZonedDateTime
 import kotlin.coroutines.cancellation.CancellationException
@@ -52,7 +54,23 @@ class AppContainer(context: Context) {
         dao = drinkDao,
         state = settings,
         clock = { ZonedDateTime.now() },
-        onChanged = { WaterReminders.scheduleNext(appContext) },
+        onChanged = {
+            // Independent steps: a failure in one must not stop the other.
+            try {
+                WaterReminders.scheduleNext(appContext)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Rescheduling water reminder failed", e)
+            }
+            try {
+                WaterWidget().updateAll(appContext)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Updating water widget failed", e)
+            }
+        },
     )
 
     val geofenceManager = GeofenceManager(appContext, placeDao, settings)
