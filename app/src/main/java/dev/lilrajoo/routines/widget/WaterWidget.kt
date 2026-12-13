@@ -84,8 +84,8 @@ class WaterWidget : GlanceAppWidget() {
     private fun Content(data: WidgetData) {
         val bucket = sizeBucket(LocalSize.current)
         val fraction = fillFraction(data.totalMl, data.goalMl)
-        val progress = if (data.failed) "—" else "${formatLitres(data.totalMl)} / ${formatLitres(data.goalMl)}"
-        val total = if (data.failed) "—" else formatLitres(data.totalMl)
+        val progress = if (data.failed) "\u2014" else "${formatLitres(data.totalMl)} / ${formatLitres(data.goalMl)}"
+        val total = if (data.failed) "\u2014" else formatLitres(data.totalMl)
         val goal = if (data.failed) "" else "of ${formatLitres(data.goalMl)}"
         val open = actionStartActivity(
             Intent(LocalContext.current, MainActivity::class.java).putExtra("tab", "water"),
@@ -143,7 +143,7 @@ class WaterWidget : GlanceAppWidget() {
                         )
                         Spacer(GlanceModifier.height(6.dp))
                         Row {
-                            data.quickAmounts.ifEmpty { listOf(DEFAULT_AMOUNT) }.forEach {
+                            data.quickAmounts.sorted().take(4).ifEmpty { listOf(DEFAULT_AMOUNT) }.forEach {
                                 AmountButton(it)
                                 Spacer(GlanceModifier.width(4.dp))
                             }
