@@ -120,6 +120,17 @@ class AppContainer(context: Context) {
         },
     )
 
+    /** Adds an app event (notification, reset) to the Log; never throws. */
+    suspend fun logEvent(title: String, message: String, ok: Boolean = true) {
+        try {
+            logDao.insert(LogEntity(timestampMillis = System.currentTimeMillis(), title = title, ok = ok, message = message))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Writing log entry failed", e)
+        }
+    }
+
     private companion object {
         const val TAG = "AppContainer"
     }

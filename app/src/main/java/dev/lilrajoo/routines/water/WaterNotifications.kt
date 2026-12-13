@@ -28,11 +28,15 @@ object WaterNotifications {
     private const val DRANK_LABEL = "Drank 250 ml"
 
     /** Posts (or refreshes) the ongoing reminder. Does nothing when notifications aren't permitted. */
-    suspend fun show(context: Context) {
+    suspend fun show(context: Context, test: Boolean = false) {
+        val container = (context.applicationContext as RoutinesApp).container
+        val what = if (test) "Test water notification" else "Water reminder"
         if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
-        ) return
-        val container = (context.applicationContext as RoutinesApp).container
+        ) {
+            container.logEvent(what, "Not shown: notifications are not allowed", ok = false)
+            return
+        }
         val total = container.waterRepository.todayTotalMlNow()
         val goal = container.settings.goalMl.first()
         NotificationChannels.ensureWater(context)
@@ -88,6 +92,7 @@ object WaterNotifications {
             }
         }
         context.getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, builder.build())
+        container.logEvent(what, "Shown: $body")
     }
 
     /**
