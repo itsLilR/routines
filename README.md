@@ -22,8 +22,10 @@ Routines works like this: **when** something happens, **if** conditions hold, **
 | 📍 | **Places with multiple areas** | "Work" covers three office sites; "School" and "Home" each have their own area |
 | 🔐 | **Tailscale automation** | Turn Tailscale **on** when arriving home, **off** when leaving |
 | 💧 | **Smart water reminders** | One reminder per hour at a random minute, at least 25 min after your last drink |
-| 🔔 | **Live notification** | Tap **Drank** right from the notification; it logs the drink and disappears |
+| 🔔 | **Live notification** | Tap **Drank** right from the notification; it logs 250 ml and disappears |
+| 🥤 | **Pick your amount** | Log **250 ml** or **500 ml** (or your own sizes) in the app or widget |
 | 🍶 | **Filling bottle** | See `1.2 L / 2.5 L` with a bottle that fills up through the day |
+| 🧱 | **Resizable widget** | Home-screen widget that grows from a one-tap button to a full bottle view |
 | 🧩 | **Modular blocks** | Triggers, conditions and actions are plug-ins; adding one is a single new file |
 
 ## 🧩 How rules are built
@@ -49,7 +51,23 @@ Routines works like this: **when** something happens, **if** conditions hold, **
 - Never sooner than **25 minutes** after your last drink
 - Missed one? It waits for the **next hour** without nagging
 - Only active where and when you choose (e.g. at Work or School)
-- Defaults: **2.5 L** goal · **250 ml** per tap · **09:00–22:00**, all editable
+- Notification **Drank** button always logs **250 ml**
+- In the app and widget, choose **250 ml** or **500 ml**; add your own sizes in settings
+- Defaults: **2.5 L** goal · **09:00–22:00** window, all editable
+
+### 🧱 Home-screen widget
+
+Resize it on your home screen; the layout adapts:
+
+```
+ Small (1x1–2x1)     Medium (2x2–3x2)        Large (4x2+)
+ ┌────────────┐      ┌────────────────┐      ┌──────────────────────────────┐
+ │ 1.2/2.5 L  │      │  ▆  1.2 / 2.5 L│      │  █   1.2 / 2.5 L   last 10:42│
+ │  [+250]    │      │ [+250] [+500]  │      │  █  [+250] [+500] [+750] ... │
+ └────────────┘      └────────────────┘      └──────────────────────────────┘
+```
+
+Tap an amount to log it instantly. Tap anywhere else to open the water screen.
 
 ## 📲 Install / update
 
@@ -78,12 +96,13 @@ Everything stays on the phone. There are no accounts, no cloud and no tracking.
 - [ ] Places and geofencing
 - [ ] Tailscale action block
 - [ ] Water tracker with live notification and bottle UI
+- [ ] Resizable home-screen widget
 - [ ] First-run permission and health check
 - [ ] First release APK
 
 ## 🛠️ Built with
 
-Kotlin · Jetpack Compose · Room · Google Play Services Location · AlarmManager
+Kotlin · Jetpack Compose · Jetpack Glance · Room · Google Play Services Location · AlarmManager
 
 ---
 
