@@ -80,6 +80,9 @@ fun allRequiredOk(items: List<HealthStatus>): Boolean = items.all { !it.required
 
 fun missingRequired(items: List<HealthStatus>): List<HealthStatus> = items.filter { it.required && !it.ok }
 
+/** Re-arm only when required items went from missing to all ok; the first reading (null) never counts. */
+fun shouldRearm(prev: Boolean?, now: Boolean): Boolean = prev == false && now
+
 // ---- Android shell ----------------------------------------------------------------------
 
 private const val TAG = "HealthCheck"

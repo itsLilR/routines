@@ -48,6 +48,7 @@ import dev.lilrajoo.routines.ui.setup.allRequiredOk
 import dev.lilrajoo.routines.ui.setup.missingRequired
 import dev.lilrajoo.routines.ui.setup.rearmEverything
 import dev.lilrajoo.routines.ui.setup.rememberHealthState
+import dev.lilrajoo.routines.ui.setup.shouldRearm
 import dev.lilrajoo.routines.ui.water.WaterScreen
 import dev.lilrajoo.routines.ui.water.WaterSettingsScreen
 
@@ -95,8 +96,9 @@ class MainActivity : ComponentActivity() {
                     // Permissions granted after setup (e.g. from system settings): register what was blocked.
                     var wasRequiredOk by remember { mutableStateOf<Boolean?>(null) }
                     LaunchedEffect(requiredOk) {
-                        if (requiredOk && wasRequiredOk == false) rearmEverything(context, container)
+                        val rearm = shouldRearm(wasRequiredOk, requiredOk)
                         wasRequiredOk = requiredOk
+                        if (rearm) container.appScope.launch { rearmEverything(context, container) }
                     }
 
                     // Sub-screen -> its tab; non-start tab -> Routines; otherwise the system exits.
