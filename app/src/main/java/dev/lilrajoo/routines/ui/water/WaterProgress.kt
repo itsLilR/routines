@@ -6,6 +6,13 @@ fun fillFraction(totalMl: Int, goalMl: Int): Float {
     return (totalMl.toFloat() / goalMl).coerceIn(0f, 1f)
 }
 
+/**
+ * The scale the bottle fills to: the goal until it is reached, then the next whole litre above
+ * the total (2.6 L drunk on a 2.5 L goal -> 3 L; exactly 3 L -> 4 L).
+ */
+fun displayMaxMl(totalMl: Int, goalMl: Int): Int =
+    if (totalMl < goalMl) goalMl else (totalMl / 1000 + 1) * 1000
+
 /** Millilitres as litres with trailing zeros dropped: 1250 -> "1.25 L", 0 -> "0 L". */
 fun formatLitres(ml: Int): String {
     val litres = java.math.BigDecimal(ml).movePointLeft(3).stripTrailingZeros()

@@ -153,6 +153,14 @@ fun PlaceEditorScreen(
             modifier = Modifier.fillMaxWidth(),
         )
 
+        PlaceMap(
+            areas = areas,
+            selected = selected,
+            onTap = ::setPin,
+            modifier = Modifier.fillMaxWidth().height(380.dp),
+        )
+        Text("Tap the map to move the selected area's pin.", style = MaterialTheme.typography.bodySmall)
+
         Text("Areas")
         areas.forEachIndexed { index, area ->
             Row(
@@ -180,13 +188,6 @@ fun PlaceEditorScreen(
             )
         }
 
-        PlaceMap(
-            areas = areas,
-            selected = selected,
-            onTap = ::setPin,
-            modifier = Modifier.fillMaxWidth().height(300.dp),
-        )
-        Text("Tap the map to move the selected area's pin.", style = MaterialTheme.typography.bodySmall)
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = ::useCurrentLocation) { Text("Use my current location") }
@@ -248,11 +249,15 @@ private fun PlaceMap(
 ) {
     val context = LocalContext.current
     val currentOnTap by rememberUpdatedState(onTap)
+    // Recentre only when the pin or selection moves, never while the radius slider drags.
+    val lastCentre = remember { arrayOfNulls<GeoPoint>(1) }
     val mapView = remember {
         configureOsmdroid(context)
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
+            // Keep the page's scroll from stealing pans and pinches on the map.
+            setOnTouchListener { v, _ -> v.parent?.requestDisallowInterceptTouchEvent(true); false }
             controller.setZoom(16.0)
             val first = areas.firstOrNull()
             controller.setCenter(if (first != null) GeoPoint(first.lat, first.lng) else GeoPoint(51.5074, -0.1278))
@@ -288,7 +293,13 @@ private fun PlaceMap(
                 }
                 map.overlays.add(circle)
             }
-            areas.getOrNull(selected)?.let { map.controller.animateTo(GeoPoint(it.lat, it.lng)) }
+            areas.getOrNull(selected)?.let {
+                val centre = GeoPoint(it.lat, it.lng)
+                if (lastCentre[0] != centre) {
+                    lastCentre[0] = centre
+                    map.controller.animateTo(centre)
+                }
+            }
             map.invalidate()
         },
     )
