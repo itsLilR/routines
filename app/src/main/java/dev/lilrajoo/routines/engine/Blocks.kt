@@ -1,0 +1,42 @@
+package dev.lilrajoo.routines.engine
+
+import java.time.LocalTime
+import java.time.ZonedDateTime
+
+sealed interface Event {
+    data class PlaceArrived(val placeId: Long) : Event
+    data class PlaceLeft(val placeId: Long) : Event
+    data class TimeTick(val time: LocalTime) : Event
+}
+
+interface Trigger {
+    val config: Map<String, String>
+    fun matches(event: Event): Boolean
+}
+
+interface Condition {
+    val config: Map<String, String>
+    suspend fun isMet(ctx: BlockContext): Boolean
+}
+
+interface Action {
+    val config: Map<String, String>
+    suspend fun run(ctx: BlockContext): ActionResult
+}
+
+data class ActionResult(val ok: Boolean, val message: String)
+
+interface BlockContext {
+    val now: ZonedDateTime
+    suspend fun isInsidePlace(placeId: Long): Boolean
+    val android: android.content.Context?
+}
+
+data class Rule(
+    val id: Long,
+    val name: String,
+    val enabled: Boolean,
+    val trigger: Trigger,
+    val conditions: List<Condition>,
+    val actions: List<Action>,
+)
