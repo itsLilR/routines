@@ -32,6 +32,14 @@ class RoutinesApp : Application() {
                 Log.e("RoutinesApp", "Scheduling water reminder failed", e)
             }
             try {
+                // Geofences vanish when location is toggled and are re-added here; a stale "inside" is corrected.
+                container.geofenceManager.registerAll()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("RoutinesApp", "Registering geofences failed", e)
+            }
+            try {
                 scheduleNextMidnight(this@RoutinesApp)
             } catch (e: CancellationException) {
                 throw e
