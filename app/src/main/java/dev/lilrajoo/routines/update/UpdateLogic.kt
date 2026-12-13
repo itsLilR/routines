@@ -23,6 +23,7 @@ data class GithubRelease(
 )
 
 /** What the UI and the daily worker need to know about the latest release that has an APK. */
+@Serializable
 data class UpdateInfo(
     val tag: String,
     val version: String,
@@ -67,6 +68,23 @@ fun parseRelease(text: String): GithubRelease? =
 
 /** The release asset named routines-v*.apk, or null. */
 fun selectApk(assets: List<ReleaseAsset>): ReleaseAsset? = assets.firstOrNull { APK_NAME.matches(it.name) }
+
+sealed interface CheckResult {
+    data class Available(val info: UpdateInfo) : CheckResult
+    data object UpToDate : CheckResult
+
+    /** A newer release exists but has no routines-v*.apk asset. */
+    data object NoApk : CheckResult
+    data object Failed : CheckResult
+}
+
+/** Classifies the releases/latest response against the installed version. */
+fun evaluateRelease(text: String, installed: String): CheckResult {
+    val release = parseRelease(text) ?: return CheckResult.Failed
+    if (!isNewer(release.tagName, installed)) return CheckResult.UpToDate
+    val info = parseUpdateInfo(text) ?: return CheckResult.NoApk
+    return CheckResult.Available(info)
+}
 
 /** Null when the JSON is invalid or the release has no routines-v*.apk asset. */
 fun parseUpdateInfo(text: String): UpdateInfo? {

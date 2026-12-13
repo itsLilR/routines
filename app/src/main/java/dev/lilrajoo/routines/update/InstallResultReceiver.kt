@@ -22,6 +22,7 @@ class InstallResultReceiver : BroadcastReceiver() {
                 }
             }
             PackageInstaller.STATUS_SUCCESS -> Log.i(TAG, "Update installed")
+            PackageInstaller.STATUS_FAILURE_ABORTED -> Log.i(TAG, "Install cancelled by the user")
             else -> {
                 val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
                 Log.w(TAG, "Install failed: status=$status $message")
