@@ -25,6 +25,9 @@ import dev.lilrajoo.routines.widget.WaterWidget
 import dev.lilrajoo.routines.water.WaterRepository
 import java.time.ZonedDateTime
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 private val Context.settingsDataStore by preferencesDataStore(
     name = "settings",
@@ -33,6 +36,9 @@ private val Context.settingsDataStore by preferencesDataStore(
 
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
+
+    /** Outlives any screen; for work that must finish even when the UI that started it goes away. */
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val db: AppDatabase =
         Room.databaseBuilder(appContext, AppDatabase::class.java, "routines.db").build()
