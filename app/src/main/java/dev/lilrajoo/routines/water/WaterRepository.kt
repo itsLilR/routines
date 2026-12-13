@@ -16,6 +16,7 @@ class WaterRepository(
     private val state: WaterState,
     private val clock: () -> ZonedDateTime,
     private val onChanged: suspend () -> Unit = {},
+    private val onLogged: suspend () -> Unit = {},
     private val pause: suspend (Long) -> Unit = { delay(it) },
 ) {
     /** Logs a drink now; every call is a separate drink, even within the same minute. */
@@ -25,6 +26,7 @@ class WaterRepository(
         val id = dao.insert(DrinkEntity(timestampMillis = millis, ml = ml))
         state.setLastWaterEvent(millis)
         onChanged()
+        onLogged()
         return id
     }
 
