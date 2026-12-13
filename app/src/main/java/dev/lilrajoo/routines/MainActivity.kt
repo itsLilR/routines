@@ -19,17 +19,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.lilrajoo.routines.ui.log.LogScreen
+import kotlinx.coroutines.launch
 import dev.lilrajoo.routines.ui.places.PlacesScreen
 import dev.lilrajoo.routines.ui.rules.RuleEditorScreen
 import dev.lilrajoo.routines.ui.rules.RulesScreen
@@ -76,8 +81,13 @@ class MainActivity : ComponentActivity() {
                         if (sub != Sub.None) sub = Sub.None else tab = Tab.Routines
                     }
 
+                    val snackbar = remember { SnackbarHostState() }
+                    val uiScope = rememberCoroutineScope()
+                    val notify: (String) -> Unit = { msg -> uiScope.launch { snackbar.showSnackbar(msg) } }
+
                     Scaffold(
                         contentWindowInsets = WindowInsets(0),
+                        snackbarHost = { SnackbarHost(snackbar) },
                         bottomBar = {
                             if (sub == Sub.None) {
                                 NavigationBar {
@@ -100,6 +110,7 @@ class MainActivity : ComponentActivity() {
                                 container,
                                 ruleId = editingRuleId,
                                 onDone = { sub = Sub.None },
+                                notify = notify,
                                 modifier = modifier,
                             )
                             Sub.WaterSettings -> WaterSettingsScreen(container, onBack = { sub = Sub.None }, modifier = modifier)
@@ -108,6 +119,7 @@ class MainActivity : ComponentActivity() {
                                     container,
                                     onOpenPlaces = { sub = Sub.Places },
                                     onEditRule = { id -> editingRuleId = id; sub = Sub.RuleEditor },
+                                    notify = notify,
                                     modifier = modifier,
                                 )
                                 Tab.Water -> WaterScreen(

@@ -6,7 +6,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import dev.lilrajoo.routines.AppContainer
 import dev.lilrajoo.routines.RoutinesApp
+import dev.lilrajoo.routines.data.RuleEntity
 import dev.lilrajoo.routines.data.toRule
 import dev.lilrajoo.routines.engine.blocks.TIME_FORMAT
 import dev.lilrajoo.routines.engine.blocks.TimeTrigger
@@ -30,11 +32,37 @@ object TimeTriggerScheduler {
     private const val REQUEST_BASE = 10_000
 
     /** Arms every enabled time rule and cancels the alarm of every other existing rule. */
-    suspend fun rearmAll(context: Context) {
+    suspend fun rearmAll(context: Context): Boolean {
         val appContext = context.applicationContext
         val container = (appContext as RoutinesApp).container
         val alarms = appContext.getSystemService(AlarmManager::class.java)
+        var allOk = true
         for (entity in container.ruleDao.all()) {
+            // One rule failing must not stop the others from being armed.
+            try {
+                rearm(appContext, container, alarms, entity)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Arming rule '${entity.name}' failed", e)
+                allOk = false
+            }
+        }
+        return allOk
+    }
+
+    /** [rearmAll] for UI callers: never throws (except cancellation); false when something failed. */
+    suspend fun rearmAllSafely(context: Context): Boolean = try {
+        rearmAll(context)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e(TAG, "Re-arming time rules failed", e)
+        false
+    }
+
+    private fun rearm(appContext: Context, container: AppContainer, alarms: AlarmManager, entity: RuleEntity) {
+        run {
             val time = if (entity.enabled && entity.triggerId == TimeTrigger.ID) {
                 try {
                     entity.toRule(container.registry).trigger.config["time"]?.let { LocalTime.parse(it, TIME_FORMAT) }

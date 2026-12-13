@@ -29,7 +29,7 @@ data class RuleDraft(
 }
 
 /** What is still missing before the rule can be saved; empty means it is valid. */
-fun validateRule(draft: RuleDraft): List<String> {
+fun validateRule(draft: RuleDraft, existingPlaceIds: Set<Long>): List<String> {
     val problems = mutableListOf<String>()
     if (draft.name.isBlank()) problems += "Give the rule a name"
     if (draft.trigger == null) problems += "Pick a trigger"
@@ -37,8 +37,12 @@ fun validateRule(draft: RuleDraft): List<String> {
     for (block in listOfNotNull(draft.trigger) + draft.conditions + draft.actions) {
         for (param in block.spec.params) {
             val value = block.config[param.key].orEmpty()
+            if (param.type == ParamType.PLACE) {
+                if (value.toLongOrNull() !in existingPlaceIds) problems += "${block.spec.label}: Pick a place"
+                continue
+            }
             val ok = when (param.type) {
-                ParamType.PLACE -> value.toLongOrNull() != null
+                ParamType.PLACE -> true
                 ParamType.TIME -> parseTimeOrNull(value) != null
                 ParamType.CHOICE -> value in param.choices
                 ParamType.TEXT -> value.isNotBlank()
@@ -60,7 +64,7 @@ fun summarize(draft: RuleDraft, placeName: (String) -> String): String {
     val trigger = draft.trigger?.let(::block) ?: "No trigger"
     val conditions = if (draft.conditions.isEmpty()) "" else " (if " + draft.conditions.joinToString(", ", transform = ::block) + ")"
     val actions = if (draft.actions.isEmpty()) "no actions" else draft.actions.joinToString(", ", transform = ::block)
-    return "$trigger$conditions → $actions"
+    return "$trigger$conditions \u2192 $actions"
 }
 
 /** Null when the rule uses a block that is no longer registered. */
