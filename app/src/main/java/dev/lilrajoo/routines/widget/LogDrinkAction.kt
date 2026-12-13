@@ -19,19 +19,20 @@ class LogDrinkAction : ActionCallback {
         }
         try {
             val container = (context.applicationContext as RoutinesApp).container
+            // The repository's onChanged hook refreshes every widget first thing after the insert.
             container.waterRepository.logDrink(ml)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Logging drink from widget failed", e)
-        }
-        // First thing after the insert: redraw only the tapped widget so the number changes at once.
-        try {
-            WaterWidget().update(context, glanceId)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "Immediate widget update failed", e)
+            // Fallback so the tapped widget still redraws (e.g. shows its current state) when logging failed.
+            try {
+                WaterWidget().update(context, glanceId)
+            } catch (e2: CancellationException) {
+                throw e2
+            } catch (e2: Exception) {
+                Log.e(TAG, "Fallback widget update failed", e2)
+            }
         }
     }
 
