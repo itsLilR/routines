@@ -87,4 +87,34 @@ class TailscaleActionTest {
         assertTrue(a.run(ctx).ok)
         assertEquals(listOf("Hi" to "There"), n.plain)
     }
+
+    @Test
+    fun `missing state returns ok false and does not touch controller`() = runTest {
+        val c = FakeController(); val n = FakeNotifier()
+        val registry = BlockRegistry().also { registerTailscaleBlocks(it, c, n) }
+        val result = (registry.create("action.tailscale", emptyMap()) as Action).run(ctx)
+        assertFalse(result.ok)
+        assertTrue(c.calls.isEmpty())
+        assertTrue(n.failures.isEmpty())
+    }
+
+    @Test
+    fun `invalid state returns ok false and does not touch controller`() = runTest {
+        val c = FakeController(); val n = FakeNotifier()
+        val result = action("maybe", c, n).run(ctx)
+        assertFalse(result.ok)
+        assertEquals("Invalid Tailscale state: maybe", result.message)
+        assertTrue(c.calls.isEmpty())
+        assertTrue(n.failures.isEmpty())
+    }
+
+    @Test
+    fun `notify action returns not ok when notifier throws SecurityException`() = runTest {
+        val n = object : AlertNotifier {
+            override fun notify(title: String, text: String) { throw SecurityException("denied") }
+            override fun tailscaleFailed(installed: Boolean) {}
+        }
+        val registry = BlockRegistry().also { registerNotifyBlock(it, n) }
+        assertFalse((registry.create("action.notify", emptyMap()) as Action).run(ctx).ok)
+    }
 }
