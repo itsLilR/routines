@@ -21,6 +21,7 @@ class DrankReceiver : BroadcastReceiver() {
                 WaterNotifications.cancel(appContext)
                 val container = (appContext as RoutinesApp).container
                 container.waterRepository.logDrink(WaterNotifications.DRANK_ML)
+                container.logEvent("Drank from notification", "Logged ${WaterNotifications.DRANK_ML} ml")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
