@@ -31,6 +31,10 @@ private class FakeDrinkDao : DrinkDao {
     override fun observeDrinksBetween(start: Long, end: Long): Flow<List<DrinkEntity>> =
         rows.map { between(it, start, end) }
 
+    override suspend fun deleteBetween(start: Long, end: Long) {
+        rows.value = rows.value.filterNot { it.timestampMillis >= start && it.timestampMillis < end }
+    }
+
     override suspend fun deleteById(id: Long) {
         rows.value = rows.value.filter { it.id != id }
     }
@@ -80,6 +84,18 @@ class WaterRepositoryTest {
         repo.logDrink(500)
         repo.undo(id)
         assertEquals(500, repo.todayTotalMl().first())
+        assertEquals(3, changed)
+    }
+
+    @Test
+    fun `resetToday clears only today's drinks`() = runTest {
+        val yesterday = now.minusDays(1).toInstant().toEpochMilli()
+        dao.insert(DrinkEntity(timestampMillis = yesterday, ml = 400))
+        repo.logDrink(250)
+        repo.logDrink(500)
+        repo.resetToday()
+        assertEquals(0, repo.todayTotalMl().first())
+        assertEquals(1, dao.drinksBetween(0, Long.MAX_VALUE).size)
         assertEquals(3, changed)
     }
 

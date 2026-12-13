@@ -48,8 +48,8 @@ object WaterReminders {
     }
 
     /** Posts the reminder notification immediately, ignoring the place gate. Debug aid. */
-    suspend fun fireNow(context: Context) {
-        WaterNotifications.show(context.applicationContext)
+    suspend fun fireNow(context: Context, test: Boolean = false) {
+        WaterNotifications.show(context.applicationContext, test)
     }
 
     private fun alarmIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(

@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -75,7 +76,7 @@ fun WaterSettingsScreen(container: AppContainer, onBack: () -> Unit, modifier: M
             WindowSection(container)
             PlacesSection(container)
             LiveCardSection(container)
-            if (BuildConfig.DEBUG) DebugSection()
+            TodaySection(container)
         }
     }
 }
@@ -296,8 +297,34 @@ private fun LiveCardSection(container: AppContainer) {
 }
 
 @Composable
-private fun DebugSection() {
+private fun TodaySection(container: AppContainer) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    OutlinedButton(onClick = { scope.launch { WaterReminders.fireNow(context) } }) { Text("Fire reminder now") }
+    var confirmReset by remember { mutableStateOf(false) }
+    Column(Modifier.padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle("Today")
+        OutlinedButton(onClick = { scope.launch { WaterReminders.fireNow(context, test = true) } }, modifier = Modifier.fillMaxWidth()) {
+            Text("Send test notification")
+        }
+        OutlinedButton(onClick = { confirmReset = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Reset today's water")
+        }
+    }
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            title = { Text("Reset today's water?") },
+            text = { Text("Every drink logged today is deleted and the bottle goes back to empty.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmReset = false
+                    scope.launch {
+                        container.waterRepository.resetToday()
+                        container.logEvent("Water reset", "Today's drinks cleared")
+                    }
+                }) { Text("Reset") }
+            },
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } },
+        )
+    }
 }

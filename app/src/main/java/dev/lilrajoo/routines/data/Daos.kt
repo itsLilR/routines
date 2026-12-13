@@ -79,6 +79,9 @@ interface DrinkDao {
     @Query("SELECT * FROM drinks WHERE timestampMillis >= :start AND timestampMillis < :end ORDER BY timestampMillis")
     fun observeDrinksBetween(start: Long, end: Long): Flow<List<DrinkEntity>>
 
+    @Query("DELETE FROM drinks WHERE timestampMillis >= :start AND timestampMillis < :end")
+    suspend fun deleteBetween(start: Long, end: Long)
+
     @Query("DELETE FROM drinks WHERE id = :id")
     suspend fun deleteById(id: Long)
 }
