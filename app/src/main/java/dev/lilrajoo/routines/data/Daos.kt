@@ -13,6 +13,9 @@ interface RuleDao {
     @Query("SELECT * FROM rules ORDER BY id")
     fun observeAll(): Flow<List<RuleEntity>>
 
+    @Query("SELECT * FROM rules ORDER BY id")
+    suspend fun all(): List<RuleEntity>
+
     @Query("SELECT * FROM rules WHERE enabled = 1 ORDER BY id")
     suspend fun enabled(): List<RuleEntity>
 
@@ -87,6 +90,9 @@ interface LogDao {
 
     @Query("SELECT * FROM log ORDER BY timestampMillis DESC, id DESC")
     fun observeAll(): Flow<List<LogEntity>>
+
+    @Query("SELECT * FROM log ORDER BY timestampMillis DESC, id DESC LIMIT :limit")
+    fun observeRecent(limit: Int): Flow<List<LogEntity>>
 
     @Query("DELETE FROM log")
     suspend fun clear()

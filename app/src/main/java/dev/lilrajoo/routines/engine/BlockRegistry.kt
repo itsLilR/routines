@@ -26,6 +26,8 @@ class BlockRegistry {
     fun specs(kind: Kind): List<BlockSpec> =
         entries.values.map { it.spec }.filter { it.kind == kind }
 
+    fun spec(id: String): BlockSpec? = entries[id]?.spec
+
     fun create(id: String, config: Map<String, String>): Any {
         val entry = requireNotNull(entries[id]) { "Unknown block: $id" }
         return entry.factory(config)
