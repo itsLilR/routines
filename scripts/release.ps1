@@ -17,6 +17,11 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
+$keystoreProps = Join-Path $env:USERPROFILE '.routines\keystore.properties'
+if (-not $SkipPublish -and -not (Test-Path $keystoreProps)) {
+    throw "Signing key missing: $keystoreProps not found. Create the release keystore and keystore.properties first; refusing to publish a debug-signed APK."
+}
+
 if (-not $env:JAVA_HOME) {
     $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
 }
