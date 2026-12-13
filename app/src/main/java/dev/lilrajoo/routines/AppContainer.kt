@@ -12,8 +12,12 @@ import dev.lilrajoo.routines.data.Settings
 import dev.lilrajoo.routines.data.toRule
 import dev.lilrajoo.routines.engine.BlockRegistry
 import dev.lilrajoo.routines.engine.RuleEngine
+import dev.lilrajoo.routines.engine.blocks.registerNotifyBlock
 import dev.lilrajoo.routines.engine.blocks.registerPlaceBlocks
+import dev.lilrajoo.routines.engine.blocks.registerTailscaleBlocks
+import dev.lilrajoo.routines.notifications.AndroidAlertNotifier
 import dev.lilrajoo.routines.places.GeofenceManager
+import dev.lilrajoo.routines.tailscale.AndroidTailscaleController
 import kotlin.coroutines.cancellation.CancellationException
 
 private val Context.settingsDataStore by preferencesDataStore(
@@ -33,7 +37,13 @@ class AppContainer(context: Context) {
 
     val settings = Settings(appContext.settingsDataStore)
 
-    val registry = BlockRegistry().also { registerPlaceBlocks(it) }
+    val alertNotifier = AndroidAlertNotifier(appContext)
+
+    val registry = BlockRegistry().also {
+        registerPlaceBlocks(it)
+        registerTailscaleBlocks(it, AndroidTailscaleController(appContext), alertNotifier)
+        registerNotifyBlock(it, alertNotifier)
+    }
 
     val geofenceManager = GeofenceManager(appContext, placeDao, settings)
 
