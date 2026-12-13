@@ -105,4 +105,13 @@ class UpdateLogicTest {
         assertFalse(isAllowedDownloadUrl("not a url"))
         assertFalse(isAllowedDownloadUrl(""))
     }
+
+    @Test
+    fun `allow list accepts the release assets host but not lookalikes`() {
+        assertTrue(isAllowedDownloadUrl("https://release-assets.githubusercontent.com/github-production-release-asset/1?x=2"))
+        assertFalse(isAllowedDownloadUrl("http://release-assets.githubusercontent.com/a"))
+        assertFalse(isAllowedDownloadUrl("https://release-assets.githubusercontent.com.evil.example/a"))
+        assertFalse(isAllowedDownloadUrl("https://evil-release-assets.githubusercontent.com/a"))
+        assertFalse(isAllowedDownloadUrl("https://githubusercontent.com/a"))
+    }
 }
