@@ -6,12 +6,12 @@
     android:viewportWidth="24"
     android:viewportHeight="48">
     <path
-        android:fillColor="#1A2196F3"
+        android:fillColor="#1A2F5BEA"
         android:pathData="M7.68,0 L16.32,0 L16.32,4.61 Q24,6.14 24,12 L24,43.68 Q24,48 19.68,48 L4.32,48 Q0,48 0,43.68 L0,12 Q0,6.14 7.68,4.61 Z" />
     <group>
         <clip-path android:pathData="M7.68,0 L16.32,0 L16.32,4.61 Q24,6.14 24,12 L24,43.68 Q24,48 19.68,48 L4.32,48 Q0,48 0,43.68 L0,12 Q0,6.14 7.68,4.61 Z" />
         <path
-            android:fillColor="#FF2196F3"
+            android:fillColor="#FF2F5BEA"
             android:pathData="M0,35.9 L24,35.9 L24,48 L0,48 Z" />
     </group>
     <path
