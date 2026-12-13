@@ -2,6 +2,8 @@ package dev.lilrajoo.routines
 
 import android.content.Context
 import android.util.Log
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import dev.lilrajoo.routines.data.AppDatabase
@@ -12,7 +14,10 @@ import dev.lilrajoo.routines.engine.BlockRegistry
 import dev.lilrajoo.routines.engine.RuleEngine
 import kotlin.coroutines.cancellation.CancellationException
 
-private val Context.settingsDataStore by preferencesDataStore(name = "settings")
+private val Context.settingsDataStore by preferencesDataStore(
+    name = "settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
