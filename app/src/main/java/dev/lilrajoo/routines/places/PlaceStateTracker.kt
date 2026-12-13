@@ -45,3 +45,9 @@ fun pruneInside(
         val kept = areas.intersect(existing[placeId].orEmpty())
         if (kept.isEmpty()) null else placeId to kept
     }.toMap()
+
+/** GeofenceStatusCodes.GEOFENCE_NOT_AVAILABLE: location was switched off, so Play Services dropped every geofence. */
+private const val GEOFENCE_NOT_AVAILABLE = 1000
+
+/** After that error the stored inside state can no longer be trusted, so it is cleared. */
+fun shouldClearInsideOnError(errorCode: Int): Boolean = errorCode == GEOFENCE_NOT_AVAILABLE

@@ -2,7 +2,9 @@ package dev.lilrajoo.routines.places
 
 import dev.lilrajoo.routines.engine.Event
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlaceStateTrackerTest {
@@ -83,5 +85,12 @@ class PlaceStateTrackerTest {
         }
         assertEquals(mapOf(1L to setOf(10L, 11L)), state)
         assertEquals(listOf<Event>(Event.PlaceArrived(1)), events)
+    }
+
+    @Test
+    fun `only geofence-not-available clears the inside state`() {
+        assertTrue(shouldClearInsideOnError(1000))
+        assertFalse(shouldClearInsideOnError(1001))
+        assertFalse(shouldClearInsideOnError(1004))
     }
 }

@@ -19,6 +19,23 @@ class GeofenceReceiver : BroadcastReceiver() {
         val geofencingEvent = GeofencingEvent.fromIntent(intent) ?: return
         if (geofencingEvent.hasError()) {
             Log.w(TAG, "Geofencing error code ${geofencingEvent.errorCode}")
+            if (shouldClearInsideOnError(geofencingEvent.errorCode)) {
+                // Location was switched off: geofences are gone and EXITs will never arrive. Forget "inside";
+                // registerAll on the next app start or resume puts the geofences back.
+                val container = (context.applicationContext as RoutinesApp).container
+                val pending = goAsync()
+                CoroutineScope(Dispatchers.Default).launch {
+                    try {
+                        container.settings.updateInsidePlaceAreas { emptyMap() }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Clearing inside state failed", e)
+                    } finally {
+                        pending.finish()
+                    }
+                }
+            }
             return
         }
         val enter = when (geofencingEvent.geofenceTransition) {
