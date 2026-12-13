@@ -107,3 +107,7 @@ Kotlin · Jetpack Compose · Jetpack Glance · Room · Google Play Services Loca
 ---
 
 <div align="center"><sub>Personal project. Not affiliated with Tailscale or OPPO.</sub></div>
+
+## Credits
+
+App icon glyph: [Material Symbols](https://fonts.google.com/icons) "stacks" by Google, Apache License 2.0.
