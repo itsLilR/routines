@@ -8,6 +8,7 @@ import android.content.Intent
 import android.util.Log
 import dev.lilrajoo.routines.AppContainer
 import dev.lilrajoo.routines.RoutinesApp
+import dev.lilrajoo.routines.alarms.ExactAlarms
 import dev.lilrajoo.routines.data.RuleEntity
 import dev.lilrajoo.routines.data.toRule
 import dev.lilrajoo.routines.engine.blocks.TIME_FORMAT
@@ -35,12 +36,11 @@ object TimeTriggerScheduler {
     suspend fun rearmAll(context: Context): Boolean {
         val appContext = context.applicationContext
         val container = (appContext as RoutinesApp).container
-        val alarms = appContext.getSystemService(AlarmManager::class.java)
         var allOk = true
         for (entity in container.ruleDao.all()) {
             // One rule failing must not stop the others from being armed.
             try {
-                rearm(appContext, container, alarms, entity)
+                rearm(appContext, container, entity)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -61,7 +61,7 @@ object TimeTriggerScheduler {
         false
     }
 
-    private fun rearm(appContext: Context, container: AppContainer, alarms: AlarmManager, entity: RuleEntity) {
+    private fun rearm(appContext: Context, container: AppContainer, entity: RuleEntity) {
         run {
             val time = if (entity.enabled && entity.triggerId == TimeTrigger.ID) {
                 try {
@@ -75,7 +75,7 @@ object TimeTriggerScheduler {
             } else {
                 null
             }
-            if (time == null) cancel(appContext, entity.id) else arm(appContext, alarms, entity.id, time)
+            if (time == null) cancel(appContext, entity.id) else arm(appContext, entity.id, time)
         }
     }
 
@@ -84,15 +84,10 @@ object TimeTriggerScheduler {
         appContext.getSystemService(AlarmManager::class.java).cancel(pendingIntent(appContext, ruleId))
     }
 
-    private fun arm(context: Context, alarms: AlarmManager, ruleId: Long, time: LocalTime) {
+    private fun arm(context: Context, ruleId: Long, time: LocalTime) {
         val next = nextOccurrence(time, ZonedDateTime.now())
         val trigger = next.toInstant().toEpochMilli()
-        val intent = pendingIntent(context, ruleId)
-        if (alarms.canScheduleExactAlarms()) {
-            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, intent)
-        } else {
-            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, intent)
-        }
+        ExactAlarms.schedule(context, trigger, pendingIntent(context, ruleId))
         Log.i(TAG, "Rule $ruleId armed for $next")
     }
 
