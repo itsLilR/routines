@@ -10,16 +10,19 @@ sealed interface Event {
 }
 
 interface Trigger {
+    val id: String
     val config: Map<String, String>
     fun matches(event: Event): Boolean
 }
 
 interface Condition {
+    val id: String
     val config: Map<String, String>
     suspend fun isMet(ctx: BlockContext): Boolean
 }
 
 interface Action {
+    val id: String
     val config: Map<String, String>
     suspend fun run(ctx: BlockContext): ActionResult
 }

@@ -15,11 +15,13 @@ import org.junit.Test
 class RuleEngineTest {
 
     private class FakeTrigger(private val match: Boolean = true) : Trigger {
+        override val id: String = "fake"
         override val config: Map<String, String> = emptyMap()
         override fun matches(event: Event): Boolean = match
     }
 
     private class FakeCondition(private val met: Boolean) : Condition {
+        override val id: String = "fake"
         override val config: Map<String, String> = emptyMap()
         override suspend fun isMet(ctx: BlockContext): Boolean = met
     }
@@ -30,6 +32,7 @@ class RuleEngineTest {
         private val result: ActionResult = ActionResult(true, name),
         private val failure: Throwable? = null,
     ) : Action {
+        override val id: String = "fake"
         override val config: Map<String, String> = emptyMap()
         override suspend fun run(ctx: BlockContext): ActionResult {
             calls += name
@@ -160,7 +163,8 @@ class RuleEngineTest {
         val logged = mutableListOf<Pair<String, ActionResult>>()
         val bad = rule(
             conditions = listOf(object : Condition {
-                override val config: Map<String, String> = emptyMap()
+                override val id: String = "fake"
+        override val config: Map<String, String> = emptyMap()
                 override suspend fun isMet(ctx: BlockContext): Boolean = throw IllegalStateException("io")
             }),
             actions = listOf(FakeAction("bad", calls)),
@@ -177,7 +181,8 @@ class RuleEngineTest {
         val logged = mutableListOf<Pair<String, ActionResult>>()
         val bad = rule(
             trigger = object : Trigger {
-                override val config: Map<String, String> = emptyMap()
+                override val id: String = "fake"
+        override val config: Map<String, String> = emptyMap()
                 override fun matches(event: Event): Boolean = throw RuntimeException()
             },
             actions = listOf(FakeAction("bad", calls)),
