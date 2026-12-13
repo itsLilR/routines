@@ -28,6 +28,10 @@ import androidx.compose.material3.TopAppBar
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -246,7 +250,15 @@ private fun LiveCardSection(container: AppContainer) {
     val context = LocalContext.current
     val enabled by container.settings.liveCardEnabled.collectAsState(initial = false)
     val scope = rememberCoroutineScope()
-    val supported = canPostPromoted(context)
+    var supported by remember { mutableStateOf(canPostPromoted(context)) }
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) supported = canPostPromoted(context)
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionTitle("Lock screen")
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -262,7 +274,7 @@ private fun LiveCardSection(container: AppContainer) {
         }
         if (!supported) {
             Text(
-                "Only works if your phone supports it. Turn on Live updates for Routines in your phone's notification settings.",
+                "Turn on Live updates for Routines in your phone's notification settings.",
                 style = MaterialTheme.typography.bodySmall,
             )
             TextButton(onClick = {

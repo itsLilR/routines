@@ -34,7 +34,9 @@ object NotificationChannels {
 fun NotificationChannels.ensureWater(context: Context) {
     val nm = context.getSystemService(NotificationManager::class.java)
     // The old channel had banners off; deleting it also cancels any notification still posted on it.
-    nm.deleteNotificationChannel(NotificationChannels.LEGACY_WATER)
+    if (nm.getNotificationChannel(NotificationChannels.LEGACY_WATER) != null) {
+        nm.deleteNotificationChannel(NotificationChannels.LEGACY_WATER)
+    }
     nm.createNotificationChannel(
         NotificationChannel(NotificationChannels.WATER, "Water reminders", NotificationManager.IMPORTANCE_HIGH),
     )

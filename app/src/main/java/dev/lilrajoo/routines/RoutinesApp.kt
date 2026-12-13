@@ -3,6 +3,8 @@ package dev.lilrajoo.routines
 import android.app.Application
 import android.util.Log
 import dev.lilrajoo.routines.engine.TimeTriggerScheduler
+import dev.lilrajoo.routines.notifications.NotificationChannels
+import dev.lilrajoo.routines.notifications.ensureWater
 import dev.lilrajoo.routines.water.WaterReminders
 import dev.lilrajoo.routines.widget.scheduleNextMidnight
 import kotlinx.coroutines.CoroutineScope
@@ -15,6 +17,11 @@ class RoutinesApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        try {
+            NotificationChannels.ensureWater(this)
+        } catch (e: Exception) {
+            Log.e("RoutinesApp", "Creating water channel failed", e)
+        }
         // MY_PACKAGE_REPLACED doesn't fire on first install, so make sure an alarm exists on every start.
         CoroutineScope(Dispatchers.Default).launch {
             try {

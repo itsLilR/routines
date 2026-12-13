@@ -25,6 +25,7 @@
         android:layout_marginTop="8dp"
         android:background="@drawable/notification_button_bg"
         android:minHeight="48dp"
-        android:text="Drank 250 ml"
+        android:text="@string/drank_button"
+        android:textAllCaps="false"
         android:textColor="@android:color/white" />
 </LinearLayout>

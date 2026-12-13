@@ -62,22 +62,22 @@ object WaterNotifications {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setCategory(Notification.CATEGORY_REMINDER)
             .setContentIntent(tap)
-            .addAction(action)
         when (mode) {
             NotificationMode.BIG_BUTTON -> {
-                // One RemoteViews for collapsed, expanded and heads-up so the button is always visible.
-                val views = RemoteViews(context.packageName, R.layout.notification_water).apply {
+                // Collapsed is height-capped, so it gets a compact row; big and heads-up get the full-width button.
+                fun views(layout: Int) = RemoteViews(context.packageName, layout).apply {
                     setTextViewText(R.id.title, TITLE)
                     setTextViewText(R.id.body, body)
                     setOnClickPendingIntent(R.id.drank, drank)
                 }
+                val full = views(R.layout.notification_water)
                 builder.setStyle(Notification.DecoratedCustomViewStyle())
-                    .setCustomContentView(views)
-                    .setCustomBigContentView(views)
-                    .setCustomHeadsUpContentView(views)
+                    .setCustomContentView(views(R.layout.notification_water_compact))
+                    .setCustomBigContentView(full)
+                    .setCustomHeadsUpContentView(full)
             }
             NotificationMode.LIVE_CARD -> {
-                builder.setStyle(Notification.BigTextStyle().bigText(body))
+                builder.setStyle(Notification.BigTextStyle().bigText(body)).addAction(action)
                 val ok = requestPromotedOngoing(builder)
                 Log.i(TAG, "promotion requested=$ok")
             }

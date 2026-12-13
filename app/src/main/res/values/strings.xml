@@ -2,4 +2,5 @@
 <resources>
     <string name="widget_label">Water</string>
     <string name="widget_description">Log water and see today\'s progress</string>
+    <string name="drank_button">Drank 250 ml</string>
 </resources>

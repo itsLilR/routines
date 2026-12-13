@@ -26,7 +26,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import dev.lilrajoo.routines.AppContainer
 import dev.lilrajoo.routines.engine.TimeTriggerScheduler
 import dev.lilrajoo.routines.notifications.NotificationChannels
-import dev.lilrajoo.routines.notifications.ensureWater
 import dev.lilrajoo.routines.water.WaterReminders
 import dev.lilrajoo.routines.widget.scheduleNextMidnight
 import kotlin.coroutines.cancellation.CancellationException
@@ -101,7 +100,6 @@ fun readSnapshot(context: Context, colorOsAutostartConfirmed: Boolean): Permissi
     val alarms = context.getSystemService(AlarmManager::class.java)
     val power = context.getSystemService(PowerManager::class.java)
     val nm = context.getSystemService(NotificationManager::class.java)
-    NotificationChannels.ensureWater(context)
     return PermissionSnapshot(
         notifications = granted(context, Manifest.permission.POST_NOTIFICATIONS),
         popupAllowed = nm.getNotificationChannel(NotificationChannels.WATER)?.importance
