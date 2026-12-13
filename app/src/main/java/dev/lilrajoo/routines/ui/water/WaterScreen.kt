@@ -65,11 +65,11 @@ fun WaterScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                "${formatLitres(state.totalMl)} / ${formatLitres(state.goalMl)}",
+                "${formatLitres(state.totalMl)} / ${formatLitres(displayMaxMl(state.totalMl, state.goalMl))}",
                 style = MaterialTheme.typography.headlineMedium,
             )
             BottleView(
-                fraction = fillFraction(state.totalMl, state.goalMl),
+                fraction = fillFraction(state.totalMl, displayMaxMl(state.totalMl, state.goalMl)),
                 modifier = Modifier.padding(vertical = 12.dp).height(220.dp).fillMaxWidth(0.4f),
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
