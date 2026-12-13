@@ -52,7 +52,8 @@ class WaterRepositoryTest {
     private val dao = FakeDrinkDao()
     private val state = FakeWaterState()
     private var changed = 0
-    private val repo = WaterRepository(dao, state, { now }, { changed++ })
+    private var logged = 0
+    private val repo = WaterRepository(dao, state, { now }, { changed++ }, onLogged = { logged++ })
 
     @Test
     fun `today total sums only drinks since local midnight`() = runTest {
@@ -101,5 +102,13 @@ class WaterRepositoryTest {
         advanceTimeBy(11 * 60_000L)
         assertEquals(0, seen.last())
         job.cancel()
+    }
+
+    @Test
+    fun `logDrink calls onLogged but undo does not`() = runTest {
+        val id = repo.logDrink(250)
+        assertEquals(1, logged)
+        repo.undo(id)
+        assertEquals(1, logged)
     }
 }
