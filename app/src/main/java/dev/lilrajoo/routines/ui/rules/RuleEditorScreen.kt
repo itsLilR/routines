@@ -223,7 +223,7 @@ fun RuleEditorScreen(
             if (problems.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("Still missing:", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelLarge)
-                    problems.forEach { Text("• $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                    problems.forEach { Text("\u2022 $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 }
             }
             saveFailed?.let { Text(it, color = MaterialTheme.colorScheme.error) }
