@@ -36,7 +36,7 @@ private val json = Json { ignoreUnknownKeys = true }
 
 private val APK_NAME = Regex("^routines-v.+\\.apk$")
 
-private val ALLOWED_HOSTS = setOf("github.com", "objects.githubusercontent.com")
+private val ALLOWED_HOSTS = setOf("github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com")
 
 private fun parseVersion(raw: String): List<Int>? {
     val parts = raw.trim().removePrefix("v").split(".")
