@@ -11,7 +11,11 @@ import kotlin.coroutines.cancellation.CancellationException
 /** Widget button: logs the drink through the repository, which reschedules and refreshes the widget. */
 class LogDrinkAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val ml = parameters[ML_KEY] ?: return
+        val ml = parameters[ML_KEY]
+        if (ml == null || ml <= 0) {
+            Log.w(TAG, "Ignoring widget tap with invalid ml: $ml")
+            return
+        }
         try {
             val container = (context.applicationContext as RoutinesApp).container
             container.waterRepository.logDrink(ml)
