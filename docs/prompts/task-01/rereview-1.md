@@ -1,0 +1,14 @@
+### Finding Verdicts
+- **release.ps1 / build.gradle.kts: release publishes a debug-signed APK when keystore.properties is absent** — ADDRESSED. The fix adds a guard at the top of `scripts/release.ps1` (diff lines 36-39): `$keystoreProps = Join-Path $env:USERPROFILE '.routines\keystore.properties'`, then `if (-not $SkipPublish -and -not (Test-Path $keystoreProps)) { throw "Signing key missing: ... refusing to publish a debug-signed APK." }`. The throw runs before `.\gradlew.bat assembleRelease` (diff line 48), so no build or publish happens when the key file is missing. `-SkipPublish` still bypasses the guard for dry runs, as the finding allowed. The path matches the one the Gradle side reads (`%USERPROFILE%\.routines\keystore.properties`, per the brief and report). The Gradle debug-signing fallback in `app/build.gradle.kts` is intentionally unchanged, so a direct `gradlew assembleRelease` run still yields a debug-signed APK. The finding asked for the script-level refusal, so this is not counted against the fix.
+
+### New Breakage in the Fix Diff
+None found. The diff is 5 added lines in `scripts/release.ps1` plus a file-mode change on `gradlew` (100644 to 100755). The mode change is correct: `gradlew` is a POSIX launcher and needs the executable bit for Linux/macOS/CI use. The guard uses the same env var and path convention as the Gradle signing config, and the `throw` matches the script's existing `$ErrorActionPreference = 'Stop'` style.
+
+Verification evidence is in the fix report (task-1-report.md, "Fix report" section). It shows the commands and their key output: `release.ps1 -Version 0.1.0` produces the "ERROR: Signing key missing ... refusing to publish a debug-signed APK." message with no build run, and `release.ps1 -Version 0.1.0 -SkipPublish` produces BUILD SUCCESSFUL and "Built ...routines-v0.1.0.apk (versionCode 100)". Tests were not re-run, per instructions. The diff covers only the head of `release.ps1`; the post-build publish block (`gh release create`) is outside the diff and was not re-inspected here, but the guard runs before it, so the fix does not depend on it.
+
+### Out-of-Scope Observations
+- The Gradle debug-signing fallback in `app/build.gradle.kts` (the finding's cited location, lines 93-97) still lets `assembleRelease` produce a debug-signed APK when run directly. The script guard closes the publish path only. Consider failing `assembleRelease` on a missing keystore, or making the fallback apply to debug builds only, so the risk cannot come back through another route.
+- The commit trailer in 89732a0 reads `Co-Authored-By: Claude Opus 5.5`, while the report lists the implementer as Opus-based and the plan's required trailer is also Opus 5.5. This matches the plan, so no action is needed. Noted only for the record.
+
+### Verdict
+**Fix round:** All findings addressed, no new Critical/Important breakage
