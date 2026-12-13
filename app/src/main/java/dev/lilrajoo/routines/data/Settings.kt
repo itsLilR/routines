@@ -34,6 +34,8 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState {
     private val colorOsAutostartKey = booleanPreferencesKey("coloros_autostart_confirmed")
     private val setupCompleteKey = booleanPreferencesKey("setup_complete")
     private val liveCardKey = booleanPreferencesKey("live_card_enabled")
+    private val autoUpdateCheckKey = booleanPreferencesKey("auto_update_check")
+    private val lastNotifiedUpdateKey = stringPreferencesKey("last_notified_update")
 
     private val quickAmountsSerializer = ListSerializer(Int.serializer())
     private val insideAreasSerializer =
@@ -72,6 +74,20 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState {
 
     /** Opt-in Maps-style promoted Live Update for the water reminder; off by default. */
     val liveCardEnabled: Flow<Boolean> = dataStore.data.map { it[liveCardKey] ?: false }
+
+    /** Daily background check for a new release; on by default. */
+    val autoUpdateCheck: Flow<Boolean> = dataStore.data.map { it[autoUpdateCheckKey] ?: true }
+
+    suspend fun setAutoUpdateCheck(value: Boolean) {
+        dataStore.edit { it[autoUpdateCheckKey] = value }
+    }
+
+    /** Tag of the last release the daily check notified about, so each version notifies once. */
+    val lastNotifiedUpdate: Flow<String?> = dataStore.data.map { it[lastNotifiedUpdateKey] }
+
+    suspend fun setLastNotifiedUpdate(tag: String) {
+        dataStore.edit { it[lastNotifiedUpdateKey] = tag }
+    }
 
     suspend fun setLiveCardEnabled(value: Boolean) {
         dataStore.edit { it[liveCardKey] = value }
