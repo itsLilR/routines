@@ -76,6 +76,18 @@ class Settings(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[waterPlacesKey] = value.map { id -> id.toString() }.toSet() }
     }
 
+    /** Atomically reads, transforms and stores the inside-areas map; returns the new value. */
+    suspend fun updateInsidePlaceAreas(
+        transform: (Map<Long, Set<Long>>) -> Map<Long, Set<Long>>,
+    ): Map<Long, Set<Long>> {
+        var result: Map<Long, Set<Long>> = emptyMap()
+        dataStore.edit { prefs ->
+            result = transform(decodeInsideAreas(prefs[insideAreasKey]))
+            prefs[insideAreasKey] = Json.encodeToString(insideAreasSerializer, result)
+        }
+        return result
+    }
+
     suspend fun setInsidePlaceAreas(value: Map<Long, Set<Long>>) {
         dataStore.edit { it[insideAreasKey] = Json.encodeToString(insideAreasSerializer, value) }
     }
