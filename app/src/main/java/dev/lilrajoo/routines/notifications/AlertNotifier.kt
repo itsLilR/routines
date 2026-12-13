@@ -20,6 +20,7 @@ interface AlertNotifier {
 
 object NotificationChannels {
     const val ALERTS = "alerts"
+    const val WATER = "water"
 
     fun ensureAlerts(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -27,6 +28,13 @@ object NotificationChannels {
             NotificationChannel(ALERTS, "Alerts", NotificationManager.IMPORTANCE_DEFAULT),
         )
     }
+}
+
+fun NotificationChannels.ensureWater(context: Context) {
+    val nm = context.getSystemService(NotificationManager::class.java)
+    nm.createNotificationChannel(
+        NotificationChannel(NotificationChannels.WATER, "Water reminders", NotificationManager.IMPORTANCE_DEFAULT),
+    )
 }
 
 class AndroidAlertNotifier(context: Context) : AlertNotifier {

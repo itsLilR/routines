@@ -1,7 +1,27 @@
 package dev.lilrajoo.routines
 
 import android.app.Application
+import android.util.Log
+import dev.lilrajoo.routines.water.WaterReminders
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 
 class RoutinesApp : Application() {
     val container by lazy { AppContainer(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // MY_PACKAGE_REPLACED doesn't fire on first install, so make sure an alarm exists on every start.
+        CoroutineScope(Dispatchers.Default).launch {
+            try {
+                WaterReminders.scheduleNext(this@RoutinesApp)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("RoutinesApp", "Scheduling water reminder failed", e)
+            }
+        }
+    }
 }

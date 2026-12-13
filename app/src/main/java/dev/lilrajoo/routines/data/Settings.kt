@@ -16,7 +16,12 @@ import kotlinx.serialization.builtins.SetSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
-class Settings(private val dataStore: DataStore<Preferences>) {
+/** The slice of settings the water repository writes; lets the repository be tested without DataStore. */
+interface WaterState {
+    suspend fun setLastWaterEvent(millis: Long)
+}
+
+class Settings(private val dataStore: DataStore<Preferences>) : WaterState {
 
     private val goalKey = intPreferencesKey("goal_ml")
     private val quickAmountsKey = stringPreferencesKey("quick_amounts_ml")
@@ -97,6 +102,8 @@ class Settings(private val dataStore: DataStore<Preferences>) {
             if (value == null) prefs.remove(lastWaterEventKey) else prefs[lastWaterEventKey] = value
         }
     }
+
+    override suspend fun setLastWaterEvent(millis: Long) = setLastWaterEventMillis(millis)
 
     private fun timeToMinutes(time: LocalTime): Int = time.hour * 60 + time.minute
 
