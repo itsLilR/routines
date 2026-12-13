@@ -1,0 +1,25 @@
+package dev.lilrajoo.routines.engine
+
+import kotlin.coroutines.cancellation.CancellationException
+
+class RuleEngine(
+    private val rules: suspend () -> List<Rule>,
+    private val log: suspend (ruleName: String, result: ActionResult) -> Unit,
+) {
+    suspend fun dispatch(event: Event, ctx: BlockContext) {
+        for (rule in rules()) {
+            if (!rule.enabled || !rule.trigger.matches(event)) continue
+            if (!rule.conditions.all { it.isMet(ctx) }) continue
+            for (action in rule.actions) {
+                val result = try {
+                    action.run(ctx)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    ActionResult(false, e.message ?: "error")
+                }
+                log(rule.name, result)
+            }
+        }
+    }
+}
