@@ -8,8 +8,16 @@ class RuleEngine(
 ) {
     suspend fun dispatch(event: Event, ctx: BlockContext) {
         for (rule in rules()) {
-            if (!rule.enabled || !rule.trigger.matches(event)) continue
-            if (!rule.conditions.all { it.isMet(ctx) }) continue
+            if (!rule.enabled) continue
+            val shouldRun = try {
+                rule.trigger.matches(event) && rule.conditions.all { it.isMet(ctx) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log(rule.name, ActionResult(false, e.message ?: "error"))
+                continue
+            }
+            if (!shouldRun) continue
             for (action in rule.actions) {
                 val result = try {
                     action.run(ctx)
