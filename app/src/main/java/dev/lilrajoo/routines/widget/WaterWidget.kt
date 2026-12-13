@@ -5,6 +5,8 @@ import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -15,21 +17,24 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import android.content.Intent
 import androidx.glance.LocalContext
-import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.LinearProgressIndicator
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
+import androidx.glance.unit.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
+import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxHeight
+import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
@@ -59,7 +64,7 @@ private data class WidgetData(
 )
 
 class WaterWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(setOf(SMALL_SIZE, MEDIUM_SIZE, LARGE_SIZE))
+    override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val data = try {
@@ -112,71 +117,105 @@ class WaterWidget : GlanceAppWidget() {
 
     @Composable
     private fun Content(data: WidgetData) {
-        val bucket = sizeBucket(LocalSize.current)
+        val layout = widgetLayout(
+            LocalSize.current,
+            data.quickAmounts,
+            LocalContext.current.resources.configuration.fontScale,
+        )
         val fraction = fillFraction(data.totalMl, data.goalMl)
-        val progress = if (data.failed) "\u2014" else "${formatLitres(data.totalMl)} / ${formatLitres(data.goalMl)}"
         val total = if (data.failed) "\u2014" else formatLitres(data.totalMl)
         val goal = if (data.failed) "" else "of ${formatLitres(data.goalMl)}"
-        val open = actionStartActivity(
-            Intent(LocalContext.current, MainActivity::class.java).putExtra("tab", "water"),
-        )
+        val progress = if (data.failed) "\u2014" else "${formatLitres(data.totalMl)} / ${formatLitres(data.goalMl)}"
+        val open = layout.tapAmount?.let { actionRunCallback<LogDrinkAction>(LogDrinkAction.paramsFor(it)) }
+            ?: actionStartActivity(
+                Intent(LocalContext.current, MainActivity::class.java).putExtra("tab", "water"),
+            )
         Box(
             modifier = GlanceModifier
                 .fillMaxSize()
                 .background(GlanceTheme.colors.widgetBackground)
-                .cornerRadius(16.dp)
-                .padding(if (bucket == Bucket.SMALL) 4.dp else 8.dp)
+                .cornerRadius(24.dp)
+                .padding(layout.padding)
                 .clickable(open),
+            contentAlignment = Alignment.Center,
         ) {
-            when (bucket) {
-                Bucket.SMALL -> Column(
+            when (layout.bucket) {
+                Bucket.TINY -> Column(
                     modifier = GlanceModifier.fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ProgressText(total, 12.sp)
+                    Bottle(fraction, GlanceModifier.fillMaxWidth().defaultWeight())
                     Spacer(GlanceModifier.height(2.dp))
-                    AmountButton(data.quickAmounts.firstOrNull() ?: DEFAULT_AMOUNT, compact = true)
+                    ProgressText(total, 13.sp)
+                }
+                Bucket.SMALL -> Row(
+                    modifier = GlanceModifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Bottle(fraction, GlanceModifier.width(layout.bottleWidth).fillMaxHeight())
+                    Spacer(GlanceModifier.width(8.dp))
+                    Column(
+                        modifier = GlanceModifier.defaultWeight(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ProgressText(total, 15.sp)
+                        if (goal.isNotEmpty() && layout.showGoal) Caption(goal, 11.sp)
+                    }
+                    if (layout.buttons.isNotEmpty()) Spacer(GlanceModifier.width(8.dp))
+                    ButtonRow(layout.buttons, layout.buttonHeight, layout.compact)
                 }
                 Bucket.MEDIUM -> Row(
                     modifier = GlanceModifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Bottle(fraction, GlanceModifier.fillMaxHeight().width(28.dp))
+                    Bottle(fraction, GlanceModifier.width(layout.bottleWidth).fillMaxHeight())
                     Spacer(GlanceModifier.width(8.dp))
-                    Column(verticalAlignment = Alignment.CenterVertically) {
-                        ProgressText(total, 14.sp)
-                        if (goal.isNotEmpty()) {
-                            Text(
-                                goal,
-                                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp),
-                            )
-                        }
-                        Spacer(GlanceModifier.height(4.dp))
-                        data.quickAmounts.take(2).ifEmpty { listOf(DEFAULT_AMOUNT) }.forEach {
-                            AmountButton(it)
-                            Spacer(GlanceModifier.height(4.dp))
+                    Column(
+                        modifier = GlanceModifier.defaultWeight(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ProgressText(total, 18.sp)
+                        if (goal.isNotEmpty() && layout.showGoal) Caption(goal, 12.sp)
+                        if (layout.buttons.isNotEmpty()) Spacer(GlanceModifier.height(8.dp))
+                        layout.buttons.forEachIndexed { i, ml ->
+                            if (i > 0) Spacer(GlanceModifier.height(BUTTON_GAP))
+                            AmountButton(ml, layout.buttonHeight, layout.compact, GlanceModifier.fillMaxWidth())
                         }
                     }
                 }
                 Bucket.LARGE -> Row(
                     modifier = GlanceModifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Bottle(fraction, GlanceModifier.fillMaxHeight().width(56.dp))
+                    Bottle(fraction, GlanceModifier.width(layout.bottleWidth).fillMaxHeight())
                     Spacer(GlanceModifier.width(12.dp))
-                    Column(verticalAlignment = Alignment.CenterVertically) {
-                        ProgressText(progress)
-                        Text(
-                            lastDrinkLabel(data.lastDrinkMillis),
-                            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp),
-                        )
+                    Column(
+                        modifier = GlanceModifier.defaultWeight(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ProgressText(progress, 18.sp)
                         Spacer(GlanceModifier.height(6.dp))
-                        Row {
-                            data.quickAmounts.sorted().take(4).ifEmpty { listOf(DEFAULT_AMOUNT) }.forEach {
-                                AmountButton(it)
-                                Spacer(GlanceModifier.width(4.dp))
-                            }
+                        LinearProgressIndicator(
+                            progress = fraction,
+                            modifier = GlanceModifier.fillMaxWidth().height(8.dp),
+                            color = GlanceTheme.colors.primary,
+                            backgroundColor = GlanceTheme.colors.surfaceVariant,
+                        )
+                        Spacer(GlanceModifier.height(8.dp))
+                        Row(
+                            modifier = GlanceModifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) { ButtonRow(layout.buttons, layout.buttonHeight, layout.compact) }
+                        if (layout.showLast) {
+                            Spacer(GlanceModifier.height(6.dp))
+                            Caption(lastDrinkLabel(data.lastDrinkMillis), 12.sp)
                         }
                     }
                 }
@@ -185,9 +224,10 @@ class WaterWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun ProgressText(text: String, size: androidx.compose.ui.unit.TextUnit = 14.sp) {
+    private fun ProgressText(text: String, size: androidx.compose.ui.unit.TextUnit) {
         Text(
             text,
+            maxLines = 1,
             style = TextStyle(
                 color = GlanceTheme.colors.onSurface,
                 fontSize = size,
@@ -197,30 +237,50 @@ class WaterWidget : GlanceAppWidget() {
     }
 
     @Composable
+    private fun Caption(text: String, size: androidx.compose.ui.unit.TextUnit) {
+        Text(
+            text,
+            maxLines = 1,
+            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = size),
+        )
+    }
+
+    @Composable
     private fun Bottle(fraction: Float, modifier: GlanceModifier) {
         Image(
             provider = ImageProvider(BOTTLES[bottleLevel(fraction)]),
             contentDescription = "Water bottle ${(fraction * 100).toInt()}% full",
+            contentScale = ContentScale.Fit,
             modifier = modifier,
         )
     }
 
     @Composable
-    private fun AmountButton(ml: Int, compact: Boolean = false) {
+    private fun ButtonRow(amounts: List<Int>, height: Dp, compact: Boolean) {
+        amounts.forEachIndexed { i, ml ->
+            if (i > 0) Spacer(GlanceModifier.width(BUTTON_GAP))
+            AmountButton(ml, height, compact, GlanceModifier)
+        }
+    }
+
+    /** One quick-add button; every button carries its own ml in its own callback. */
+    @Composable
+    private fun AmountButton(ml: Int, height: Dp, compact: Boolean, modifier: GlanceModifier) {
         Box(
-            modifier = GlanceModifier
-                .background(GlanceTheme.colors.primary)
-                .cornerRadius(16.dp)
-                .padding(horizontal = if (compact) 8.dp else 10.dp, vertical = if (compact) 3.dp else 6.dp)
-                .clickable(actionRunCallback<LogDrinkAction>(actionParametersOf(LogDrinkAction.ML_KEY to ml))),
+            modifier = modifier
+                .height(height)
+                .background(ImageProvider(R.drawable.widget_button_bg))
+                .padding(horizontal = if (compact) 7.dp else 9.dp)
+                .clickable(actionRunCallback<LogDrinkAction>(LogDrinkAction.paramsFor(ml))),
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                "+$ml",
+                buttonLabel(ml),
+                maxLines = 1,
                 style = TextStyle(
-                    color = GlanceTheme.colors.onPrimary,
-                    fontSize = if (compact) 12.sp else 13.sp,
-                    fontWeight = FontWeight.Medium,
+                    color = ColorProvider(Color.White),
+                    fontSize = if (compact) 11.sp else 13.sp,
+                    fontWeight = FontWeight.Bold,
                 ),
             )
         }
@@ -228,7 +288,6 @@ class WaterWidget : GlanceAppWidget() {
 
     private companion object {
         const val TAG = "WaterWidget"
-        const val DEFAULT_AMOUNT = 250
         val BOTTLES = intArrayOf(
             R.drawable.widget_bottle_0, R.drawable.widget_bottle_1, R.drawable.widget_bottle_2,
             R.drawable.widget_bottle_3, R.drawable.widget_bottle_4, R.drawable.widget_bottle_5,
@@ -238,7 +297,16 @@ class WaterWidget : GlanceAppWidget() {
     }
 }
 
+// App accent: blue #2F5BEA to purple #9B4DFF (buttons use the gradient drawable, the progress bar uses primary, so no secondary colours are needed).
 private val WidgetColors = ColorProviders(
-    light = lightColorScheme(),
-    dark = darkColorScheme(),
+    light = lightColorScheme(
+        primary = Color(0xFF2F5BEA),
+        onPrimary = Color.White,
+        surfaceVariant = Color(0xFFE3E6F5),
+    ),
+    dark = darkColorScheme(
+        primary = Color(0xFF7C9BFF),
+        onPrimary = Color.White,
+        surfaceVariant = Color(0xFF3A3F55),
+    ),
 )

@@ -36,7 +36,7 @@ for ($i = 0; $i -le 10; $i++) {
     <group>
         <clip-path android:pathData="$bottle" />
         <path
-            android:fillColor="#FF2196F3"
+            android:fillColor="#FF2F5BEA"
             android:pathData="M0,$(F $surface) L$(F $w),$(F $surface) L$(F $w),$(F $h) L0,$(F $h) Z" />
     </group>
 "@
@@ -50,7 +50,7 @@ for ($i = 0; $i -le 10; $i++) {
     android:viewportWidth="24"
     android:viewportHeight="48">
     <path
-        android:fillColor="#1A2196F3"
+        android:fillColor="#1A2F5BEA"
         android:pathData="$bottle" />$fill
     <path
         android:pathData="$bottle"
