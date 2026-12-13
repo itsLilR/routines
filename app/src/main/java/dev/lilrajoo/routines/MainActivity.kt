@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import dev.lilrajoo.routines.ui.about.AboutScreen
 import dev.lilrajoo.routines.ui.log.LogScreen
 import kotlinx.coroutines.launch
 import dev.lilrajoo.routines.ui.places.PlacesScreen
@@ -59,18 +60,25 @@ private enum class Tab(val label: String, val icon: ImageVector) {
 }
 
 /** A screen opened from a tab; system back returns to that tab. */
-private enum class Sub { None, Places, RuleEditor, WaterSettings }
+private enum class Sub { None, Places, RuleEditor, WaterSettings, About }
 
 private const val EXTRA_TAB = "tab"
+private const val EXTRA_OPEN = "open"
 
 class MainActivity : ComponentActivity() {
     /** Tab requested by the launching intent (the widget sends "water"); consumed once by the UI. */
     private var requestedTab by mutableStateOf<String?>(null)
 
+    /** Screen requested by the launching intent (the update notification sends "about"); consumed once. */
+    private var requestedOpen by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // After a rotation the saved UI state wins; only a fresh launch honours the extra.
-        if (savedInstanceState == null) requestedTab = intent.getStringExtra(EXTRA_TAB)
+        if (savedInstanceState == null) {
+            requestedTab = intent.getStringExtra(EXTRA_TAB)
+            requestedOpen = intent.getStringExtra(EXTRA_OPEN)
+        }
         val container = (application as RoutinesApp).container
         setContent {
             MaterialTheme {
@@ -78,6 +86,7 @@ class MainActivity : ComponentActivity() {
                     var tab by rememberSaveable { mutableStateOf(Tab.Routines) }
                     var sub by rememberSaveable { mutableStateOf(Sub.None) }
                     var editingRuleId by rememberSaveable { mutableLongStateOf(0L) }
+                    var aboutCheckOnOpen by rememberSaveable { mutableStateOf(false) }
 
                     LaunchedEffect(requestedTab) {
                         if (requestedTab == "water") {
@@ -85,6 +94,15 @@ class MainActivity : ComponentActivity() {
                             sub = Sub.None
                         }
                         requestedTab = null
+                    }
+
+                    LaunchedEffect(requestedOpen) {
+                        if (requestedOpen == "about") {
+                            tab = Tab.Routines
+                            aboutCheckOnOpen = true
+                            sub = Sub.About
+                        }
+                        requestedOpen = null
                     }
 
                     val context = LocalContext.current
@@ -151,6 +169,13 @@ class MainActivity : ComponentActivity() {
                                 modifier = modifier,
                             )
                             Sub.WaterSettings -> WaterSettingsScreen(container, onBack = { sub = Sub.None }, modifier = modifier)
+                            Sub.About -> AboutScreen(
+                                container,
+                                checkOnOpen = aboutCheckOnOpen,
+                                onBack = { sub = Sub.None },
+                                notify = notify,
+                                modifier = modifier,
+                            )
                             Sub.None -> when (tab) {
                                 Tab.Routines -> Column(modifier) {
                                     if (missingRequired(health.items).isNotEmpty()) {
@@ -159,6 +184,7 @@ class MainActivity : ComponentActivity() {
                                     RulesScreen(
                                         container,
                                         onOpenPlaces = { sub = Sub.Places },
+                                        onOpenAbout = { aboutCheckOnOpen = false; sub = Sub.About },
                                         onEditRule = { id -> editingRuleId = id; sub = Sub.RuleEditor },
                                         notify = notify,
                                         modifier = Modifier.weight(1f),
@@ -182,5 +208,6 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         requestedTab = intent.getStringExtra(EXTRA_TAB)
+        requestedOpen = intent.getStringExtra(EXTRA_OPEN)
     }
 }
