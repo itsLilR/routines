@@ -17,8 +17,12 @@ class NotifyAction(
     override val id = ID
 
     override suspend fun run(ctx: BlockContext): ActionResult {
-        notifier.notify(config["title"].orEmpty(), config["text"].orEmpty())
-        return ActionResult(true, "Notification posted")
+        return try {
+            notifier.notify(config["title"].orEmpty(), config["text"].orEmpty())
+            ActionResult(true, "Notification posted")
+        } catch (e: SecurityException) {
+            ActionResult(false, "Notification failed: ${e.message}")
+        }
     }
 
     companion object { const val ID = "action.notify" }

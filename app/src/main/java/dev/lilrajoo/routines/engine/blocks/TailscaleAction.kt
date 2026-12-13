@@ -17,14 +17,15 @@ class TailscaleAction(
     private val controller: TailscaleController,
     private val notifier: AlertNotifier,
 ) : Action {
-    private val on = when (config["state"]) {
+    private val on: Boolean? = when (config["state"]) {
         "on" -> true
         "off" -> false
-        else -> throw IllegalArgumentException("state must be on or off")
+        else -> null
     }
     override val id = ID
 
     override suspend fun run(ctx: BlockContext): ActionResult {
+        val on = on ?: return ActionResult(false, "Invalid Tailscale state: ${config["state"] ?: "(missing)"}")
         val installed = try {
             controller.isInstalled()
         } catch (e: CancellationException) {
