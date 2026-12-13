@@ -12,6 +12,8 @@ import dev.lilrajoo.routines.data.Settings
 import dev.lilrajoo.routines.data.toRule
 import dev.lilrajoo.routines.engine.BlockRegistry
 import dev.lilrajoo.routines.engine.RuleEngine
+import dev.lilrajoo.routines.engine.blocks.registerPlaceBlocks
+import dev.lilrajoo.routines.places.GeofenceManager
 import kotlin.coroutines.cancellation.CancellationException
 
 private val Context.settingsDataStore by preferencesDataStore(
@@ -31,7 +33,9 @@ class AppContainer(context: Context) {
 
     val settings = Settings(appContext.settingsDataStore)
 
-    val registry = BlockRegistry()
+    val registry = BlockRegistry().also { registerPlaceBlocks(it) }
+
+    val geofenceManager = GeofenceManager(appContext, placeDao)
 
     val engine = RuleEngine(
         rules = {

@@ -1,0 +1,71 @@
+package dev.lilrajoo.routines.places
+
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.util.Log
+import com.google.android.gms.location.Geofence
+import com.google.android.gms.location.GeofencingRequest
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.tasks.Task
+import dev.lilrajoo.routines.data.PlaceDao
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.suspendCancellableCoroutine
+
+/** Registers one geofence per area; request id is "$placeId:$areaId". */
+class GeofenceManager(context: Context, private val placeDao: PlaceDao) {
+    private val appContext = context.applicationContext
+    private val client = LocationServices.getGeofencingClient(appContext)
+
+    private val pendingIntent: PendingIntent by lazy {
+        // Geofencing needs a mutable PendingIntent so Play Services can add the event extras.
+        PendingIntent.getBroadcast(
+            appContext,
+            0,
+            Intent(appContext, GeofenceReceiver::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+        )
+    }
+
+    /** Replaces all registered geofences with the current areas. Never throws for missing permission. */
+    suspend fun registerAll() {
+        try {
+            client.removeGeofences(pendingIntent).await()
+            val geofences = placeDao.areas().map { area ->
+                Geofence.Builder()
+                    .setRequestId("${area.placeId}:${area.id}")
+                    .setCircularRegion(area.lat, area.lng, area.radiusM)
+                    .setExpirationDuration(Geofence.NEVER_EXPIRE)
+                    .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT)
+                    .build()
+            }
+            if (geofences.isEmpty()) return
+            val request = GeofencingRequest.Builder()
+                .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER)
+                .addGeofences(geofences)
+                .build()
+            client.addGeofences(request, pendingIntent).await()
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Cannot register geofences, location permission missing: ${e.message}")
+        }
+    }
+
+    suspend fun unregisterAll() {
+        try {
+            client.removeGeofences(pendingIntent).await()
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Cannot unregister geofences: ${e.message}")
+        }
+    }
+
+    private companion object {
+        const val TAG = "GeofenceManager"
+    }
+}
+
+private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { cont ->
+    addOnSuccessListener { cont.resume(it) }
+    addOnFailureListener { cont.resumeWithException(it) }
+    addOnCanceledListener { cont.cancel() }
+}
