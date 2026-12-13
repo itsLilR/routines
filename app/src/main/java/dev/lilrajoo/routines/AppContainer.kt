@@ -1,0 +1,64 @@
+package dev.lilrajoo.routines
+
+import android.content.Context
+import android.util.Log
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.preferencesDataStore
+import androidx.room.Room
+import dev.lilrajoo.routines.data.AppDatabase
+import dev.lilrajoo.routines.data.LogEntity
+import dev.lilrajoo.routines.data.Settings
+import dev.lilrajoo.routines.data.toRule
+import dev.lilrajoo.routines.engine.BlockRegistry
+import dev.lilrajoo.routines.engine.RuleEngine
+import kotlin.coroutines.cancellation.CancellationException
+
+private val Context.settingsDataStore by preferencesDataStore(
+    name = "settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
+
+class AppContainer(context: Context) {
+    private val appContext = context.applicationContext
+
+    val db: AppDatabase =
+        Room.databaseBuilder(appContext, AppDatabase::class.java, "routines.db").build()
+    val ruleDao = db.ruleDao()
+    val placeDao = db.placeDao()
+    val drinkDao = db.drinkDao()
+    val logDao = db.logDao()
+
+    val settings = Settings(appContext.settingsDataStore)
+
+    val registry = BlockRegistry()
+
+    val engine = RuleEngine(
+        rules = {
+            ruleDao.enabled().mapNotNull { entity ->
+                try {
+                    entity.toRule(registry)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Skipping rule '${entity.name}': ${e.message}")
+                    null
+                }
+            }
+        },
+        log = { ruleName, result ->
+            logDao.insert(
+                LogEntity(
+                    timestampMillis = System.currentTimeMillis(),
+                    title = ruleName,
+                    ok = result.ok,
+                    message = result.message,
+                ),
+            )
+        },
+    )
+
+    private companion object {
+        const val TAG = "AppContainer"
+    }
+}
