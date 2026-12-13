@@ -41,17 +41,20 @@ class WidgetRefreshReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
+                // Re-arm first so a failed or cancelled update can't break the midnight chain.
+                try {
+                    scheduleNextMidnight(appContext)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Re-arming midnight refresh failed", e)
+                }
                 try {
                     WaterWidget().updateAll(appContext)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Midnight widget refresh failed", e)
-                }
-                try {
-                    scheduleNextMidnight(appContext)
-                } catch (e: Exception) {
-                    Log.e(TAG, "Re-arming midnight refresh failed", e)
                 }
             } finally {
                 pending.finish()
