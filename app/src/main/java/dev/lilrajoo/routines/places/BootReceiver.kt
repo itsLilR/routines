@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import dev.lilrajoo.routines.RoutinesApp
+import dev.lilrajoo.routines.engine.TimeTriggerScheduler
 import dev.lilrajoo.routines.water.WaterReminders
 import dev.lilrajoo.routines.widget.scheduleNextMidnight
 import kotlinx.coroutines.CoroutineScope
@@ -42,6 +43,13 @@ class BootReceiver : BroadcastReceiver() {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Re-arming widget midnight refresh failed", e)
+                }
+                try {
+                    TimeTriggerScheduler.rearmAll(appContext)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Re-arming time triggers failed", e)
                 }
             } finally {
                 pending.finish()

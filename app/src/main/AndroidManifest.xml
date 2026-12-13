@@ -34,6 +34,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".engine.TimeTriggerReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".water.ReminderReceiver"
             android:exported="false" />
 
