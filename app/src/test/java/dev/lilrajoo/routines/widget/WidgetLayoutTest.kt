@@ -10,8 +10,8 @@ import org.junit.Test
 class WidgetLayoutTest {
     private val quick = listOf(250, 500, 750, 1000)
 
-    private fun layout(w: Int, h: Int, amounts: List<Int> = quick) =
-        widgetLayout(DpSize(w.dp, h.dp), amounts)
+    private fun layout(w: Int, h: Int, amounts: List<Int> = quick, fontScale: Float = 1f) =
+        widgetLayout(DpSize(w.dp, h.dp), amounts, fontScale)
 
     @Test fun bucketsFollowSize() {
         assertEquals(Bucket.TINY, layout(57, 57).bucket)
@@ -35,13 +35,12 @@ class WidgetLayoutTest {
 
     @Test fun mediumShowsPlus250AndPlus500() {
         assertEquals(listOf(250, 500), layout(160, 160).buttons)
-        assertTrue(layout(160, 160).stacked)
+        assertEquals(Bucket.MEDIUM, layout(160, 160).bucket)
     }
 
     @Test fun largeShowsUpToFourThatFit() {
         assertEquals(listOf(250, 500, 750, 1000), layout(400, 200).buttons)
         assertTrue(layout(320, 160).buttons.size in 3..4)
-        assertFalse(layout(320, 160).stacked)
     }
 
     @Test fun lastLabelOnlyWhenTallLarge() {
@@ -53,16 +52,58 @@ class WidgetLayoutTest {
     @Test fun buttonsNeverExceedAvailableSpace() {
         val widths = listOf(40, 57, 70, 100, 109, 110, 130, 160, 200, 249, 250, 280, 320, 400, 500)
         val heights = listOf(40, 57, 70, 109, 110, 130, 160, 250, 400)
-        for (w in widths) for (h in heights) {
-            val l = layout(w, h)
-            if (l.stacked) {
-                l.buttons.forEach { assertTrue("$w x $h button too wide", buttonWidth(it) <= l.buttonAreaWidth) }
-                val used = BUTTON_HEIGHT * l.buttons.size + BUTTON_GAP * maxOf(0, l.buttons.size - 1)
-                assertTrue("$w x $h stack too tall", used <= l.buttonAreaHeight || l.buttons.isEmpty())
-            } else {
-                assertTrue("$w x $h row too wide", buttonRowWidth(l.buttons) <= l.buttonAreaWidth || l.buttons.isEmpty())
+        for (scale in listOf(1.0f, 1.3f, 2.0f)) for (w in widths) for (h in heights) {
+            val l = layout(w, h, fontScale = scale)
+            val tag = "$w x $h @$scale"
+            if (l.bucket == Bucket.MEDIUM) {
+                l.buttons.forEach { assertTrue("$tag too wide", buttonWidth(it, scale) <= l.buttonAreaWidth) }
+                val used = l.buttonHeight * l.buttons.size + BUTTON_GAP * (l.buttons.size - 1)
+                // Text block above the buttons is at least 44dp; the stack must stay inside the padded height.
+                assertTrue("$tag stack too tall", used + 44.dp <= h.dp - l.padding * 2 || l.buttons.size == 1)
+            } else if (l.buttons.isNotEmpty()) {
+                assertTrue("$tag row too wide", buttonRowWidth(l.buttons, scale) <= l.buttonAreaWidth)
             }
         }
+    }
+
+    @Test fun rowBudgetCoversEveryGapAndSibling() {
+        for (scale in listOf(1.0f, 1.3f, 2.0f)) for (w in listOf(160, 190, 250, 320, 400)) {
+            val small = layout(w, 70, fontScale = scale)
+            if (small.buttons.isNotEmpty()) {
+                // padding both sides + bottle + two 8dp gaps + 52dp text + the buttons
+                val total = small.padding * 2 + small.bottleWidth + 16.dp + 52.dp * scale + buttonRowWidth(small.buttons, scale)
+                assertTrue("small $w @$scale overflows", total <= w.dp)
+            }
+            val large = layout(w.coerceAtLeast(250), 160, fontScale = scale)
+            if (large.buttons.isNotEmpty()) {
+                val total = large.padding * 2 + large.bottleWidth + 12.dp + buttonRowWidth(large.buttons, scale)
+                assertTrue("large $w @$scale overflows", total <= w.coerceAtLeast(250).dp)
+            }
+        }
+    }
+
+    @Test fun rowWidthHasGapsOnlyBetweenButtons() {
+        assertEquals(buttonWidth(250), buttonRowWidth(listOf(250)))
+        assertEquals(buttonWidth(250) + buttonWidth(500) + BUTTON_GAP, buttonRowWidth(listOf(250, 500)))
+    }
+
+    @Test fun mediumAlwaysKeepsAtLeastOneButton() {
+        for (scale in listOf(1.0f, 1.3f, 2.0f)) for (w in 110..249 step 10) for (h in 110..300 step 20) {
+            val l = layout(w, h, fontScale = scale)
+            assertTrue("$w x $h @$scale", l.buttons.isNotEmpty())
+            assertTrue("$w x $h @$scale", buttonWidth(l.buttons[0], scale) <= l.buttonAreaWidth)
+        }
+    }
+
+    @Test fun fontScaleWidensAndHeightensButtons() {
+        assertTrue(buttonWidth(250, 2f) > buttonWidth(250, 1f))
+        assertTrue(buttonHeight(2f) > buttonHeight(1f))
+        assertEquals(30.dp, buttonHeight(1f))
+        assertEquals(buttonWidth(250, 2f), buttonWidth(250, 5f))
+    }
+
+    @Test fun biggerFontDropsButtonsInsteadOfOverflowing() {
+        assertTrue(layout(320, 160, fontScale = 2f).buttons.size < layout(320, 160).buttons.size)
     }
 
     @Test fun narrowerWidthDropsButtons() {

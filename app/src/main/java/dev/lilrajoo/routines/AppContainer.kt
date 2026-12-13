@@ -72,20 +72,20 @@ class AppContainer(context: Context) {
             }
         },
         onChanged = {
-            // Independent steps: a failure in one must not stop the other.
-            try {
-                WaterReminders.scheduleNext(appContext)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "Rescheduling water reminder failed", e)
-            }
+            // Widget first so the tap shows at once. Independent steps: a failure in one must not stop the other.
             try {
                 WaterWidget().updateAll(appContext)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Updating water widget failed", e)
+            }
+            try {
+                WaterReminders.scheduleNext(appContext)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Rescheduling water reminder failed", e)
             }
         },
     )

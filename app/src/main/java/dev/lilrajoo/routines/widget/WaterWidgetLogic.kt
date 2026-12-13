@@ -10,12 +10,12 @@ import kotlin.math.roundToInt
 
 enum class Bucket { TINY, SMALL, MEDIUM, LARGE }
 
-val BUTTON_HEIGHT = 30.dp
 val BUTTON_GAP = 6.dp
 private const val DEFAULT_AMOUNT = 250
+private const val MAX_FONT_SCALE = 2f
 private val BOTTLE_GAP = 8.dp
-private val SMALL_TEXT_WIDTH = 52.dp
-private val MEDIUM_TEXT_HEIGHT = 44.dp
+
+private fun clampScale(fontScale: Float): Float = fontScale.coerceIn(1f, MAX_FONT_SCALE)
 
 /** Everything the composable needs to draw one size; computed purely from the measured size. */
 data class WidgetLayout(
@@ -24,68 +24,78 @@ data class WidgetLayout(
     val bottleWidth: Dp,
     /** Quick amounts (ml) to show as buttons, ascending. */
     val buttons: List<Int>,
-    /** True when the buttons form a column (medium); false when they form a row. */
-    val stacked: Boolean,
+    /** Height of each button; grows with the font scale. */
+    val buttonHeight: Dp,
+    /** Width the buttons may use (a row, or the widest of a stacked column). */
     val buttonAreaWidth: Dp,
-    val buttonAreaHeight: Dp,
     val showLast: Boolean,
-    val showProgressBar: Boolean,
 )
 
-/** Rough rendered width of a "+ml" button: 7.5dp per character plus 9dp padding each side. */
-fun buttonWidth(ml: Int): Dp = (buttonLabel(ml).length * 7.5f + 18f).dp
+/** Rough rendered width of a "+ml" button: 7.5dp per character (scaled by font scale) plus 9dp padding each side. */
+fun buttonWidth(ml: Int, fontScale: Float = 1f): Dp = (buttonLabel(ml).length * 7.5f * clampScale(fontScale) + 18f).dp
+
+/** Minimum button height: 30dp, or enough for one line of 13sp text at the font scale. */
+fun buttonHeight(fontScale: Float = 1f): Dp = maxOf(30.dp, (16f * clampScale(fontScale) + 14f).dp)
 
 fun buttonLabel(ml: Int): String = "+$ml"
 
-fun buttonRowWidth(amounts: List<Int>): Dp =
-    if (amounts.isEmpty()) 0.dp else amounts.fold(0.dp) { acc, ml -> acc + buttonWidth(ml) } + BUTTON_GAP * (amounts.size - 1)
+/** Width of a row of buttons with a gap only between them (no leading or trailing gap). */
+fun buttonRowWidth(amounts: List<Int>, fontScale: Float = 1f): Dp =
+    if (amounts.isEmpty()) 0.dp
+    else amounts.fold(0.dp) { acc, ml -> acc + buttonWidth(ml, fontScale) } + BUTTON_GAP * (amounts.size - 1)
 
 /** Distinct positive amounts, ascending, defaulting to 250; at most [max] of them. */
 fun drinkButtons(quickAmounts: List<Int>, max: Int): List<Int> =
     quickAmounts.filter { it > 0 }.distinct().sorted().ifEmpty { listOf(DEFAULT_AMOUNT) }.take(max)
 
 /** The longest prefix of [amounts] whose row (with gaps) fits in [width]. */
-private fun fitRow(amounts: List<Int>, width: Dp): List<Int> {
+private fun fitRow(amounts: List<Int>, width: Dp, fontScale: Float): List<Int> {
     var n = amounts.size
-    while (n > 0 && buttonRowWidth(amounts.take(n)) > width) n--
+    while (n > 0 && buttonRowWidth(amounts.take(n), fontScale) > width) n--
     return amounts.take(n)
 }
 
-/** Chooses the layout for the measured widget [size] (SizeMode.Exact); buttons always fit the space they get. */
-fun widgetLayout(size: DpSize, quickAmounts: List<Int>): WidgetLayout {
+/**
+ * Chooses the layout for the measured widget [size] (SizeMode.Exact); buttons always fit the space they get.
+ * [fontScale] is the system font scale, which widens and heightens the buttons and text.
+ */
+fun widgetLayout(size: DpSize, quickAmounts: List<Int>, fontScale: Float = 1f): WidgetLayout {
     val w = size.width
     val h = size.height
+    val scale = clampScale(fontScale)
+    val btnH = buttonHeight(fontScale)
     return when {
         w < 110.dp -> {
             val pad = 6.dp
             WidgetLayout(
-                Bucket.TINY, pad, bottleWidth = 0.dp, buttons = emptyList(), stacked = false,
-                buttonAreaWidth = (w - pad * 2).coerceAtLeast(0.dp), buttonAreaHeight = 0.dp,
-                showLast = false, showProgressBar = false,
+                Bucket.TINY, pad, bottleWidth = 0.dp, buttons = emptyList(), buttonHeight = btnH,
+                buttonAreaWidth = (w - pad * 2).coerceAtLeast(0.dp), showLast = false,
             )
         }
         h < 110.dp -> {
             val pad = 8.dp
             val bottle = minOf(28.dp, (h - pad * 2) / 2)
-            val area = (w - pad * 2 - bottle - BOTTLE_GAP - SMALL_TEXT_WIDTH).coerceAtLeast(0.dp)
+            // bottle, gap, text, gap, buttons
+            val area = (w - pad * 2 - bottle - BOTTLE_GAP * 2 - 52.dp * scale).coerceAtLeast(0.dp)
             val max = if (w >= 250.dp) 3 else if (w >= 190.dp) 2 else 1
             WidgetLayout(
-                Bucket.SMALL, pad, bottle, fitRow(drinkButtons(quickAmounts, max), area), stacked = false,
-                buttonAreaWidth = area, buttonAreaHeight = (h - pad * 2).coerceAtLeast(0.dp),
-                showLast = false, showProgressBar = false,
+                Bucket.SMALL, pad, bottle, fitRow(drinkButtons(quickAmounts, max), area, fontScale), btnH,
+                buttonAreaWidth = area, showLast = false,
             )
         }
         w < 250.dp -> {
             val pad = 10.dp
-            val bottle = minOf(40.dp, (h - pad * 2) / 2)
+            val first = drinkButtons(quickAmounts, 1).first()
+            // Always leave room for one button: shrink the bottle rather than drop the log control.
+            val bottle = minOf(40.dp, (h - pad * 2) / 2, w - pad * 2 - BOTTLE_GAP - buttonWidth(first, fontScale))
+                .coerceAtLeast(0.dp)
             val areaW = (w - pad * 2 - bottle - BOTTLE_GAP).coerceAtLeast(0.dp)
-            val areaH = (h - pad * 2 - MEDIUM_TEXT_HEIGHT).coerceAtLeast(0.dp)
-            val byHeight = ((areaH + BUTTON_GAP) / (BUTTON_HEIGHT + BUTTON_GAP)).toInt().coerceIn(0, 2)
-            val buttons = drinkButtons(quickAmounts, byHeight).filter { buttonWidth(it) <= areaW }
+            val areaH = (h - pad * 2 - 44.dp * scale).coerceAtLeast(0.dp)
+            val byHeight = ((areaH + BUTTON_GAP) / (btnH + BUTTON_GAP)).toInt().coerceIn(1, 2)
+            val buttons = drinkButtons(quickAmounts, byHeight).filter { buttonWidth(it, fontScale) <= areaW }
+                .ifEmpty { listOf(first) }
             WidgetLayout(
-                Bucket.MEDIUM, pad, bottle, buttons, stacked = true,
-                buttonAreaWidth = areaW, buttonAreaHeight = areaH,
-                showLast = false, showProgressBar = false,
+                Bucket.MEDIUM, pad, bottle, buttons, btnH, buttonAreaWidth = areaW, showLast = false,
             )
         }
         else -> {
@@ -93,9 +103,8 @@ fun widgetLayout(size: DpSize, quickAmounts: List<Int>): WidgetLayout {
             val bottle = minOf(48.dp, (h - pad * 2) / 2)
             val area = (w - pad * 2 - bottle - 12.dp).coerceAtLeast(0.dp)
             WidgetLayout(
-                Bucket.LARGE, pad, bottle, fitRow(drinkButtons(quickAmounts, 4), area), stacked = false,
-                buttonAreaWidth = area, buttonAreaHeight = (h - pad * 2).coerceAtLeast(0.dp),
-                showLast = h >= 130.dp, showProgressBar = true,
+                Bucket.LARGE, pad, bottle, fitRow(drinkButtons(quickAmounts, 4), area, fontScale), btnH,
+                buttonAreaWidth = area, showLast = h >= 130.dp,
             )
         }
     }
