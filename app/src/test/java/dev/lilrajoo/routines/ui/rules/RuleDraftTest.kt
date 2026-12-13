@@ -14,6 +14,8 @@ class RuleDraftTest {
     private val tailscale = BlockSpec("action.tailscale", Kind.ACTION, "Tailscale", listOf(ParamSpec("state", "State", ParamType.CHOICE, listOf("on", "off"))))
     private val notify = BlockSpec("action.notify", Kind.ACTION, "Notify", listOf(ParamSpec("title", "Title", ParamType.TEXT)))
 
+    private val places = setOf(3L)
+
     private fun valid() = RuleDraft(
         id = 0,
         name = "Home VPN",
@@ -25,12 +27,12 @@ class RuleDraftTest {
 
     @Test
     fun `complete rule has no problems`() {
-        assertEquals(emptyList<String>(), validateRule(valid()))
+        assertEquals(emptyList<String>(), validateRule(valid(), places))
     }
 
     @Test
     fun `missing name trigger and action are reported`() {
-        val problems = validateRule(RuleDraft(0, "  ", true, null, emptyList(), emptyList()))
+        val problems = validateRule(RuleDraft(0, "  ", true, null, emptyList(), emptyList()), places)
         assertEquals(3, problems.size)
     }
 
@@ -43,15 +45,21 @@ class RuleDraftTest {
                 BlockDraft(notify, mapOf("title" to "   ")),
             ),
         )
-        assertEquals(3, validateRule(d).size)
+        assertEquals(3, validateRule(d, places).size)
     }
 
     @Test
     fun `time param must be HH mm`() {
         val ok = valid().copy(trigger = BlockDraft(at, mapOf("time" to "07:05")))
         val bad = valid().copy(trigger = BlockDraft(at, mapOf("time" to "7pm")))
-        assertTrue(validateRule(ok).isEmpty())
-        assertEquals(1, validateRule(bad).size)
+        assertTrue(validateRule(ok, places).isEmpty())
+        assertEquals(1, validateRule(bad, places).size)
+    }
+
+    @Test
+    fun `place that no longer exists is reported`() {
+        val d = valid().copy(trigger = BlockDraft(arrive, mapOf("placeId" to "9")))
+        assertEquals(listOf("Arrive at place: Pick a place"), validateRule(d, places))
     }
 
     @Test
