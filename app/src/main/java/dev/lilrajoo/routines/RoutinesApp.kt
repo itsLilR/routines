@@ -5,10 +5,12 @@ import android.util.Log
 import dev.lilrajoo.routines.engine.TimeTriggerScheduler
 import dev.lilrajoo.routines.notifications.NotificationChannels
 import dev.lilrajoo.routines.notifications.ensureWater
+import dev.lilrajoo.routines.update.UpdateScheduler
 import dev.lilrajoo.routines.water.WaterReminders
 import dev.lilrajoo.routines.widget.scheduleNextMidnight
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -52,6 +54,13 @@ class RoutinesApp : Application() {
                 throw e
             } catch (e: Exception) {
                 Log.e("RoutinesApp", "Arming time triggers failed", e)
+            }
+            try {
+                UpdateScheduler.apply(this@RoutinesApp, container.settings.autoUpdateCheck.first())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("RoutinesApp", "Scheduling the update check failed", e)
             }
         }
     }
