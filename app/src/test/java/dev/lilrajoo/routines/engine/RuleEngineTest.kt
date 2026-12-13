@@ -3,9 +3,11 @@ package dev.lilrajoo.routines.engine
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -139,13 +141,50 @@ class RuleEngineTest {
     fun `cancellation is rethrown and not logged`() = runTest {
         val logged = mutableListOf<Pair<String, ActionResult>>()
         val engine = engine(
-            listOf(rule(actions = listOf(FakeAction("c", mutableListOf(), failure = kotlinx.coroutines.CancellationException("stop"))))),
+            listOf(rule(actions = listOf(FakeAction("c", mutableListOf(), failure = CancellationException("stop"))))),
             logged,
         )
-        assertThrows(kotlinx.coroutines.CancellationException::class.java) {
-            kotlinx.coroutines.runBlocking { engine.dispatch(event, ctx) }
+        var thrown: CancellationException? = null
+        try {
+            engine.dispatch(event, ctx)
+        } catch (e: CancellationException) {
+            thrown = e
         }
+        assertNotNull(thrown)
         assertTrue(logged.isEmpty())
+    }
+
+    @Test
+    fun `throwing condition is logged and later rules still run`() = runTest {
+        val calls = mutableListOf<String>()
+        val logged = mutableListOf<Pair<String, ActionResult>>()
+        val bad = rule(
+            conditions = listOf(object : Condition {
+                override val config: Map<String, String> = emptyMap()
+                override suspend fun isMet(ctx: BlockContext): Boolean = throw IllegalStateException("io")
+            }),
+            actions = listOf(FakeAction("bad", calls)),
+        )
+        engine(listOf(bad, rule(actions = listOf(FakeAction("good", calls)))), logged).dispatch(event, ctx)
+        assertEquals(listOf("good"), calls)
+        assertEquals(ActionResult(false, "io"), logged.first().second)
+        assertEquals(ActionResult(true, "good"), logged.last().second)
+    }
+
+    @Test
+    fun `throwing trigger match is logged and later rules still run`() = runTest {
+        val calls = mutableListOf<String>()
+        val logged = mutableListOf<Pair<String, ActionResult>>()
+        val bad = rule(
+            trigger = object : Trigger {
+                override val config: Map<String, String> = emptyMap()
+                override fun matches(event: Event): Boolean = throw RuntimeException()
+            },
+            actions = listOf(FakeAction("bad", calls)),
+        )
+        engine(listOf(bad, rule(actions = listOf(FakeAction("good", calls)))), logged).dispatch(event, ctx)
+        assertEquals(listOf("good"), calls)
+        assertEquals(ActionResult(false, "error"), logged.first().second)
     }
 
     @Test
