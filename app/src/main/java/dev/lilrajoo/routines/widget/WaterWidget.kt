@@ -3,6 +3,8 @@ package dev.lilrajoo.routines.widget
 import android.content.Context
 import android.util.Log
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -43,6 +45,8 @@ import dev.lilrajoo.routines.R
 import dev.lilrajoo.routines.RoutinesApp
 import dev.lilrajoo.routines.ui.water.fillFraction
 import dev.lilrajoo.routines.ui.water.formatLitres
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 
 /** Everything the layouts show, read once per provideGlance call. */
@@ -74,10 +78,36 @@ class WaterWidget : GlanceAppWidget() {
             WidgetData(0, 0, emptyList(), null, failed = true)
         }
         provideContent {
+            // Collected inside the session so updateAll() recomposes with fresh data, not the first snapshot.
+            val live = liveData(context, data)
             GlanceTheme(colors = WidgetColors) {
-                Content(data)
+                Content(live)
             }
         }
+    }
+
+    @Composable
+    private fun liveData(context: Context, initial: WidgetData): WidgetData {
+        if (initial.failed) return initial
+        val flow = remember(context) {
+            val container = (context.applicationContext as RoutinesApp).container
+            combine(
+                container.waterRepository.todayDrinks(),
+                container.settings.goalMl,
+                container.settings.quickAmountsMl,
+            ) { drinks, goal, quick ->
+                WidgetData(
+                    totalMl = drinks.sumOf { it.ml },
+                    goalMl = goal,
+                    quickAmounts = quick,
+                    lastDrinkMillis = drinks.maxOfOrNull { it.timestampMillis },
+                )
+            }.catch { e ->
+                if (e is kotlin.coroutines.cancellation.CancellationException) throw e
+                Log.e(TAG, "Observing widget state failed", e)
+            }
+        }
+        return flow.collectAsState(initial).value
     }
 
     @Composable
