@@ -2,6 +2,7 @@ package dev.lilrajoo.routines.data
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -30,6 +31,8 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState {
     private val waterPlacesKey = stringSetPreferencesKey("water_place_ids")
     private val insideAreasKey = stringPreferencesKey("inside_place_areas")
     private val lastWaterEventKey = longPreferencesKey("last_water_event_millis")
+    private val colorOsAutostartKey = booleanPreferencesKey("coloros_autostart_confirmed")
+    private val setupCompleteKey = booleanPreferencesKey("setup_complete")
 
     private val quickAmountsSerializer = ListSerializer(Int.serializer())
     private val insideAreasSerializer =
@@ -60,6 +63,19 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState {
     }
 
     val lastWaterEventMillis: Flow<Long?> = dataStore.data.map { it[lastWaterEventKey] }
+
+    /** The user ticked that ColorOS auto-launch and background activity are allowed (cannot be detected). */
+    val colorOsAutostartConfirmed: Flow<Boolean> = dataStore.data.map { it[colorOsAutostartKey] ?: false }
+
+    val setupComplete: Flow<Boolean> = dataStore.data.map { it[setupCompleteKey] ?: false }
+
+    suspend fun setColorOsAutostartConfirmed(value: Boolean) {
+        dataStore.edit { it[colorOsAutostartKey] = value }
+    }
+
+    suspend fun setSetupComplete(value: Boolean) {
+        dataStore.edit { it[setupCompleteKey] = value }
+    }
 
     suspend fun setGoalMl(value: Int) {
         dataStore.edit { it[goalKey] = value }
