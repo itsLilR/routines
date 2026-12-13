@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import dev.lilrajoo.routines.RoutinesApp
+import dev.lilrajoo.routines.alarms.ExactAlarms
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -29,13 +30,8 @@ object WaterReminders {
             windowEnd = settings.windowEnd.first(),
             random = Random.Default,
         )
-        val alarms = appContext.getSystemService(AlarmManager::class.java)
         val trigger = next.toInstant().toEpochMilli()
-        if (alarms.canScheduleExactAlarms()) {
-            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, alarmIntent(appContext))
-        } else {
-            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, alarmIntent(appContext))
-        }
+        ExactAlarms.schedule(appContext, trigger, alarmIntent(appContext))
         Log.i(TAG, "Next water reminder at $next")
     }
 
