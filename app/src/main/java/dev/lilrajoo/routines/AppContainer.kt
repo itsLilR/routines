@@ -20,6 +20,7 @@ import dev.lilrajoo.routines.notifications.AndroidAlertNotifier
 import dev.lilrajoo.routines.places.GeofenceManager
 import dev.lilrajoo.routines.tailscale.AndroidTailscaleController
 import androidx.glance.appwidget.updateAll
+import dev.lilrajoo.routines.water.WaterNotifications
 import dev.lilrajoo.routines.water.WaterReminders
 import dev.lilrajoo.routines.widget.WaterWidget
 import dev.lilrajoo.routines.water.WaterRepository
@@ -62,6 +63,14 @@ class AppContainer(context: Context) {
         dao = drinkDao,
         state = settings,
         clock = { ZonedDateTime.now() },
+        // A new drink makes any ongoing reminder's total stale; an undo does not need that.
+        onLogged = {
+            try {
+                WaterNotifications.cancel(appContext)
+            } catch (e: Exception) {
+                Log.e(TAG, "Clearing the water notification failed", e)
+            }
+        },
         onChanged = {
             // Independent steps: a failure in one must not stop the other.
             try {
