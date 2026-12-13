@@ -50,4 +50,25 @@ class PlaceStateTrackerTest {
         assertEquals(emptyMap<Long, Set<Long>>(), state)
         assertNull(event)
     }
+
+    @Test
+    fun `prune drops deleted area`() {
+        val inside = mapOf(1L to setOf(10L, 11L))
+        val existing = mapOf(1L to setOf(10L))
+        assertEquals(mapOf(1L to setOf(10L)), pruneInside(inside, existing))
+    }
+
+    @Test
+    fun `prune drops deleted place`() {
+        val inside = mapOf(1L to setOf(10L), 2L to setOf(20L))
+        val existing = mapOf(2L to setOf(20L))
+        assertEquals(mapOf(2L to setOf(20L)), pruneInside(inside, existing))
+    }
+
+    @Test
+    fun `prune keeps existing pairs`() {
+        val inside = mapOf(1L to setOf(10L), 2L to setOf(20L, 21L))
+        val existing = mapOf(1L to setOf(10L, 12L), 2L to setOf(20L, 21L))
+        assertEquals(inside, pruneInside(inside, existing))
+    }
 }
