@@ -1,47 +1,144 @@
 package dev.lilrajoo.routines
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import dev.lilrajoo.routines.ui.log.LogScreen
+import kotlinx.coroutines.launch
 import dev.lilrajoo.routines.ui.places.PlacesScreen
+import dev.lilrajoo.routines.ui.rules.RuleEditorScreen
+import dev.lilrajoo.routines.ui.rules.RulesScreen
 import dev.lilrajoo.routines.ui.water.WaterScreen
 import dev.lilrajoo.routines.ui.water.WaterSettingsScreen
 
-/** Temporary navigation until Task 10 adds the bottom nav. */
-private enum class Screen { Water, Places, WaterSettings }
+private enum class Tab(val label: String, val icon: ImageVector) {
+    Routines("Routines", Icons.AutoMirrored.Filled.List),
+    Water("Water", Icons.Filled.Favorite),
+    Log("Log", Icons.Filled.DateRange),
+}
+
+/** A screen opened from a tab; system back returns to that tab. */
+private enum class Sub { None, Places, RuleEditor, WaterSettings }
+
+private const val EXTRA_TAB = "tab"
 
 class MainActivity : ComponentActivity() {
+    /** Tab requested by the launching intent (the widget sends "water"); consumed once by the UI. */
+    private var requestedTab by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // After a rotation the saved UI state wins; only a fresh launch honours the extra.
+        if (savedInstanceState == null) requestedTab = intent.getStringExtra(EXTRA_TAB)
         val container = (application as RoutinesApp).container
         setContent {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize()) {
-                    var screen by rememberSaveable { mutableStateOf(Screen.Water) }
-                    BackHandler(enabled = screen != Screen.Water) { screen = Screen.Water }
-                    val modifier = Modifier.safeDrawingPadding()
-                    when (screen) {
-                        Screen.Water -> WaterScreen(
-                            container,
-                            onOpenPlaces = { screen = Screen.Places },
-                            onOpenSettings = { screen = Screen.WaterSettings },
-                            modifier = modifier,
-                        )
-                        Screen.Places -> PlacesScreen(container, modifier)
-                        Screen.WaterSettings -> WaterSettingsScreen(container, onBack = { screen = Screen.Water }, modifier = modifier)
+                    var tab by rememberSaveable { mutableStateOf(Tab.Routines) }
+                    var sub by rememberSaveable { mutableStateOf(Sub.None) }
+                    var editingRuleId by rememberSaveable { mutableLongStateOf(0L) }
+
+                    LaunchedEffect(requestedTab) {
+                        if (requestedTab == "water") {
+                            tab = Tab.Water
+                            sub = Sub.None
+                        }
+                        requestedTab = null
+                    }
+
+                    // Sub-screen -> its tab; non-start tab -> Routines; otherwise the system exits.
+                    BackHandler(enabled = sub != Sub.None || tab != Tab.Routines) {
+                        if (sub != Sub.None) sub = Sub.None else tab = Tab.Routines
+                    }
+
+                    val snackbar = remember { SnackbarHostState() }
+                    val uiScope = rememberCoroutineScope()
+                    val notify: (String) -> Unit = { msg -> uiScope.launch { snackbar.showSnackbar(msg) } }
+
+                    Scaffold(
+                        contentWindowInsets = WindowInsets(0),
+                        snackbarHost = { SnackbarHost(snackbar) },
+                        bottomBar = {
+                            if (sub == Sub.None) {
+                                NavigationBar {
+                                    Tab.entries.forEach { t ->
+                                        NavigationBarItem(
+                                            selected = tab == t,
+                                            onClick = { tab = t },
+                                            icon = { Icon(t.icon, contentDescription = null) },
+                                            label = { Text(t.label) },
+                                        )
+                                    }
+                                }
+                            }
+                        },
+                    ) { padding: PaddingValues ->
+                        val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
+                        when (sub) {
+                            Sub.Places -> PlacesScreen(container, onBack = { sub = Sub.None }, modifier = modifier)
+                            Sub.RuleEditor -> RuleEditorScreen(
+                                container,
+                                ruleId = editingRuleId,
+                                onDone = { sub = Sub.None },
+                                notify = notify,
+                                modifier = modifier,
+                            )
+                            Sub.WaterSettings -> WaterSettingsScreen(container, onBack = { sub = Sub.None }, modifier = modifier)
+                            Sub.None -> when (tab) {
+                                Tab.Routines -> RulesScreen(
+                                    container,
+                                    onOpenPlaces = { sub = Sub.Places },
+                                    onEditRule = { id -> editingRuleId = id; sub = Sub.RuleEditor },
+                                    notify = notify,
+                                    modifier = modifier,
+                                )
+                                Tab.Water -> WaterScreen(
+                                    container,
+                                    onOpenSettings = { sub = Sub.WaterSettings },
+                                    modifier = modifier,
+                                )
+                                Tab.Log -> LogScreen(container, modifier)
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        requestedTab = intent.getStringExtra(EXTRA_TAB)
     }
 }

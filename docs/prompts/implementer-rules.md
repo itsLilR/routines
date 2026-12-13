@@ -19,6 +19,10 @@
 - Implement exactly the brief plus the controller notes in your dispatch. No extra features. Follow the plan's file structure; match names and signatures in the brief's Interfaces block exactly — later tasks rely on them.
 - If something is unclear or the brief contradicts itself, ask (NEEDS_CONTEXT) rather than guess.
 
+## Source files
+- Keep source files ASCII. Write non-ASCII text with escapes (e.g. `"—"` for an em dash, `"·"` for a middle dot) or in `res/values/strings.xml`. (Added after Task 9: a Windows-1252 byte slipped into a Kotlin file and would have rendered as "�".)
+- Don't change git's line-ending settings; `core.autocrlf` is the system default.
+
 ## You do not dispatch subagents
 Do all work yourself. Never spawn helpers or reviewers; the controller dispatches a fresh reviewer after you report.
 
