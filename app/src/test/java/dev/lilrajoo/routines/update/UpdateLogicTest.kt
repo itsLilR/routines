@@ -114,4 +114,20 @@ class UpdateLogicTest {
         assertFalse(isAllowedDownloadUrl("https://evil-release-assets.githubusercontent.com/a"))
         assertFalse(isAllowedDownloadUrl("https://githubusercontent.com/a"))
     }
+
+    @Test
+    fun `evaluate release classifies the outcome`() {
+        assertTrue(evaluateRelease(fixture(), "0.4.0") is CheckResult.Available)
+        assertEquals(CheckResult.UpToDate, evaluateRelease(fixture(), "0.4.1"))
+        assertEquals(CheckResult.UpToDate, evaluateRelease(fixture(), "0.5.0"))
+        assertEquals(CheckResult.Failed, evaluateRelease("{not json", "0.4.0"))
+    }
+
+    @Test
+    fun `newer release without an apk is reported as no apk`() {
+        val json = """{"tag_name":"v9.0.0","assets":[{"name":"notes.txt","size":1,
+            "browser_download_url":"https://github.com/lilrajoo/routines/releases/download/v9.0.0/notes.txt"}]}"""
+        assertEquals(CheckResult.NoApk, evaluateRelease(json, "0.4.0"))
+        assertEquals(CheckResult.UpToDate, evaluateRelease(json, "9.0.0"))
+    }
 }
