@@ -16,8 +16,15 @@ import kotlinx.coroutines.flow.first
 object WaterReminders {
     private const val TAG = "WaterReminders"
 
+    /** Process-wide: onCreate, receivers, the widget and settings all call scheduleNext. */
+    private val gate = ScheduleGate()
+
     /** Computes the next reminder time and (re)sets the single alarm, replacing any earlier one. */
     suspend fun scheduleNext(context: Context) {
+        gate.exclusive { scheduleNextLocked(context) }
+    }
+
+    private suspend fun scheduleNextLocked(context: Context) {
         val appContext = context.applicationContext
         val settings = (appContext as RoutinesApp).container.settings
         val zone = ZoneId.systemDefault()
