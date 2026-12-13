@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,10 +58,11 @@ private enum class Tab(val label: String, val icon: ImageVector) {
     Routines("Routines", Icons.AutoMirrored.Filled.List),
     Water("Water", Icons.Filled.Favorite),
     Log("Log", Icons.Filled.DateRange),
+    About("About", Icons.Filled.Info),
 }
 
 /** A screen opened from a tab; system back returns to that tab. */
-private enum class Sub { None, Places, RuleEditor, WaterSettings, About }
+private enum class Sub { None, Places, RuleEditor, WaterSettings }
 
 private const val EXTRA_TAB = "tab"
 private const val EXTRA_OPEN = "open"
@@ -98,9 +100,9 @@ class MainActivity : ComponentActivity() {
 
                     LaunchedEffect(requestedOpen) {
                         if (requestedOpen == "about") {
-                            tab = Tab.Routines
                             aboutCheckOnOpen = true
-                            sub = Sub.About
+                            sub = Sub.None
+                            tab = Tab.About
                         }
                         requestedOpen = null
                     }
@@ -169,13 +171,6 @@ class MainActivity : ComponentActivity() {
                                 modifier = modifier,
                             )
                             Sub.WaterSettings -> WaterSettingsScreen(container, onBack = { sub = Sub.None }, modifier = modifier)
-                            Sub.About -> AboutScreen(
-                                container,
-                                checkOnOpen = aboutCheckOnOpen,
-                                onBack = { sub = Sub.None },
-                                notify = notify,
-                                modifier = modifier,
-                            )
                             Sub.None -> when (tab) {
                                 Tab.Routines -> Column(modifier) {
                                     if (missingRequired(health.items).isNotEmpty()) {
@@ -184,7 +179,7 @@ class MainActivity : ComponentActivity() {
                                     RulesScreen(
                                         container,
                                         onOpenPlaces = { sub = Sub.Places },
-                                        onOpenAbout = { aboutCheckOnOpen = false; sub = Sub.About },
+                                        onOpenAbout = { aboutCheckOnOpen = false; tab = Tab.About },
                                         onEditRule = { id -> editingRuleId = id; sub = Sub.RuleEditor },
                                         notify = notify,
                                         modifier = Modifier.weight(1f),
@@ -196,6 +191,13 @@ class MainActivity : ComponentActivity() {
                                     modifier = modifier,
                                 )
                                 Tab.Log -> LogScreen(container, modifier)
+                                Tab.About -> AboutScreen(
+                                    container,
+                                    checkOnOpen = aboutCheckOnOpen,
+                                    onBack = { tab = Tab.Routines },
+                                    notify = notify,
+                                    modifier = modifier,
+                                )
                             }
                         }
                     }
