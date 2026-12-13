@@ -179,7 +179,6 @@ class MainActivity : ComponentActivity() {
                                     RulesScreen(
                                         container,
                                         onOpenPlaces = { sub = Sub.Places },
-                                        onOpenAbout = { aboutCheckOnOpen = false; tab = Tab.About },
                                         onEditRule = { id -> editingRuleId = id; sub = Sub.RuleEditor },
                                         notify = notify,
                                         modifier = Modifier.weight(1f),
