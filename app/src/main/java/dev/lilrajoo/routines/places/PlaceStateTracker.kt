@@ -35,3 +35,13 @@ class PlaceStateTracker {
         }
     }
 }
+
+/** Keeps only (placeId, areaId) pairs that still exist; places left empty are dropped. Emits no events. */
+fun pruneInside(
+    inside: Map<Long, Set<Long>>,
+    existing: Map<Long, Set<Long>>,
+): Map<Long, Set<Long>> =
+    inside.mapNotNull { (placeId, areas) ->
+        val kept = areas.intersect(existing[placeId].orEmpty())
+        if (kept.isEmpty()) null else placeId to kept
+    }.toMap()
