@@ -35,7 +35,7 @@ class AppContainer(context: Context) {
 
     val registry = BlockRegistry().also { registerPlaceBlocks(it) }
 
-    val geofenceManager = GeofenceManager(appContext, placeDao)
+    val geofenceManager = GeofenceManager(appContext, placeDao, settings)
 
     val engine = RuleEngine(
         rules = {

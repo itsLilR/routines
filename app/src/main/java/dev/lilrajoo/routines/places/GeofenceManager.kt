@@ -9,12 +9,18 @@ import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.tasks.Task
 import dev.lilrajoo.routines.data.PlaceDao
+import dev.lilrajoo.routines.data.Settings
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 /** Registers one geofence per area; request id is "$placeId:$areaId". */
-class GeofenceManager(context: Context, private val placeDao: PlaceDao) {
+class GeofenceManager(
+    context: Context,
+    private val placeDao: PlaceDao,
+    private val settings: Settings,
+) {
     private val appContext = context.applicationContext
     private val client = LocationServices.getGeofencingClient(appContext)
 
@@ -32,7 +38,12 @@ class GeofenceManager(context: Context, private val placeDao: PlaceDao) {
     suspend fun registerAll() {
         try {
             client.removeGeofences(pendingIntent).await()
-            val geofences = placeDao.areas().map { area ->
+            val areas = placeDao.areas()
+            val existing = areas.groupBy({ it.placeId }, { it.id }).mapValues { it.value.toSet() }
+            val inside = settings.insidePlaceAreas.first()
+            val pruned = pruneInside(inside, existing)
+            if (pruned != inside) settings.setInsidePlaceAreas(pruned)
+            val geofences = areas.map { area ->
                 Geofence.Builder()
                     .setRequestId("${area.placeId}:${area.id}")
                     .setCircularRegion(area.lat, area.lng, area.radiusM)
