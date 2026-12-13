@@ -1,0 +1,37 @@
+package dev.lilrajoo.routines.places
+
+import dev.lilrajoo.routines.engine.Event
+
+/**
+ * Turns per-area geofence transitions into per-place Arrive/Leave events.
+ * State is place id -> ids of that place's areas currently inside. Only the first
+ * entry into a place and the last exit from it produce an event.
+ */
+class PlaceStateTracker {
+
+    fun onAreaEnter(
+        placeId: Long,
+        areaId: Long,
+        inside: Map<Long, Set<Long>>,
+    ): Pair<Map<Long, Set<Long>>, Event?> {
+        val areas = inside[placeId].orEmpty()
+        if (areaId in areas) return inside to null
+        val next = inside + (placeId to (areas + areaId))
+        return next to if (areas.isEmpty()) Event.PlaceArrived(placeId) else null
+    }
+
+    fun onAreaExit(
+        placeId: Long,
+        areaId: Long,
+        inside: Map<Long, Set<Long>>,
+    ): Pair<Map<Long, Set<Long>>, Event?> {
+        val areas = inside[placeId].orEmpty()
+        if (areaId !in areas) return inside to null
+        val remaining = areas - areaId
+        return if (remaining.isEmpty()) {
+            (inside - placeId) to Event.PlaceLeft(placeId)
+        } else {
+            (inside + (placeId to remaining)) to null
+        }
+    }
+}
