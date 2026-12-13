@@ -8,6 +8,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -83,5 +87,19 @@ class WaterRepositoryTest {
         repo.logDrink(250)
         repo.logDrink(250)
         assertEquals(500, repo.todayTotalMl().first())
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `total resets when a live collector crosses midnight`() = runTest(UnconfinedTestDispatcher()) {
+        val start = ZonedDateTime.of(2026, 12, 13, 23, 50, 0, 0, zone)
+        val liveRepo = WaterRepository(dao, state, { start.plusNanos(testScheduler.currentTime * 1_000_000) })
+        liveRepo.logDrink(250)
+        val seen = mutableListOf<Int>()
+        val job = launch { liveRepo.todayTotalMl().collect { seen += it } }
+        assertEquals(listOf(250), seen)
+        advanceTimeBy(11 * 60_000L)
+        assertEquals(0, seen.last())
+        job.cancel()
     }
 }
