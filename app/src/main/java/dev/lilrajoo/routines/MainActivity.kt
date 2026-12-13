@@ -5,11 +5,13 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.DateRange
@@ -24,6 +26,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,11 +36,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import dev.lilrajoo.routines.ui.log.LogScreen
 import kotlinx.coroutines.launch
 import dev.lilrajoo.routines.ui.places.PlacesScreen
 import dev.lilrajoo.routines.ui.rules.RuleEditorScreen
 import dev.lilrajoo.routines.ui.rules.RulesScreen
+import dev.lilrajoo.routines.ui.setup.HealthCard
+import dev.lilrajoo.routines.ui.setup.SetupScreen
+import dev.lilrajoo.routines.ui.setup.allRequiredOk
+import dev.lilrajoo.routines.ui.setup.missingRequired
+import dev.lilrajoo.routines.ui.setup.rearmEverything
+import dev.lilrajoo.routines.ui.setup.rememberHealthState
+import dev.lilrajoo.routines.ui.setup.shouldRearm
 import dev.lilrajoo.routines.ui.water.WaterScreen
 import dev.lilrajoo.routines.ui.water.WaterSettingsScreen
 
@@ -76,14 +87,40 @@ class MainActivity : ComponentActivity() {
                         requestedTab = null
                     }
 
+                    val context = LocalContext.current
+                    val health = rememberHealthState(container)
+                    val requiredOk = allRequiredOk(health.items)
+                    val setupComplete by container.settings.setupComplete.collectAsState<Boolean, Boolean?>(initial = null)
+                    var reopenSetup by rememberSaveable { mutableStateOf(false) }
+
+                    // Permissions granted after setup (e.g. from system settings): register what was blocked.
+                    var wasRequiredOk by remember { mutableStateOf<Boolean?>(null) }
+                    LaunchedEffect(requiredOk) {
+                        val rearm = shouldRearm(wasRequiredOk, requiredOk)
+                        wasRequiredOk = requiredOk
+                        if (rearm) container.appScope.launch { rearmEverything(context, container) }
+                    }
+
                     // Sub-screen -> its tab; non-start tab -> Routines; otherwise the system exits.
-                    BackHandler(enabled = sub != Sub.None || tab != Tab.Routines) {
-                        if (sub != Sub.None) sub = Sub.None else tab = Tab.Routines
+                    BackHandler(enabled = sub != Sub.None || tab != Tab.Routines || reopenSetup) {
+                        if (reopenSetup) reopenSetup = false
+                        else if (sub != Sub.None) sub = Sub.None else tab = Tab.Routines
                     }
 
                     val snackbar = remember { SnackbarHostState() }
                     val uiScope = rememberCoroutineScope()
                     val notify: (String) -> Unit = { msg -> uiScope.launch { snackbar.showSnackbar(msg) } }
+
+                    if (setupComplete == null) return@Surface
+                    if (setupComplete == false || reopenSetup) {
+                        SetupScreen(
+                            container,
+                            health,
+                            onFinished = { reopenSetup = false },
+                            modifier = Modifier.safeDrawingPadding(),
+                        )
+                        return@Surface
+                    }
 
                     Scaffold(
                         contentWindowInsets = WindowInsets(0),
@@ -115,13 +152,18 @@ class MainActivity : ComponentActivity() {
                             )
                             Sub.WaterSettings -> WaterSettingsScreen(container, onBack = { sub = Sub.None }, modifier = modifier)
                             Sub.None -> when (tab) {
-                                Tab.Routines -> RulesScreen(
-                                    container,
-                                    onOpenPlaces = { sub = Sub.Places },
-                                    onEditRule = { id -> editingRuleId = id; sub = Sub.RuleEditor },
-                                    notify = notify,
-                                    modifier = modifier,
-                                )
+                                Tab.Routines -> Column(modifier) {
+                                    if (missingRequired(health.items).isNotEmpty()) {
+                                        HealthCard(health.items, onClick = { reopenSetup = true })
+                                    }
+                                    RulesScreen(
+                                        container,
+                                        onOpenPlaces = { sub = Sub.Places },
+                                        onEditRule = { id -> editingRuleId = id; sub = Sub.RuleEditor },
+                                        notify = notify,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
                                 Tab.Water -> WaterScreen(
                                     container,
                                     onOpenSettings = { sub = Sub.WaterSettings },
