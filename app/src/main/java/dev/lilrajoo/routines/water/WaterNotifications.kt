@@ -15,6 +15,7 @@ import dev.lilrajoo.routines.R
 import dev.lilrajoo.routines.RoutinesApp
 import dev.lilrajoo.routines.notifications.NotificationChannels
 import dev.lilrajoo.routines.notifications.ensureWater
+import java.time.ZonedDateTime
 import java.util.Locale
 import kotlinx.coroutines.flow.first
 
@@ -62,6 +63,10 @@ object WaterNotifications {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setCategory(Notification.CATEGORY_REMINDER)
             .setContentIntent(tap)
+            // Do not leave yesterday's total on the lock screen overnight.
+            .setTimeoutAfter(
+                ongoingTimeoutMillis(ZonedDateTime.now(), container.settings.windowEnd.first()),
+            )
         when (mode) {
             NotificationMode.BIG_BUTTON -> {
                 // Collapsed is height-capped, so it gets a compact row; big and heads-up get the full-width button.

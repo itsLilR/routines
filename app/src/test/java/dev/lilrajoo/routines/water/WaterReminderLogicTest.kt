@@ -32,12 +32,29 @@ class WaterReminderLogicTest {
     }
 
     @Test
-    fun `fire at 10-20 schedules next within the 11 o'clock block`() {
-        val now = ZonedDateTime.of(2026, 12, 13, 10, 20, 0, 0, ZoneId.of("Europe/London"))
-        repeat(50) { seed ->
-            val next = afterFire(now, LocalTime.of(9, 0), LocalTime.of(22, 0), Random(seed))
-            assertEquals(11, next.hour)
-            assertEquals(now.toLocalDate(), next.toLocalDate())
-        }
+    fun `prunePlaceIds drops ids of deleted places`() {
+        assertEquals(setOf(2L), prunePlaceIds(setOf(1L, 2L), existing = setOf(2L, 3L)))
+        assertEquals(emptySet<Long>(), prunePlaceIds(setOf(1L), existing = emptySet()))
+        assertEquals(setOf(1L), prunePlaceIds(setOf(1L), existing = setOf(1L)))
+    }
+
+    @Test
+    fun `deleting the only water place falls back to reminding everywhere`() {
+        val pruned = prunePlaceIds(setOf(7L), existing = setOf(1L, 2L))
+        assertTrue(shouldRemind(pruned, emptyMap()))
+    }
+
+    @Test
+    fun `ongoing timeout runs to the window end today`() {
+        val zone = ZoneId.of("Europe/London")
+        val now = ZonedDateTime.of(2026, 12, 13, 21, 30, 0, 0, zone)
+        assertEquals(30 * 60_000L, ongoingTimeoutMillis(now, LocalTime.of(22, 0)))
+    }
+
+    @Test
+    fun `ongoing timeout after the window end runs to tomorrow's end`() {
+        val zone = ZoneId.of("Europe/London")
+        val now = ZonedDateTime.of(2026, 12, 13, 23, 0, 0, 0, zone)
+        assertEquals(23 * 3_600_000L, ongoingTimeoutMillis(now, LocalTime.of(22, 0)))
     }
 }

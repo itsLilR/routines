@@ -22,16 +22,23 @@ class ReminderReceiver : BroadcastReceiver() {
                 try {
                     val places = container.settings.waterPlaceIds.first()
                     val inside = container.settings.insidePlaceAreas.first()
-                    if (shouldRemind(places, inside)) WaterNotifications.show(appContext)
+                    if (shouldRemind(places, inside)) {
+                        WaterNotifications.show(appContext)
+                    } else {
+                        // Gated out here: do not leave an earlier reminder's stale total on screen.
+                        WaterNotifications.cancel(appContext)
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Posting water reminder failed", e)
-                } finally {
-                    // Always record the event and reschedule, or one posting failure ends all reminders.
-                    container.settings.setLastWaterEventMillis(System.currentTimeMillis())
-                    WaterReminders.scheduleNext(appContext)
                 }
+                // Always record the event and reschedule, each on its own, or one failure ends all reminders.
+                recordThenSchedule(
+                    record = { container.settings.setLastWaterEventMillis(System.currentTimeMillis()) },
+                    schedule = { WaterReminders.scheduleNext(appContext) },
+                    onError = { what, e -> Log.e(TAG, what, e) },
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

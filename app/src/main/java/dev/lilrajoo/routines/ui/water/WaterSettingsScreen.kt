@@ -26,6 +26,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import android.content.Intent
+import android.util.Log
+import kotlin.coroutines.cancellation.CancellationException
 import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -180,10 +182,16 @@ private fun WindowSection(container: AppContainer) {
         pendingStart = null
         pendingEnd = null
         error = false
-        scope.launch {
-            container.settings.setWindowStart(LocalTime.of(newStart, 0))
-            container.settings.setWindowEnd(LocalTime.of(newEnd, 0))
-            WaterReminders.scheduleNext(context)
+        // appScope, not the composable scope: leaving the screen must not cancel a half-done save.
+        container.appScope.launch {
+            try {
+                container.settings.setWindow(LocalTime.of(newStart, 0), LocalTime.of(newEnd, 0))
+                WaterReminders.scheduleNext(context)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("WaterSettings", "Saving the reminder window failed", e)
+            }
         }
     }
 
@@ -232,9 +240,8 @@ private fun PlacesSection(container: AppContainer) {
                 Checkbox(
                     checked = place.id in selected,
                     onCheckedChange = { checked ->
-                        val updated = if (checked) selected + place.id else selected - place.id
                         scope.launch {
-                            container.settings.setWaterPlaceIds(updated)
+                            container.settings.updateWaterPlaceIds { if (checked) it + place.id else it - place.id }
                             WaterReminders.scheduleNext(context)
                         }
                     },
