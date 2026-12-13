@@ -1,0 +1,129 @@
+package dev.lilrajoo.routines.ui.water
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.lilrajoo.routines.AppContainer
+import dev.lilrajoo.routines.data.DrinkEntity
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WaterScreen(
+    container: AppContainer,
+    onOpenPlaces: () -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val vm: WaterViewModel = viewModel(factory = WaterViewModel.Factory(container))
+    val state by vm.state.collectAsState()
+
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = { Text("Water") },
+                actions = {
+                    TextButton(onClick = onOpenPlaces) { Text("Places") }
+                    TextButton(onClick = onOpenSettings) { Text("Settings") }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                "${formatLitres(state.totalMl)} / ${formatLitres(state.goalMl)}",
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            BottleView(
+                fraction = fillFraction(state.totalMl, state.goalMl),
+                modifier = Modifier.padding(vertical = 12.dp).height(220.dp).fillMaxWidth(0.4f),
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                state.quickAmountsMl.forEach { ml ->
+                    Button(onClick = { vm.log(ml) }) { Text("+$ml ml") }
+                }
+            }
+            Text(
+                "Today",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp),
+            )
+            if (state.drinks.isEmpty()) {
+                Text("Nothing logged yet.", modifier = Modifier.fillMaxWidth())
+            }
+            LazyColumn(Modifier.weight(1f)) {
+                items(state.drinks.sortedByDescending { it.timestampMillis }, key = { it.id }) { drink ->
+                    DrinkRow(drink, onUndo = { vm.undo(drink.id) })
+                    HorizontalDivider()
+                }
+            }
+        }
+    }
+}
+
+private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DrinkRow(drink: DrinkEntity, onUndo: () -> Unit) {
+    val dismissState = rememberSwipeToDismissBoxState()
+    LaunchedEffect(dismissState.currentValue) {
+        if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) onUndo()
+    }
+    SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = false,
+        backgroundContent = {
+            Box(
+                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.errorContainer).padding(horizontal = 16.dp),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Text("Undo", color = MaterialTheme.colorScheme.onErrorContainer)
+            }
+        },
+    ) {
+        Row(
+            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("${drink.ml} ml", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text(
+                timeFormat.format(Instant.ofEpochMilli(drink.timestampMillis).atZone(ZoneId.systemDefault())),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
