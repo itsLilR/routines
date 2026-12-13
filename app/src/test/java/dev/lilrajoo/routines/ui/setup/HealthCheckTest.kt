@@ -76,4 +76,14 @@ class HealthCheckTest {
         val s = allOk.copy(notifications = false, colorOsAutostartConfirmed = false)
         assertEquals(listOf(HealthIds.NOTIFICATIONS), missingRequired(healthItems(s)).map { it.id })
     }
+
+    @Test
+    fun shouldRearmOnlyOnFalseToTrue() {
+        assertTrue(shouldRearm(prev = false, now = true))
+        assertFalse(shouldRearm(prev = null, now = true))
+        assertFalse(shouldRearm(prev = true, now = true))
+        assertFalse(shouldRearm(prev = false, now = false))
+        assertFalse(shouldRearm(prev = true, now = false))
+        assertFalse(shouldRearm(prev = null, now = false))
+    }
 }
