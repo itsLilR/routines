@@ -50,6 +50,9 @@ class AppContainer(context: Context) {
 
     val settings = Settings(appContext.settingsDataStore)
 
+    /** Download progress (0..1) of an update in flight, or null; lives here so it survives rotation. */
+    val updateProgress = kotlinx.coroutines.flow.MutableStateFlow<Float?>(null)
+
     val alertNotifier = AndroidAlertNotifier(appContext)
 
     val registry = BlockRegistry().also {

@@ -38,6 +38,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,11 +56,18 @@ import dev.lilrajoo.routines.update.UpdateInfo
 import dev.lilrajoo.routines.update.UpdateScheduler
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 
 const val UP_TO_DATE = "You're on the latest version"
 const val CHECK_FAILED = "Couldn't check for updates"
 const val ALLOW_INSTALLS = "Allow Routines to install updates"
+const val NO_APK = "Update found but no installable file"
 const val DOWNLOAD_FAILED = "Couldn't download the update"
+
+private val updateSaver = Saver<UpdateInfo?, String>(
+    save = { info -> info?.let { Json.encodeToString(UpdateInfo.serializer(), it) } },
+    restore = { Json.decodeFromString(UpdateInfo.serializer(), it) },
+)
 
 private const val REPO_URL = "https://github.com/lilrajoo/routines"
 
@@ -83,8 +92,9 @@ fun AboutScreen(
     val scope = rememberCoroutineScope()
     val auto by container.settings.autoUpdateCheck.collectAsState(initial = true)
     var checking by remember { mutableStateOf(false) }
-    var update by remember { mutableStateOf<UpdateInfo?>(null) }
-    var progress by remember { mutableStateOf<Float?>(null) }
+    var update by rememberSaveable(stateSaver = updateSaver) { mutableStateOf<UpdateInfo?>(null) }
+    val progress by container.updateProgress.collectAsState()
+    var checkedOnOpen by rememberSaveable { mutableStateOf(false) }
     var showLicences by remember { mutableStateOf(false) }
     val icon = remember {
         try {
@@ -102,6 +112,7 @@ fun AboutScreen(
                 when (val result = UpdateClient.check(BuildConfig.VERSION_NAME)) {
                     is CheckResult.Available -> update = result.info
                     CheckResult.UpToDate -> notify(UP_TO_DATE)
+                    CheckResult.NoApk -> notify(NO_APK)
                     CheckResult.Failed -> notify(CHECK_FAILED)
                 }
             } finally {
@@ -119,12 +130,12 @@ fun AboutScreen(
             )
             return
         }
-        if (progress != null) return
-        progress = 0f
-        scope.launch {
+        if (!container.updateProgress.compareAndSet(null, 0f)) return
+        // appScope: the download keeps going if the screen is recreated (rotation).
+        container.appScope.launch {
             try {
-                val apk = UpdateClient.download(context, info) { progress = it }
-                UpdateClient.install(context, apk)
+                val apk = UpdateClient.download(context.applicationContext, info) { container.updateProgress.value = it }
+                UpdateClient.install(context.applicationContext, apk)
                 update = null
             } catch (e: CancellationException) {
                 throw e
@@ -132,12 +143,17 @@ fun AboutScreen(
                 Log.e("AboutScreen", "Update failed", e)
                 notify(DOWNLOAD_FAILED)
             } finally {
-                progress = null
+                container.updateProgress.value = null
             }
         }
     }
 
-    LaunchedEffect(checkOnOpen) { if (checkOnOpen) check() }
+    LaunchedEffect(checkOnOpen) {
+        if (checkOnOpen && !checkedOnOpen) {
+            checkedOnOpen = true
+            check()
+        }
+    }
 
     Scaffold(
         modifier = modifier,

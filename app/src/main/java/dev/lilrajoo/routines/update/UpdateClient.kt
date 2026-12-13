@@ -13,20 +13,15 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-sealed interface CheckResult {
-    data class Available(val info: UpdateInfo) : CheckResult
-    data object UpToDate : CheckResult
-    data object Failed : CheckResult
-}
-
 /** Network and installer plumbing for the in-app updater; the decisions live in UpdateLogic.kt. */
 object UpdateClient {
     private const val TAG = "UpdateClient"
     private const val USER_AGENT = "Routines-Android"
     private const val TIMEOUT_MS = 15_000
     private const val MAX_REDIRECTS = 5
+    private const val MAX_RESPONSE_BYTES = 1_000_000
 
-    /** Looks up the latest release; Available only when it is newer than [installed] and has an APK. */
+    /** Looks up the latest release and classifies it against [installed] (see [evaluateRelease]); Failed on any network or parse error. */
     suspend fun check(installed: String): CheckResult = withContext(Dispatchers.IO) {
         try {
             val conn = URL(RELEASES_LATEST_URL).openConnection() as HttpURLConnection
@@ -36,10 +31,9 @@ object UpdateClient {
                 conn.connectTimeout = TIMEOUT_MS
                 conn.readTimeout = TIMEOUT_MS
                 if (conn.responseCode != HttpURLConnection.HTTP_OK) return@withContext CheckResult.Failed
-                val text = conn.inputStream.bufferedReader().use { it.readText() }
-                val release = parseRelease(text) ?: return@withContext CheckResult.Failed
-                val info = parseUpdateInfo(text)
-                if (info != null && isNewer(release.tagName, installed)) CheckResult.Available(info) else CheckResult.UpToDate
+                val bytes = conn.inputStream.use { it.readNBytes(MAX_RESPONSE_BYTES + 1) }
+                if (bytes.size > MAX_RESPONSE_BYTES) return@withContext CheckResult.Failed
+                evaluateRelease(String(bytes, Charsets.UTF_8), installed)
             } finally {
                 conn.disconnect()
             }
@@ -101,7 +95,7 @@ object UpdateClient {
                 } finally {
                     conn.disconnect()
                 }
-                if (info.apkSize > 0 && target.length() != info.apkSize) throw IOException("Size mismatch")
+                if (info.apkSize <= 0 || target.length() != info.apkSize) throw IOException("Size mismatch")
                 target
             } catch (e: Throwable) {
                 target.delete()
@@ -115,22 +109,31 @@ object UpdateClient {
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(context.packageName)
         val sessionId = installer.createSession(params)
-        installer.openSession(sessionId).use { session ->
-            apk.inputStream().use { input ->
-                session.openWrite("routines.apk", 0, apk.length()).use { out ->
-                    input.copyTo(out)
-                    session.fsync(out)
+        try {
+            installer.openSession(sessionId).use { session ->
+                apk.inputStream().use { input ->
+                    session.openWrite("routines.apk", 0, apk.length()).use { out ->
+                        input.copyTo(out)
+                        session.fsync(out)
+                    }
                 }
+                val intent = Intent(context, InstallResultReceiver::class.java).setPackage(context.packageName)
+                // Mutable: the system adds the status extras to this intent.
+                val pending = PendingIntent.getBroadcast(
+                    context,
+                    sessionId,
+                    intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+                )
+                session.commit(pending.intentSender)
             }
-            val intent = Intent(context, InstallResultReceiver::class.java).setPackage(context.packageName)
-            // Mutable: the system adds the status extras to this intent.
-            val pending = PendingIntent.getBroadcast(
-                context,
-                sessionId,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
-            )
-            session.commit(pending.intentSender)
+        } catch (e: Throwable) {
+            try {
+                installer.abandonSession(sessionId)
+            } catch (e2: Exception) {
+                Log.w(TAG, "Abandoning the install session failed", e2)
+            }
+            throw e
         }
     }
 }
