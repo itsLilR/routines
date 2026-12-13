@@ -10,9 +10,9 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.tasks.Task
 import dev.lilrajoo.routines.data.PlaceDao
 import dev.lilrajoo.routines.data.Settings
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 /** Registers one geofence per area; request id is "$placeId:$areaId". */
@@ -37,12 +37,10 @@ class GeofenceManager(
     /** Replaces all registered geofences with the current areas. Never throws for missing permission. */
     suspend fun registerAll() {
         try {
-            client.removeGeofences(pendingIntent).await()
             val areas = placeDao.areas()
             val existing = areas.groupBy({ it.placeId }, { it.id }).mapValues { it.value.toSet() }
-            val inside = settings.insidePlaceAreas.first()
-            val pruned = pruneInside(inside, existing)
-            if (pruned != inside) settings.setInsidePlaceAreas(pruned)
+            settings.updateInsidePlaceAreas { pruneInside(it, existing) }
+            client.removeGeofences(pendingIntent).await()
             val geofences = areas.map { area ->
                 Geofence.Builder()
                     .setRequestId("${area.placeId}:${area.id}")
@@ -59,6 +57,10 @@ class GeofenceManager(
             client.addGeofences(request, pendingIntent).await()
         } catch (e: SecurityException) {
             Log.w(TAG, "Cannot register geofences, location permission missing: ${e.message}")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Cannot register geofences: ${e.message}")
         }
     }
 
@@ -66,6 +68,10 @@ class GeofenceManager(
         try {
             client.removeGeofences(pendingIntent).await()
         } catch (e: SecurityException) {
+            Log.w(TAG, "Cannot unregister geofences: ${e.message}")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             Log.w(TAG, "Cannot unregister geofences: ${e.message}")
         }
     }

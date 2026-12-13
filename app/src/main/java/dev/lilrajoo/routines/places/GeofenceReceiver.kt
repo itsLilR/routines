@@ -8,9 +8,9 @@ import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingEvent
 import dev.lilrajoo.routines.RoutinesApp
 import dev.lilrajoo.routines.engine.AndroidBlockContext
+import dev.lilrajoo.routines.engine.Event
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -36,14 +36,23 @@ class GeofenceReceiver : BroadcastReceiver() {
             try {
                 val tracker = PlaceStateTracker()
                 for ((placeId, areaId) in ids) {
-                    val inside = container.settings.insidePlaceAreas.first()
-                    val (next, event) =
-                        if (enter) tracker.onAreaEnter(placeId, areaId, inside)
-                        else tracker.onAreaExit(placeId, areaId, inside)
-                    if (next != inside) container.settings.setInsidePlaceAreas(next)
-                    if (event != null) {
-                        Log.i(TAG, "$event")
-                        container.engine.dispatch(event, AndroidBlockContext(appContext, container.settings))
+                    try {
+                        var event: Event? = null
+                        container.settings.updateInsidePlaceAreas { inside ->
+                            val (next, e) =
+                                if (enter) tracker.onAreaEnter(placeId, areaId, inside)
+                                else tracker.onAreaExit(placeId, areaId, inside)
+                            event = e
+                            next
+                        }
+                        event?.let {
+                            Log.i(TAG, "$it")
+                            container.engine.dispatch(it, AndroidBlockContext(appContext, container.settings))
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Handling geofence $placeId:$areaId failed", e)
                     }
                 }
             } catch (e: CancellationException) {
