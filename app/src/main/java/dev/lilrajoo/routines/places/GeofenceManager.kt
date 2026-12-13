@@ -10,6 +10,7 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.tasks.Task
 import dev.lilrajoo.routines.data.PlaceDao
 import dev.lilrajoo.routines.data.Settings
+import dev.lilrajoo.routines.water.prunePlaceIds
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -40,6 +41,8 @@ class GeofenceManager(
             val areas = placeDao.areas()
             val existing = areas.groupBy({ it.placeId }, { it.id }).mapValues { it.value.toSet() }
             settings.updateInsidePlaceAreas { pruneInside(it, existing) }
+            val placeIds = placeDao.places().map { it.id }.toSet()
+            settings.updateWaterPlaceIds { prunePlaceIds(it, placeIds) }
             client.removeGeofences(pendingIntent).await()
             val geofences = areas.map { area ->
                 Geofence.Builder()
@@ -51,7 +54,10 @@ class GeofenceManager(
             }
             if (geofences.isEmpty()) return
             val request = GeofencingRequest.Builder()
-                .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER)
+                // EXIT too, so an area we still think we are inside (reboot, moved area) gets corrected.
+                .setInitialTrigger(
+                    GeofencingRequest.INITIAL_TRIGGER_ENTER or GeofencingRequest.INITIAL_TRIGGER_EXIT,
+                )
                 .addGeofences(geofences)
                 .build()
             client.addGeofences(request, pendingIntent).await()
