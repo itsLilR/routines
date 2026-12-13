@@ -108,6 +108,7 @@ fun RuleEditorScreen(
     container: AppContainer,
     ruleId: Long,
     onDone: () -> Unit,
+    notify: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current.applicationContext
@@ -115,10 +116,13 @@ fun RuleEditorScreen(
     val scope = rememberCoroutineScope()
     val places by container.placeDao.observePlaces().collectAsState(initial = emptyList())
 
+    val placeIds = remember(places) { places.map { it.id }.toSet() }
+
     var draft by rememberSaveable(ruleId, stateSaver = draftSaver(registry)) {
         mutableStateOf<RuleDraft?>(if (ruleId == 0L) RuleDraft.empty() else null)
     }
     var loadFailed by rememberSaveable(ruleId) { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
     var saveFailed by rememberSaveable(ruleId) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(ruleId) {
@@ -132,7 +136,7 @@ fun RuleEditorScreen(
         modifier = modifier,
         topBar = {
             val current = draft
-            val problems = current?.let(::validateRule).orEmpty()
+            val problems = current?.let { validateRule(it, placeIds) }.orEmpty()
             TopAppBar(
                 title = { Text(if (ruleId == 0L) "New rule" else "Edit rule") },
                 navigationIcon = {
@@ -142,16 +146,18 @@ fun RuleEditorScreen(
                 },
                 actions = {
                     TextButton(
-                        enabled = current != null && problems.isEmpty(),
+                        enabled = current != null && problems.isEmpty() && !saving,
                         onClick = {
                             val d = current ?: return@TextButton
+                            saving = true
                             scope.launch {
                                 try {
                                     container.ruleDao.upsert(d.toEntity(registry))
-                                    TimeTriggerScheduler.rearmAll(context)
+                                    if (!TimeTriggerScheduler.rearmAllSafely(context)) notify(ALARM_FAILED)
                                     onDone()
                                 } catch (e: IllegalArgumentException) {
                                     saveFailed = e.message ?: "Could not save"
+                                    saving = false
                                 }
                             }
                         },
@@ -168,7 +174,7 @@ fun RuleEditorScreen(
             )
             return@Scaffold
         }
-        val problems = validateRule(current)
+        val problems = validateRule(current, placeIds)
         Column(
             Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),

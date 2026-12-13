@@ -41,12 +41,15 @@ import dev.lilrajoo.routines.data.RuleEntity
 import dev.lilrajoo.routines.engine.TimeTriggerScheduler
 import kotlinx.coroutines.launch
 
+const val ALARM_FAILED = "Saved, but the time alarm couldn't be set"
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RulesScreen(
     container: AppContainer,
     onOpenPlaces: () -> Unit,
     onEditRule: (Long) -> Unit,
+    notify: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current.applicationContext
@@ -102,7 +105,7 @@ fun RulesScreen(
                             onCheckedChange = { enabled ->
                                 scope.launch {
                                     container.ruleDao.setEnabled(rule.id, enabled)
-                                    TimeTriggerScheduler.rearmAll(context)
+                                    if (!TimeTriggerScheduler.rearmAllSafely(context)) notify(ALARM_FAILED)
                                 }
                             },
                         )
@@ -126,8 +129,13 @@ fun RulesScreen(
                     deleting = null
                     scope.launch {
                         container.ruleDao.delete(rule)
-                        TimeTriggerScheduler.cancel(context, rule.id)
-                        TimeTriggerScheduler.rearmAll(context)
+                        val cancelled = try {
+                            TimeTriggerScheduler.cancel(context, rule.id)
+                            true
+                        } catch (e: Exception) {
+                            false
+                        }
+                        if (!TimeTriggerScheduler.rearmAllSafely(context) || !cancelled) notify(ALARM_FAILED)
                     }
                 }) { Text("Delete") }
             },
