@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <queries>
         <package android:name="com.tailscale.ipn" />
@@ -29,6 +30,14 @@
 
         <receiver
             android:name=".places.GeofenceReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".water.ReminderReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".water.DrankReceiver"
             android:exported="false" />
 
         <receiver
