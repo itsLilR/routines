@@ -68,6 +68,17 @@ class RuleEngineTest {
     }
 
     @Test
+    fun `onlyRuleId runs just that rule`() = runTest {
+        val calls = mutableListOf<String>()
+        val rules = listOf(
+            Rule(1L, "One", true, FakeTrigger(), emptyList(), listOf(FakeAction("one", calls))),
+            Rule(2L, "Two", true, FakeTrigger(), emptyList(), listOf(FakeAction("two", calls))),
+        )
+        engine(rules, mutableListOf()).dispatch(event, ctx, onlyRuleId = 2L)
+        assertEquals(listOf("two"), calls)
+    }
+
+    @Test
     fun `disabled rule does nothing`() = runTest {
         val calls = mutableListOf<String>()
         engine(listOf(rule(enabled = false, actions = listOf(FakeAction("a", calls)))), mutableListOf())
