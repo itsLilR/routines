@@ -20,7 +20,8 @@ interface AlertNotifier {
 
 object NotificationChannels {
     const val ALERTS = "alerts"
-    const val WATER = "water"
+    const val WATER = "water_alerts"
+    internal const val LEGACY_WATER = "water"
 
     fun ensureAlerts(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -32,8 +33,10 @@ object NotificationChannels {
 
 fun NotificationChannels.ensureWater(context: Context) {
     val nm = context.getSystemService(NotificationManager::class.java)
+    // The old channel had banners off; deleting it also cancels any notification still posted on it.
+    nm.deleteNotificationChannel(NotificationChannels.LEGACY_WATER)
     nm.createNotificationChannel(
-        NotificationChannel(NotificationChannels.WATER, "Water reminders", NotificationManager.IMPORTANCE_DEFAULT),
+        NotificationChannel(NotificationChannels.WATER, "Water reminders", NotificationManager.IMPORTANCE_HIGH),
     )
 }
 
