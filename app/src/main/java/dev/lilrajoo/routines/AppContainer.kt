@@ -18,6 +18,9 @@ import dev.lilrajoo.routines.engine.blocks.registerTailscaleBlocks
 import dev.lilrajoo.routines.notifications.AndroidAlertNotifier
 import dev.lilrajoo.routines.places.GeofenceManager
 import dev.lilrajoo.routines.tailscale.AndroidTailscaleController
+import dev.lilrajoo.routines.water.WaterReminders
+import dev.lilrajoo.routines.water.WaterRepository
+import java.time.ZonedDateTime
 import kotlin.coroutines.cancellation.CancellationException
 
 private val Context.settingsDataStore by preferencesDataStore(
@@ -44,6 +47,13 @@ class AppContainer(context: Context) {
         registerTailscaleBlocks(it, AndroidTailscaleController(appContext), alertNotifier)
         registerNotifyBlock(it, alertNotifier)
     }
+
+    val waterRepository = WaterRepository(
+        dao = drinkDao,
+        state = settings,
+        clock = { ZonedDateTime.now() },
+        onChanged = { WaterReminders.scheduleNext(appContext) },
+    )
 
     val geofenceManager = GeofenceManager(appContext, placeDao, settings)
 
