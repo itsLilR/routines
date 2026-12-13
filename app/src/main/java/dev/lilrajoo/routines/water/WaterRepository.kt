@@ -57,6 +57,13 @@ class WaterRepository(
         onChanged()
     }
 
+    /** Deletes every drink logged today. */
+    suspend fun resetToday() {
+        val (start, end) = todayBounds()
+        dao.deleteBetween(start, end)
+        onChanged()
+    }
+
     /** Local midnight to the next local midnight, in the clock's zone. */
     private fun todayBounds(): Pair<Long, Long> {
         val day = clock().toLocalDate()
