@@ -14,8 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +38,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import dev.lilrajoo.routines.ui.about.AboutScreen
+import dev.lilrajoo.routines.ui.settings.SettingsScreen
+import dev.lilrajoo.routines.ui.theme.RoutinesTheme
+import dev.lilrajoo.routines.ui.theme.ThemeMode
 import dev.lilrajoo.routines.ui.log.LogScreen
 import kotlinx.coroutines.launch
 import dev.lilrajoo.routines.ui.places.PlacesScreen
@@ -57,12 +59,11 @@ import dev.lilrajoo.routines.ui.water.WaterSettingsScreen
 private enum class Tab(val label: String, val icon: ImageVector) {
     Routines("Routines", Icons.AutoMirrored.Filled.List),
     Water("Water", Icons.Filled.Favorite),
-    Log("Log", Icons.Filled.DateRange),
-    About("About", Icons.Filled.Info),
+    Settings("Settings", Icons.Filled.Settings),
 }
 
 /** A screen opened from a tab; system back returns to that tab. */
-private enum class Sub { None, Places, RuleEditor, WaterSettings }
+private enum class Sub { None, Places, RuleEditor, WaterSettings, Log, About }
 
 private const val EXTRA_TAB = "tab"
 private const val EXTRA_OPEN = "open"
@@ -83,7 +84,8 @@ class MainActivity : ComponentActivity() {
         }
         val container = (application as RoutinesApp).container
         setContent {
-            MaterialTheme {
+            val themeMode by container.settings.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
+            RoutinesTheme(themeMode) {
                 Surface(Modifier.fillMaxSize()) {
                     var tab by rememberSaveable { mutableStateOf(Tab.Routines) }
                     var sub by rememberSaveable { mutableStateOf(Sub.None) }
@@ -101,8 +103,8 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(requestedOpen) {
                         if (requestedOpen == "about") {
                             aboutCheckOnOpen = true
-                            sub = Sub.None
-                            tab = Tab.About
+                            tab = Tab.Settings
+                            sub = Sub.About
                         }
                         requestedOpen = null
                     }
@@ -171,6 +173,14 @@ class MainActivity : ComponentActivity() {
                                 modifier = modifier,
                             )
                             Sub.WaterSettings -> WaterSettingsScreen(container, onBack = { sub = Sub.None }, modifier = modifier)
+                            Sub.Log -> LogScreen(container, onBack = { sub = Sub.None }, modifier = modifier)
+                            Sub.About -> AboutScreen(
+                                container,
+                                checkOnOpen = aboutCheckOnOpen,
+                                onBack = { sub = Sub.None },
+                                notify = notify,
+                                modifier = modifier,
+                            )
                             Sub.None -> when (tab) {
                                 Tab.Routines -> Column(modifier) {
                                     if (missingRequired(health.items).isNotEmpty()) {
@@ -189,12 +199,10 @@ class MainActivity : ComponentActivity() {
                                     onOpenSettings = { sub = Sub.WaterSettings },
                                     modifier = modifier,
                                 )
-                                Tab.Log -> LogScreen(container, modifier)
-                                Tab.About -> AboutScreen(
+                                Tab.Settings -> SettingsScreen(
                                     container,
-                                    checkOnOpen = aboutCheckOnOpen,
-                                    onBack = { tab = Tab.Routines },
-                                    notify = notify,
+                                    onOpenLog = { sub = Sub.Log },
+                                    onOpenAbout = { aboutCheckOnOpen = false; sub = Sub.About },
                                     modifier = modifier,
                                 )
                             }
