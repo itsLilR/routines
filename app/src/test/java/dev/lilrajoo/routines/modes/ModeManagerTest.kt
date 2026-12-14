@@ -234,6 +234,17 @@ class ModeManagerTest {
         assertEquals(Ringer.RING, sys._ringer)
     }
 
+    @Test fun `deleting the active mode restores it first`() = runTest {
+        sys._ringer = Ringer.SILENT
+        val id = mode("Sleep", listOf("action.ringer" to mapOf("mode" to "vibrate")))
+        val m = manager()
+        m.start(id)
+        m.deleteMode(id)
+        assertEquals(Ringer.SILENT, sys._ringer)
+        assertNull(dao.active())
+        assertNull(dao.byId(id))
+    }
+
     @Test fun `starting a missing mode logs a failure`() = runTest {
         manager().start(99)
         assertNull(dao.active())

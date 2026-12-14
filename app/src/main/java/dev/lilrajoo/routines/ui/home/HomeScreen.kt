@@ -1,0 +1,351 @@
+package dev.lilrajoo.routines.ui.home
+
+import android.content.Context
+import android.util.Log
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.lilrajoo.routines.AppContainer
+import dev.lilrajoo.routines.data.ModeEntity
+import dev.lilrajoo.routines.data.RuleEntity
+import dev.lilrajoo.routines.engine.AndroidBlockContext
+import dev.lilrajoo.routines.engine.RuleKind
+import dev.lilrajoo.routines.system.Ringer
+import dev.lilrajoo.routines.ui.automations.afterRulesChanged
+import dev.lilrajoo.routines.ui.blocks.gradientFor
+import dev.lilrajoo.routines.ui.blocks.iconFor
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+
+private const val TAG = "Home"
+private val HHMM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+fun formatHhMm(millis: Long): String = HHMM.format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()))
+
+/** Runs a macro in the app scope (it outlives the screen) and reports the outcome. */
+fun runMacro(context: Context, container: AppContainer, rule: RuleEntity, notify: (String) -> Unit) {
+    val app = context.applicationContext
+    container.appScope.launch {
+        val ok = try {
+            container.engine.run(rule.id, AndroidBlockContext(app, container.settings))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Running macro failed", e)
+            false
+        }
+        notify(if (ok) "Ran ${rule.name}" else "${rule.name} had problems — see Log")
+    }
+}
+
+/** Toggles a mode in the app scope. */
+fun toggleMode(container: AppContainer, id: Long, notify: (String) -> Unit) {
+    container.appScope.launch {
+        try {
+            container.modeManager.toggle(id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Switching mode failed", e)
+            notify("Couldn't switch the mode — see Log")
+        }
+    }
+}
+
+/** Switches an automation on/off and re-arms alarms and geofences. */
+suspend fun setRuleEnabled(context: Context, container: AppContainer, rule: RuleEntity, enabled: Boolean, notify: (String) -> Unit) {
+    try {
+        container.ruleDao.setEnabled(rule.id, enabled)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e(TAG, "Changing the rule failed", e)
+        notify("Could not update the automation")
+        return
+    }
+    afterRulesChanged(context.applicationContext, container, notify)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreen(
+    container: AppContainer,
+    onNewMacro: () -> Unit,
+    onEditMacro: (Long) -> Unit,
+    onNewAutomation: () -> Unit,
+    onEditAutomation: (Long) -> Unit,
+    notify: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    header: @Composable () -> Unit = {},
+) {
+    val context = LocalContext.current
+    val status by remember { liveStatusFlow(context, container) }.collectAsStateWithLifecycle(initialValue = null)
+    val macros by remember { container.ruleDao.observeByKind(RuleKind.MACRO.name) }.collectAsState(initial = emptyList())
+    val automations by remember { container.ruleDao.observeByKind(RuleKind.AUTOMATION.name) }.collectAsState(initial = emptyList())
+    val activeMode by remember {
+        combine(container.modeManager.active, container.modeDao.observeModes()) { a, modes ->
+            a?.let { act -> modes.firstOrNull { it.id == act.modeId }?.let { it to act.startedMillis } }
+        }
+    }.collectAsState(initial = null)
+    val scope = rememberCoroutineScope()
+
+    Scaffold(modifier = modifier, topBar = { TopAppBar(title = { Text("Home") }) }) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            header()
+            SectionLabel("Right now")
+            activeMode?.let { (mode, since) ->
+                ActiveModeCard(mode, since) { scope.launch { container.modeManager.stop() } }
+            }
+            status?.let { StatusGrid(it) }
+
+            SectionLabel("Macros")
+            if (macros.isEmpty()) {
+                Text("No macros yet", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "A macro is a set of actions you run with one tap, e.g. turn your VPN on, or go silent for an hour.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TileGrid(columns = 3, items = macros.map { it as Any } + AddTile) { item, m ->
+                if (item is RuleEntity) {
+                    GradientTile(item.name, null, item.color, item.icon, true, m, height = 78,
+                        onClick = { runMacro(context, container, item, notify) },
+                        onLongClick = { onEditMacro(item.id) })
+                } else {
+                    AddTileBox("New macro", m, height = 78, onClick = onNewMacro)
+                }
+            }
+
+            SectionLabel("Automations")
+            if (automations.isEmpty()) {
+                Text("No automations yet", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "An automation runs actions by itself when something happens.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            automations.forEach { rule ->
+                AutomationCard(rule, subtitle = lastRanLabel(rule.lastRunMillis, rule.lastRunOk, ::formatHhMm),
+                    onClick = { onEditAutomation(rule.id) },
+                    onToggle = { on -> scope.launch { setRuleEnabled(context, container, rule, on, notify) } })
+            }
+            TextButton(onClick = onNewAutomation) {
+                Icon(Icons.Filled.Add, contentDescription = null)
+                Text("Automation", Modifier.padding(start = 4.dp))
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+fun SectionLabel(text: String) {
+    Text(
+        text.uppercase(),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 12.dp, bottom = 2.dp, start = 4.dp),
+    )
+}
+
+@Composable
+private fun ActiveModeCard(mode: ModeEntity, since: Long, onTurnOff: () -> Unit) {
+    val (a, b) = gradientFor(mode.color)
+    Row(
+        Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(a, b)), RoundedCornerShape(20.dp)).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(iconFor(mode.icon), contentDescription = null, tint = Color.White)
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text("Mode", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.85f))
+            Text("${mode.name} · since ${formatHhMm(since)}", style = MaterialTheme.typography.titleMedium, color = Color.White)
+        }
+        FilledTonalButton(onClick = onTurnOff) { Text("Turn off") }
+    }
+}
+
+@Composable
+private fun StatusGrid(s: LiveStatus) {
+    val ringer = when (s.ringer) {
+        Ringer.RING -> "Ring"
+        Ringer.VIBRATE -> "Vibrate"
+        Ringer.SILENT -> "Silent"
+        null -> "Unknown"
+    }
+    val cells = listOf(
+        "Battery" to (s.batteryPct?.let { "$it%" + if (s.charging) " · charging" else "" } ?: "Unknown"),
+        "Wi-Fi" to (s.wifiName ?: "Not connected"),
+        "Place" to (s.placeName?.let { "At $it" } ?: "Not at a place"),
+        "Location" to if (s.locationOn) "On" else "Off",
+        "VPN" to if (s.vpnOn) "Connected" else "Off",
+        "Ringer" to ringer,
+    )
+    cells.chunked(2).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { (label, value) ->
+                InfoCard(label, value, Modifier.weight(1f)) {
+                    if (label == "Battery" && s.batteryPct != null) {
+                        LinearProgressIndicator(progress = { s.batteryPct / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                    }
+                }
+            }
+        }
+    }
+    InfoCard("Water today", "${s.waterMl} / ${s.waterGoalMl} ml", Modifier.fillMaxWidth()) {
+        if (s.waterGoalMl > 0) {
+            LinearProgressIndicator(
+                progress = { (s.waterMl.toFloat() / s.waterGoalMl).coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun InfoCard(label: String, value: String, modifier: Modifier, extra: @Composable () -> Unit = {}) {
+    Card(modifier, shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            extra()
+        }
+    }
+}
+
+/** Marker for the dashed "＋ New …" tile at the end of a grid. */
+object AddTile
+
+@Composable
+fun TileGrid(columns: Int, items: List<Any>, tile: @Composable (Any, Modifier) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { tile(it, Modifier.weight(1f)) }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+/** A tile in the item's own colour when [on], muted otherwise. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun GradientTile(
+    title: String,
+    subtitle: String?,
+    color: Int,
+    icon: String,
+    on: Boolean,
+    modifier: Modifier,
+    height: Int,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    val (a, b) = gradientFor(color)
+    val bg = if (on) Brush.linearGradient(listOf(a, b))
+    else Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surfaceVariant))
+    val fg = if (on) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        modifier.height(height.dp)
+            .background(bg, RoundedCornerShape(20.dp))
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = "Edit")
+            .padding(12.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Icon(iconFor(icon), contentDescription = null, tint = if (on) Color.White else a, modifier = Modifier.size(22.dp))
+        Column {
+            Text(title, color = fg, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            subtitle?.let { Text(it, color = fg.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall, maxLines = 1) }
+        }
+    }
+}
+
+@Composable
+fun AddTileBox(label: String, modifier: Modifier, height: Int, onClick: () -> Unit) {
+    Box(
+        modifier.height(height.dp)
+            .border(1.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+fun AutomationCard(rule: RuleEntity, subtitle: String, onClick: () -> Unit, onToggle: (Boolean) -> Unit) {
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(rule.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Switch(checked = rule.enabled, onCheckedChange = onToggle)
+        }
+    }
+}

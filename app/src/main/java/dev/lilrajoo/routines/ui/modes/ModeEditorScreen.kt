@@ -99,8 +99,8 @@ fun ModeEditorScreen(
         }
     }
 
-    suspend fun rearm() {
-        if (!TimeTriggerScheduler.rearmAllSafely(context)) notify("Saved, but alarms could not be updated")
+    suspend fun rearm(done: String) {
+        if (!TimeTriggerScheduler.rearmAllSafely(context)) notify("$done, but alarms could not be updated")
     }
 
     fun save(d: ModeDraft) {
@@ -109,7 +109,7 @@ fun ModeEditorScreen(
             try {
                 val order = if (d.id == 0L) container.modeDao.modes().maxOfOrNull { it.sortOrder + 1 } ?: 0 else d.sortOrder
                 container.modeDao.upsert(d.copy(sortOrder = order).toEntity(registry))
-                rearm()
+                rearm("Saved")
                 onDone()
             } catch (e: CancellationException) {
                 throw e
@@ -128,8 +128,7 @@ fun ModeEditorScreen(
         busy = true
         scope.launch {
             try {
-                if (container.modeDao.active()?.modeId == modeId) container.modeManager.stop()
-                container.modeDao.delete(modeId)
+                container.modeManager.deleteMode(modeId)
                 try {
                     TimeTriggerScheduler.cancelMode(context, modeId)
                 } catch (e: CancellationException) {
@@ -138,7 +137,7 @@ fun ModeEditorScreen(
                     Log.e(TAG, "Cancelling mode alarms failed", e)
                     notify("Deleted, but its alarms could not be cancelled")
                 }
-                rearm()
+                rearm("Deleted")
                 onDone()
             } catch (e: CancellationException) {
                 throw e

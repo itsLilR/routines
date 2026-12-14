@@ -101,6 +101,8 @@ data class ParamOptions(
     val apps: List<Pair<String, String>> = emptyList(),
     /** False while the installed apps are still loading. */
     val appsLoaded: Boolean = false,
+    /** False while places, macros and modes are still loading; no "(deleted)" is shown until then. */
+    val refsLoaded: Boolean = true,
 )
 
 /** Changes each time the screen resumes, e.g. when the user comes back from a settings screen. */
@@ -229,9 +231,9 @@ private fun ParamEditor(param: ParamSpec, value: String, options: ParamOptions, 
         ParamType.CHOICE -> Dropdown(param.label, value.ifEmpty { "Choose" }, false, param.choices.map { it to it }, onChange)
         ParamType.NUMBER -> NumberSlider(param, value, onChange)
         ParamType.TIME -> TimeField(param.label, value, onChange)
-        ParamType.PLACE -> ReferenceDropdown(param.label, value, options.places, "No places yet", true, onChange)
-        ParamType.MACRO -> ReferenceDropdown(param.label, value, options.macros, "No macros yet", true, onChange)
-        ParamType.MODE -> ReferenceDropdown(param.label, value, options.modes, "No modes yet", true, onChange)
+        ParamType.PLACE -> ReferenceDropdown(param.label, value, options.places, "No places yet", options.refsLoaded, onChange)
+        ParamType.MACRO -> ReferenceDropdown(param.label, value, options.macros, "No macros yet", options.refsLoaded, onChange)
+        ParamType.MODE -> ReferenceDropdown(param.label, value, options.modes, "No modes yet", options.refsLoaded, onChange)
         ParamType.APP -> ReferenceDropdown(
             param.label, value, options.apps,
             if (options.appsLoaded) "No apps found" else "Loading apps\u2026",

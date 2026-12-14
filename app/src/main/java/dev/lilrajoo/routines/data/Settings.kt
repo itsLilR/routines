@@ -44,6 +44,7 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
     private val backupTreeUriKey = stringPreferencesKey("backup_tree_uri")
     private val backupLastSavedKey = longPreferencesKey("backup_last_saved")
     private val backupLastErrorKey = stringPreferencesKey("backup_last_error")
+    private val welcomeDoneKey = booleanPreferencesKey("welcome_done")
 
     private val quickAmountsSerializer = ListSerializer(Int.serializer())
     private val insideAreasSerializer =
@@ -98,6 +99,13 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
 
     /** Message of the last failed backup write; null when the last write worked. */
     val backupLastError: Flow<String?> = dataStore.data.map { it[backupLastErrorKey] }
+
+    /** True once the "Welcome back" screen was shown or skipped; it never shows again. */
+    val welcomeDone: Flow<Boolean> = dataStore.data.map { it[welcomeDoneKey] ?: false }
+
+    suspend fun setWelcomeDone() {
+        dataStore.edit { it[welcomeDoneKey] = true }
+    }
 
     suspend fun setBackupTreeUri(uri: String) {
         dataStore.edit { it[backupTreeUriKey] = uri }

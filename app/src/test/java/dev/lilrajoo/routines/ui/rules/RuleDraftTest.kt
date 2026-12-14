@@ -134,4 +134,10 @@ class RuleDraftTest {
         val s = summarize(valid()) { "Home" }
         assertEquals("Arrive at place Home \u2192 Tailscale on", s)
     }
+
+    @Test fun `categories group with blank as Other last`() {
+        val groups = groupByCategory(listOf("Home" to 1, "" to 2, "Water" to 3, "Home" to 4)) { it.first }
+        assertEquals(listOf("Home", "Water", "Other"), groups.map { it.first })
+        assertEquals(listOf(1, 4), groups[0].second.map { it.second })
+    }
 }

@@ -50,9 +50,10 @@ data class ModeDraft(
 
 /** Ids that references (place, macro, mode params) may point at. */
 data class Refs(
-    val places: Set<Long> = emptySet(),
-    val macros: Set<Long> = emptySet(),
-    val modes: Set<Long> = emptySet(),
+    /** Null skips the "deleted" check (list not loaded yet); a missing id is still reported. */
+    val places: Set<Long>? = emptySet(),
+    val macros: Set<Long>? = emptySet(),
+    val modes: Set<Long>? = emptySet(),
     /** Installed launchable packages; null skips the check (list not loaded yet). */
     val apps: Set<String>? = null,
 )
@@ -67,17 +68,17 @@ fun validateBlocks(blocks: List<BlockDraft>, refs: Refs): List<String> {
         for (param in block.spec.params) {
             param.onlyWhen?.let { (k, v) -> if (block.config[k] != v) continue }
             val value = block.config[param.key].orEmpty()
-            val known = when (param.type) {
-                ParamType.PLACE -> refs.places
-                ParamType.MACRO -> refs.macros
-                ParamType.MODE -> refs.modes
-                else -> null
-            }
-            if (known != null) {
+            val isRef = param.type == ParamType.PLACE || param.type == ParamType.MACRO || param.type == ParamType.MODE
+            if (isRef) {
+                val known = when (param.type) {
+                    ParamType.PLACE -> refs.places
+                    ParamType.MACRO -> refs.macros
+                    else -> refs.modes
+                }
                 val id = value.toLongOrNull()
                 when {
                     id == null -> problems += "${block.spec.label}: Pick a ${param.label.lowercase()}"
-                    id !in known -> problems += "${block.spec.label}: ${param.label} was deleted"
+                    known != null && id !in known -> problems += "${block.spec.label}: ${param.label} was deleted"
                 }
                 continue
             }
