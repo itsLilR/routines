@@ -64,8 +64,21 @@ class GeofenceReceiver : BroadcastReceiver() {
                         }
                         event?.let {
                             Log.i(TAG, "$it")
-                            container.engine.dispatch(it, AndroidBlockContext(appContext, container.settings))
-                            container.modeManager.onEvent(it)
+                            // Independent: a failing rule must not stop mode switching, and vice versa.
+                            try {
+                                container.engine.dispatch(it, AndroidBlockContext(appContext, container.settings))
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                Log.e(TAG, "Running rules for $it failed", e)
+                            }
+                            try {
+                                container.modeManager.onEvent(it)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                Log.e(TAG, "Switching modes for $it failed", e)
+                            }
                         }
                     } catch (e: CancellationException) {
                         throw e

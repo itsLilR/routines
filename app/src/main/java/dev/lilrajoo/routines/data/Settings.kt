@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import dev.lilrajoo.routines.modes.ModeSeedFlag
 import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -23,7 +24,7 @@ interface WaterState {
     suspend fun setLastWaterEvent(millis: Long)
 }
 
-class Settings(private val dataStore: DataStore<Preferences>) : WaterState, dev.lilrajoo.routines.modes.ModeSeedFlag {
+class Settings(private val dataStore: DataStore<Preferences>) : WaterState, ModeSeedFlag {
 
     private val goalKey = intPreferencesKey("goal_ml")
     private val quickAmountsKey = stringPreferencesKey("quick_amounts_ml")
