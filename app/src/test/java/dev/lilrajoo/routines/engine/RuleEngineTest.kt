@@ -1,5 +1,6 @@
 package dev.lilrajoo.routines.engine
 
+import dev.lilrajoo.routines.engine.blocks.registerRoutineBlocks
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -317,5 +318,30 @@ class RuleEngineTest {
         val spec = BlockSpec("dup", Kind.ACTION, "Dup", emptyList())
         registry.register(spec) { Any() }
         assertThrows(IllegalArgumentException::class.java) { registry.register(spec) { Any() } }
+    }
+
+    @Test
+    fun `macro whose action runs itself runs its body once and fails`() = runTest {
+        val calls = mutableListOf<String>()
+        val logs = mutableListOf<String>()
+        lateinit var engine: RuleEngine
+        val registry = BlockRegistry().also {
+            registerRoutineBlocks(it, {}, { error("no modes") }, { dev.lilrajoo.routines.engine.blocks.MacroRunner { id, c -> engine.run(id, c) } })
+        }
+        val self = registry.create("action.run_macro", mapOf("macro" to "1")) as Action
+        val rule = Rule(1, "M", true, RuleKind.MACRO, "", emptyList(), emptyList(), listOf(FakeAction("body", calls), self))
+        engine = RuleEngine(rules = { listOf(rule) }, log = { _, r -> logs += r.message })
+        assertFalse(engine.run(1, ctx))
+        assertEquals(listOf("body"), calls)
+        assertTrue(logs.contains("Macro calls itself"))
+    }
+
+    @Test
+    fun `run logs could not be loaded when the rule is stored but failed to load`() = runTest {
+        val logs = mutableListOf<String>()
+        val engine = RuleEngine(rules = { emptyList() }, log = { _, r -> logs += r.message }, storedIds = { setOf(5L) })
+        assertFalse(engine.run(5, ctx))
+        assertFalse(engine.run(6, ctx))
+        assertEquals(listOf("Rule could not be loaded", "Rule no longer exists"), logs)
     }
 }

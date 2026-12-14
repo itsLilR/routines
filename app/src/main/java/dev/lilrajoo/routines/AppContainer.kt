@@ -13,6 +13,7 @@ import dev.lilrajoo.routines.data.Settings
 import dev.lilrajoo.routines.data.toRule
 import dev.lilrajoo.routines.engine.BlockRegistry
 import dev.lilrajoo.routines.engine.RuleEngine
+import dev.lilrajoo.routines.engine.blocks.MacroRunner
 import dev.lilrajoo.routines.engine.blocks.ModeSwitcher
 import dev.lilrajoo.routines.engine.blocks.registerAppBlocks
 import dev.lilrajoo.routines.engine.blocks.registerNotifyBlock
@@ -89,7 +90,7 @@ class AppContainer(context: Context) {
         override suspend fun stop() = throw IllegalStateException("Modes are not available yet")
     }
 
-    private val macroRunner: dev.lilrajoo.routines.engine.blocks.MacroRunner = dev.lilrajoo.routines.engine.blocks.MacroRunner { id, ctx -> engine.run(id, ctx) }
+    private val macroRunner: MacroRunner = MacroRunner { id, ctx -> engine.run(id, ctx) }
 
     val waterRepository = WaterRepository(
         dao = drinkDao,

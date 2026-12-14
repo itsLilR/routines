@@ -93,15 +93,13 @@ class RoutineBlocksTest {
     @Test
     fun `macro calling itself is refused`() = runTest {
         lateinit var reg: BlockRegistry
-        val runner = MacroRunner { id, c -> reg.action("action.run_macro", "macro" to id.toString()).run(c).ok }
-        reg = registry(macros = { runner })
         val messages = mutableListOf<String>()
-        val inner = MacroRunner { id, c ->
+        val runner = MacroRunner { id, c ->
             val r = reg.action("action.run_macro", "macro" to id.toString()).run(c)
             messages += r.message
             r.ok
         }
-        reg = registry(macros = { inner })
+        reg = registry(macros = { runner })
         assertFalse(reg.action("action.run_macro", "macro" to "3").run(ctx).ok)
         assertEquals(listOf("Macro calls itself"), messages)
     }

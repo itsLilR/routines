@@ -1,5 +1,6 @@
 package dev.lilrajoo.routines.engine
 
+import dev.lilrajoo.routines.engine.blocks.withMacroChain
 import kotlin.coroutines.cancellation.CancellationException
 
 class RuleEngine(
@@ -47,7 +48,7 @@ class RuleEngine(
             log("Rule #$ruleId", ActionResult(false, why))
             return false
         }
-        return runActions(rule, ctx)
+        return withMacroChain(rule.id) { runActions(rule, ctx) }
     }
 
     private suspend fun runActions(rule: Rule, ctx: BlockContext): Boolean {

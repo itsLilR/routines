@@ -33,6 +33,12 @@ private class MacroChain(val ids: List<Long>) : AbstractCoroutineContextElement(
 
 const val MAX_MACRO_DEPTH = 5
 
+/** Runs [block] with [macroId] recorded as running, so a call back to it is caught as a loop. */
+suspend fun <T> withMacroChain(macroId: Long, block: suspend () -> T): T {
+    val chain = coroutineContext[MacroChain]?.ids.orEmpty()
+    return if (macroId in chain) block() else withContext(MacroChain(chain + macroId)) { block() }
+}
+
 private inline fun guarded(what: String, block: () -> ActionResult): ActionResult = try {
     block()
 } catch (e: CancellationException) {
@@ -108,7 +114,7 @@ private class RunMacroAction(
             return ActionResult(false, "Macros are nested more than $MAX_MACRO_DEPTH deep")
         }
         return guarded("Running macro") {
-            val ok = withContext(MacroChain(chain + macroId)) { macros().run(macroId, ctx) }
+            val ok = withMacroChain(macroId) { macros().run(macroId, ctx) }
             if (ok) ActionResult(true, "Macro ran") else ActionResult(false, "Macro had failures (see the Log)")
         }
     }
