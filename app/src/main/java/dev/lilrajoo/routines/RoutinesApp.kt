@@ -49,6 +49,13 @@ class RoutinesApp : Application() {
                 Log.e("RoutinesApp", "Scheduling widget midnight refresh failed", e)
             }
             try {
+                container.modeManager.seedSleepIfEmpty()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("RoutinesApp", "Adding the Sleep mode failed", e)
+            }
+            try {
                 TimeTriggerScheduler.rearmAll(this@RoutinesApp)
             } catch (e: CancellationException) {
                 throw e

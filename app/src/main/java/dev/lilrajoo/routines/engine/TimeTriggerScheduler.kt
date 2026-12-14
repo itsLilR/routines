@@ -13,6 +13,9 @@ import dev.lilrajoo.routines.data.RuleEntity
 import dev.lilrajoo.routines.data.toRule
 import dev.lilrajoo.routines.engine.blocks.TIME_FORMAT
 import dev.lilrajoo.routines.engine.blocks.TimeTrigger
+import dev.lilrajoo.routines.modes.MODE_SLOTS
+import dev.lilrajoo.routines.modes.modeAlarmTimes
+import dev.lilrajoo.routines.modes.modeRequestCode
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CoroutineScope
@@ -31,6 +34,7 @@ object TimeTriggerScheduler {
     private const val TAG = "TimeTriggerScheduler"
     private const val EXTRA_RULE_ID = "ruleId"
     private const val EXTRA_INDEX = "index"
+    private const val EXTRA_MODE_ID = "modeId"
     private const val REQUEST_BASE = 10_000
     internal const val MAX_TIME_TRIGGERS = 8
 
@@ -53,8 +57,52 @@ object TimeTriggerScheduler {
                 allOk = false
             }
         }
+        if (!rearmModes(appContext, container)) allOk = false
         return allOk
     }
+
+    /** Mode time triggers: slots 0..7 start, 8..15 end, request code [modeRequestCode]. */
+    private suspend fun rearmModes(appContext: Context, container: AppContainer): Boolean {
+        var allOk = true
+        for (mode in container.modeDao.modes()) {
+            try {
+                val times = modeAlarmTimes(mode)
+                for (index in 0 until MODE_SLOTS) {
+                    val pi = modePendingIntent(appContext, mode.id, index)
+                    val time = times[index]
+                    if (time == null) {
+                        appContext.getSystemService(AlarmManager::class.java).cancel(pi)
+                    } else {
+                        val next = nextOccurrence(time, ZonedDateTime.now())
+                        ExactAlarms.schedule(appContext, next.toInstant().toEpochMilli(), pi)
+                        Log.i(TAG, "Mode ${mode.id} trigger $index armed for $next")
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Arming mode '${mode.name}' failed", e)
+                allOk = false
+            }
+        }
+        return allOk
+    }
+
+    /** Cancels every alarm slot of a mode (call when deleting it). */
+    fun cancelMode(context: Context, modeId: Long) {
+        val appContext = context.applicationContext
+        val alarms = appContext.getSystemService(AlarmManager::class.java)
+        for (index in 0 until MODE_SLOTS) alarms.cancel(modePendingIntent(appContext, modeId, index))
+    }
+
+    private fun modePendingIntent(context: Context, modeId: Long, index: Int): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        modeRequestCode(modeId, index),
+        Intent(context, TimeTriggerReceiver::class.java).putExtra(EXTRA_MODE_ID, modeId).putExtra(EXTRA_INDEX, index),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    internal fun modeIdOf(intent: Intent): Long = intent.getLongExtra(EXTRA_MODE_ID, -1L)
 
     /** [rearmAll] for UI callers: never throws (except cancellation); false when something failed. */
     suspend fun rearmAllSafely(context: Context): Boolean = try {
@@ -135,6 +183,11 @@ object TimeTriggerScheduler {
 
 class TimeTriggerReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        val modeId = TimeTriggerScheduler.modeIdOf(intent)
+        if (modeId >= 0) {
+            onModeAlarm(context, modeId, TimeTriggerScheduler.indexOf(intent))
+            return
+        }
         val ruleId = TimeTriggerScheduler.ruleIdOf(intent)
         if (ruleId < 0) return
         val appContext = context.applicationContext
@@ -159,6 +212,33 @@ class TimeTriggerReceiver : BroadcastReceiver() {
                     Log.e("TimeTriggerReceiver", "Running time rule $ruleId failed", e)
                 }
                 // Re-arm for the next day (also cancels the alarm if the rule is gone or disabled).
+                try {
+                    TimeTriggerScheduler.rearmAll(appContext)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e("TimeTriggerReceiver", "Re-arming time rules failed", e)
+                }
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    private fun onModeAlarm(context: Context, modeId: Long, index: Int) {
+        val appContext = context.applicationContext
+        val container = (appContext as RoutinesApp).container
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.Default).launch {
+            try {
+                try {
+                    val time = container.modeDao.byId(modeId)?.let { modeAlarmTimes(it)[index] }
+                    if (time != null) container.modeManager.onEvent(Event.TimeTick(time), onlyModeId = modeId)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e("TimeTriggerReceiver", "Running mode $modeId time trigger failed", e)
+                }
                 try {
                     TimeTriggerScheduler.rearmAll(appContext)
                 } catch (e: CancellationException) {

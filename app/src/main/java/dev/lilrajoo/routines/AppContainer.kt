@@ -11,7 +11,9 @@ import dev.lilrajoo.routines.data.LogEntity
 import dev.lilrajoo.routines.data.MIGRATION_1_2
 import dev.lilrajoo.routines.data.Settings
 import dev.lilrajoo.routines.data.toRule
+import dev.lilrajoo.routines.engine.AndroidBlockContext
 import dev.lilrajoo.routines.engine.BlockRegistry
+import dev.lilrajoo.routines.modes.ModeManager
 import dev.lilrajoo.routines.engine.RuleEngine
 import dev.lilrajoo.routines.engine.blocks.MacroRunner
 import dev.lilrajoo.routines.engine.blocks.ModeSwitcher
@@ -84,11 +86,15 @@ class AppContainer(context: Context) {
         )
     }
 
-    /** Task 4 replaces this with the real mode manager. */
-    var modeSwitcher: ModeSwitcher = object : ModeSwitcher {
-        override suspend fun start(modeId: Long) = throw IllegalStateException("Modes are not available yet")
-        override suspend fun stop() = throw IllegalStateException("Modes are not available yet")
-    }
+    val modeManager = ModeManager(
+        dao = modeDao,
+        registry = registry,
+        ctx = { AndroidBlockContext(appContext, settings) },
+        log = { title, ok, message -> logEvent(title, message, ok) },
+        seedFlag = settings,
+    )
+
+    val modeSwitcher: ModeSwitcher get() = modeManager
 
     private val macroRunner: MacroRunner = MacroRunner { id, ctx -> engine.run(id, ctx) }
 
