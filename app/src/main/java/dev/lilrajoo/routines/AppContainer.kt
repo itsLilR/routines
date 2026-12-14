@@ -13,7 +13,10 @@ import dev.lilrajoo.routines.data.Settings
 import dev.lilrajoo.routines.data.toRule
 import dev.lilrajoo.routines.engine.BlockRegistry
 import dev.lilrajoo.routines.engine.RuleEngine
+import dev.lilrajoo.routines.engine.blocks.ModeSwitcher
+import dev.lilrajoo.routines.engine.blocks.registerAppBlocks
 import dev.lilrajoo.routines.engine.blocks.registerNotifyBlock
+import dev.lilrajoo.routines.engine.blocks.registerRoutineBlocks
 import dev.lilrajoo.routines.engine.blocks.registerPlaceBlocks
 import dev.lilrajoo.routines.engine.blocks.registerSystemBlocks
 import dev.lilrajoo.routines.engine.blocks.registerTailscaleBlocks
@@ -70,7 +73,23 @@ class AppContainer(context: Context) {
         registerTailscaleBlocks(it, AndroidTailscaleController(appContext), alertNotifier)
         registerNotifyBlock(it, alertNotifier)
         registerSystemBlocks(it, systemControl)
+        registerAppBlocks(it)
+        // Providers are lazy: waterRepository and engine are built after the registry.
+        registerRoutineBlocks(
+            it,
+            logWater = { ml -> waterRepository.logDrink(ml) },
+            modes = { modeSwitcher },
+            macros = { macroRunner },
+        )
     }
+
+    /** Task 4 replaces this with the real mode manager. */
+    var modeSwitcher: ModeSwitcher = object : ModeSwitcher {
+        override suspend fun start(modeId: Long) = throw IllegalStateException("Modes are not available yet")
+        override suspend fun stop() = throw IllegalStateException("Modes are not available yet")
+    }
+
+    private val macroRunner: dev.lilrajoo.routines.engine.blocks.MacroRunner = dev.lilrajoo.routines.engine.blocks.MacroRunner { id, ctx -> engine.run(id, ctx) }
 
     val waterRepository = WaterRepository(
         dao = drinkDao,
@@ -105,7 +124,7 @@ class AppContainer(context: Context) {
 
     val geofenceManager = GeofenceManager(appContext, placeDao, settings)
 
-    val engine = RuleEngine(
+    val engine: RuleEngine = RuleEngine(
         rules = {
             // All rules: dispatch filters on `enabled`, while run() may start a disabled macro on demand.
             ruleDao.all().mapNotNull { entity ->
@@ -120,6 +139,7 @@ class AppContainer(context: Context) {
             }
         },
         setLastRun = { id, millis, ok -> ruleDao.setLastRun(id, millis, ok) },
+        storedIds = { ruleDao.all().map { it.id }.toSet() },
         log = { ruleName, result ->
             logDao.insert(
                 LogEntity(
