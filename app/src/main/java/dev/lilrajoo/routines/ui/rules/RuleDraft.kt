@@ -46,7 +46,10 @@ fun validateRule(draft: RuleDraft, existingPlaceIds: Set<Long>): List<String> {
                 ParamType.PLACE -> true
                 ParamType.TIME -> parseTimeOrNull(value) != null
                 ParamType.CHOICE -> value in param.choices
-                ParamType.TEXT -> value.isNotBlank()
+                ParamType.TEXT, ParamType.APP, ParamType.MACRO, ParamType.MODE -> value.isNotBlank()
+                ParamType.NUMBER -> value.toIntOrNull()?.let {
+                    (param.min == null || it >= param.min) && (param.max == null || it <= param.max)
+                } == true
             }
             if (!ok) problems += "${block.spec.label}: ${param.label} is required"
         }

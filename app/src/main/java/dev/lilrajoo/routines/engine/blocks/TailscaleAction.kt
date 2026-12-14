@@ -69,6 +69,9 @@ fun registerTailscaleBlocks(
             Kind.ACTION,
             "Switch Tailscale",
             listOf(ParamSpec("state", "Tailscale", ParamType.CHOICE, listOf("on", "off"))),
+            group = "Connectivity",
+            description = "Turn the Tailscale VPN on or off",
+            icon = "vpn_lock",
         ),
     ) { TailscaleAction(it, controller, notifier) }
 }

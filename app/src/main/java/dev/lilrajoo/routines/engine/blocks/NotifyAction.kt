@@ -38,6 +38,9 @@ fun registerNotifyBlock(registry: BlockRegistry, notifier: AlertNotifier) {
                 ParamSpec("title", "Title", ParamType.TEXT),
                 ParamSpec("text", "Text", ParamType.TEXT),
             ),
+            group = "Apps & info",
+            description = "Show a notification on this phone",
+            icon = "notifications",
         ),
     ) { NotifyAction(it, notifier) }
 }

@@ -292,7 +292,7 @@ private fun BlockCard(
 @Composable
 private fun ParamEditor(param: ParamSpec, value: String, places: List<PlaceEntity>, onChange: (String) -> Unit) {
     when (param.type) {
-        ParamType.TEXT -> OutlinedTextField(
+        ParamType.TEXT, ParamType.APP, ParamType.MACRO, ParamType.MODE -> OutlinedTextField(
             value = value,
             onValueChange = onChange,
             label = { Text(param.label) },
@@ -310,6 +310,13 @@ private fun ParamEditor(param: ParamSpec, value: String, places: List<PlaceEntit
                 }
             }
         }
+        ParamType.NUMBER -> OutlinedTextField(
+            value = value,
+            onValueChange = onChange,
+            label = { Text(param.label) },
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(),
+        )
         ParamType.PLACE -> PlaceDropdown(param.label, value, places, onChange)
         ParamType.TIME -> TimeField(param.label, value, onChange)
     }
