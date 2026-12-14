@@ -54,7 +54,9 @@ class RuleEngineTest {
         trigger: Trigger = FakeTrigger(),
         conditions: List<Condition> = emptyList(),
         actions: List<Action>,
-    ) = Rule(1L, "Rule", enabled, trigger, conditions, actions)
+        kind: RuleKind = RuleKind.AUTOMATION,
+        id: Long = 1L,
+    ) = Rule(id, "Rule", enabled, kind, "Other", listOf(trigger), conditions, actions)
 
     private fun engine(rules: List<Rule>, logged: MutableList<Pair<String, ActionResult>>) =
         RuleEngine({ rules }, { name, result -> logged += name to result })
@@ -71,11 +73,86 @@ class RuleEngineTest {
     fun `onlyRuleId runs just that rule`() = runTest {
         val calls = mutableListOf<String>()
         val rules = listOf(
-            Rule(1L, "One", true, FakeTrigger(), emptyList(), listOf(FakeAction("one", calls))),
-            Rule(2L, "Two", true, FakeTrigger(), emptyList(), listOf(FakeAction("two", calls))),
+            Rule(1L, "One", true, RuleKind.AUTOMATION, "Other", listOf(FakeTrigger()), emptyList(), listOf(FakeAction("one", calls))),
+            Rule(2L, "Two", true, RuleKind.AUTOMATION, "Other", listOf(FakeTrigger()), emptyList(), listOf(FakeAction("two", calls))),
         )
         engine(rules, mutableListOf()).dispatch(event, ctx, onlyRuleId = 2L)
         assertEquals(listOf("two"), calls)
+    }
+
+    private class TimeOrPlace(private val time: LocalTime?, private val place: Long?) : Trigger {
+        override val id: String = "multi"
+        override val config: Map<String, String> = emptyMap()
+        override fun matches(event: Event): Boolean =
+            (event is Event.TimeTick && event.time == time) || (event is Event.PlaceArrived && event.placeId == place)
+    }
+
+    @Test
+    fun `rule with two triggers fires on either event`() = runTest {
+        val calls = mutableListOf<String>()
+        val r = Rule(
+            1L, "Multi", true, RuleKind.AUTOMATION, "Other",
+            listOf(TimeOrPlace(LocalTime.of(7, 0), null), TimeOrPlace(null, 1L)),
+            emptyList(), listOf(FakeAction("a", calls)),
+        )
+        val e = engine(listOf(r), mutableListOf())
+        e.dispatch(Event.TimeTick(LocalTime.of(7, 0)), ctx)
+        e.dispatch(Event.PlaceArrived(1L), ctx)
+        e.dispatch(Event.PlaceArrived(2L), ctx)
+        assertEquals(listOf("a", "a"), calls)
+    }
+
+    @Test
+    fun `macro never fires from dispatch`() = runTest {
+        val calls = mutableListOf<String>()
+        engine(listOf(rule(kind = RuleKind.MACRO, actions = listOf(FakeAction("a", calls)))), mutableListOf())
+            .dispatch(event, ctx)
+        assertTrue(calls.isEmpty())
+    }
+
+    @Test
+    fun `run executes actions in order and returns true when all succeed`() = runTest {
+        val calls = mutableListOf<String>()
+        val lastRuns = mutableListOf<Triple<Long, Long, Boolean>>()
+        val e = RuleEngine(
+            { listOf(rule(kind = RuleKind.MACRO, id = 5L, actions = listOf(FakeAction("one", calls), FakeAction("two", calls)))) },
+            { _, _ -> },
+            { id, millis, ok -> lastRuns += Triple(id, millis, ok) },
+            { 123L },
+        )
+        assertTrue(e.run(5L, ctx))
+        assertEquals(listOf("one", "two"), calls)
+        assertEquals(listOf(Triple(5L, 123L, true)), lastRuns)
+    }
+
+    @Test
+    fun `run returns false if any action fails but still runs the rest`() = runTest {
+        val calls = mutableListOf<String>()
+        val lastRuns = mutableListOf<Triple<Long, Long, Boolean>>()
+        val e = RuleEngine(
+            {
+                listOf(
+                    rule(
+                        kind = RuleKind.MACRO,
+                        id = 5L,
+                        actions = listOf(FakeAction("bad", calls, result = ActionResult(false, "no")), FakeAction("next", calls)),
+                    ),
+                )
+            },
+            { _, _ -> },
+            { id, millis, ok -> lastRuns += Triple(id, millis, ok) },
+            { 1L },
+        )
+        assertFalse(e.run(5L, ctx))
+        assertEquals(listOf("bad", "next"), calls)
+        assertEquals(false, lastRuns.single().third)
+    }
+
+    @Test
+    fun `run of a missing rule logs a failure and returns false`() = runTest {
+        val logged = mutableListOf<Pair<String, ActionResult>>()
+        assertFalse(engine(emptyList(), logged).run(99L, ctx))
+        assertFalse(logged.single().second.ok)
     }
 
     @Test

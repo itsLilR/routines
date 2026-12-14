@@ -9,6 +9,7 @@ import dev.lilrajoo.routines.engine.BlockSpec
 import dev.lilrajoo.routines.engine.Condition
 import dev.lilrajoo.routines.engine.ParamType
 import dev.lilrajoo.routines.engine.Rule
+import dev.lilrajoo.routines.engine.RuleKind
 import dev.lilrajoo.routines.engine.Trigger
 import dev.lilrajoo.routines.engine.blocks.parseTimeOrNull
 
@@ -75,7 +76,8 @@ fun RuleEntity.toDraft(registry: BlockRegistry): RuleDraft? = try {
         id = rule.id,
         name = rule.name,
         enabled = rule.enabled,
-        trigger = draft(rule.trigger.id, rule.trigger.config),
+        // Task 6 replaces this editor; until then it edits only the first trigger.
+        trigger = rule.triggers.firstOrNull()?.let { draft(it.id, it.config) },
         conditions = rule.conditions.map { draft(it.id, it.config) },
         actions = rule.actions.map { draft(it.id, it.config) },
     )
@@ -91,7 +93,9 @@ fun RuleDraft.toEntity(registry: BlockRegistry): RuleEntity {
             id = id,
             name = name.trim(),
             enabled = enabled,
-            trigger = registry.create(t.spec.id, t.config) as Trigger,
+            kind = RuleKind.AUTOMATION,
+            category = "Other",
+            triggers = listOf(registry.create(t.spec.id, t.config) as Trigger),
             conditions = conditions.map { registry.create(it.spec.id, it.config) as Condition },
             actions = actions.map { registry.create(it.spec.id, it.config) as Action },
         ),

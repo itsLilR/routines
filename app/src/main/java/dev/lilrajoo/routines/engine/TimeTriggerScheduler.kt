@@ -26,18 +26,23 @@ fun nextOccurrence(time: LocalTime, now: ZonedDateTime): ZonedDateTime {
     return if (now.isBefore(today)) today else now.toLocalDate().plusDays(1).atTime(time).atZone(now.zone)
 }
 
-/** One alarm per enabled rule with a `trigger.time`; request code is 10_000 + rule id. */
+/** One alarm per (enabled automation, time-trigger index); request code is 10_000 + rule id * 8 + index. */
 object TimeTriggerScheduler {
     private const val TAG = "TimeTriggerScheduler"
     private const val EXTRA_RULE_ID = "ruleId"
+    private const val EXTRA_INDEX = "index"
     private const val REQUEST_BASE = 10_000
+    internal const val MAX_TIME_TRIGGERS = 8
 
-    /** Arms every enabled time rule and cancels the alarm of every other existing rule. */
+    /** Arms every enabled time automation and cancels every other alarm slot of every existing rule. */
     suspend fun rearmAll(context: Context): Boolean {
         val appContext = context.applicationContext
         val container = (appContext as RoutinesApp).container
         var allOk = true
-        for (entity in container.ruleDao.all()) {
+        val entities = container.ruleDao.all()
+        // v0.7.1 armed one alarm at 10_000 + id; drop those first so they cannot double-fire or collide with new codes.
+        for (entity in entities) cancelLegacy(appContext, entity.id)
+        for (entity in entities) {
             // One rule failing must not stop the others from being armed.
             try {
                 rearm(appContext, container, entity)
@@ -61,44 +66,71 @@ object TimeTriggerScheduler {
         false
     }
 
-    private fun rearm(appContext: Context, container: AppContainer, entity: RuleEntity) {
-        run {
-            val time = if (entity.enabled && entity.triggerId == TimeTrigger.ID) {
-                try {
-                    entity.toRule(container.registry).trigger.config["time"]?.let { LocalTime.parse(it, TIME_FORMAT) }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.w(TAG, "Rule '${entity.name}' has an unusable time trigger: ${e.message}")
-                    null
-                }
-            } else {
-                null
-            }
-            if (time == null) cancel(appContext, entity.id) else arm(appContext, entity.id, time)
+    /** The "time" of each time trigger of [entity], in trigger order, or empty if it should not be armed. */
+    internal fun timesOf(entity: RuleEntity, container: AppContainer): List<LocalTime> {
+        if (!entity.enabled || entity.kind != RuleKind.AUTOMATION.name) return emptyList()
+        return try {
+            entity.toRule(container.registry).triggers
+                .filter { it.id == TimeTrigger.ID }
+                .mapNotNull { it.config["time"]?.let { t -> LocalTime.parse(t, TIME_FORMAT) } }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Rule '${entity.name}' has an unusable time trigger: ${e.message}")
+            emptyList()
         }
     }
 
+    private fun rearm(appContext: Context, container: AppContainer, entity: RuleEntity) {
+        val times = timesOf(entity, container)
+        if (times.size > MAX_TIME_TRIGGERS) {
+            Log.w(TAG, "Rule '${entity.name}' has ${times.size} time triggers; only the first $MAX_TIME_TRIGGERS are armed")
+        }
+        for (index in 0 until MAX_TIME_TRIGGERS) {
+            val time = times.getOrNull(index)
+            if (time == null) cancel(appContext, entity.id, index) else arm(appContext, entity.id, index, time)
+        }
+    }
+
+    /** Cancels every alarm slot of the rule. */
     fun cancel(context: Context, ruleId: Long) {
         val appContext = context.applicationContext
-        appContext.getSystemService(AlarmManager::class.java).cancel(pendingIntent(appContext, ruleId))
+        for (index in 0 until MAX_TIME_TRIGGERS) cancel(appContext, ruleId, index)
     }
 
-    private fun arm(context: Context, ruleId: Long, time: LocalTime) {
+    private fun cancelLegacy(context: Context, ruleId: Long) {
+        val legacy = PendingIntent.getBroadcast(
+            context,
+            REQUEST_BASE + ruleId.toInt(),
+            Intent(context, TimeTriggerReceiver::class.java).putExtra(EXTRA_RULE_ID, ruleId),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        context.getSystemService(AlarmManager::class.java).cancel(legacy)
+    }
+
+    private fun cancel(context: Context, ruleId: Long, index: Int) {
+        context.getSystemService(AlarmManager::class.java).cancel(pendingIntent(context, ruleId, index))
+    }
+
+    private fun arm(context: Context, ruleId: Long, index: Int, time: LocalTime) {
         val next = nextOccurrence(time, ZonedDateTime.now())
         val trigger = next.toInstant().toEpochMilli()
-        ExactAlarms.schedule(context, trigger, pendingIntent(context, ruleId))
-        Log.i(TAG, "Rule $ruleId armed for $next")
+        ExactAlarms.schedule(context, trigger, pendingIntent(context, ruleId, index))
+        Log.i(TAG, "Rule $ruleId trigger $index armed for $next")
     }
 
-    private fun pendingIntent(context: Context, ruleId: Long): PendingIntent = PendingIntent.getBroadcast(
+    internal fun requestCode(ruleId: Long, index: Int): Int = REQUEST_BASE + (ruleId * MAX_TIME_TRIGGERS + index).toInt()
+
+    private fun pendingIntent(context: Context, ruleId: Long, index: Int): PendingIntent = PendingIntent.getBroadcast(
         context,
-        REQUEST_BASE + ruleId.toInt(),
-        Intent(context, TimeTriggerReceiver::class.java).putExtra(EXTRA_RULE_ID, ruleId),
+        requestCode(ruleId, index),
+        Intent(context, TimeTriggerReceiver::class.java).putExtra(EXTRA_RULE_ID, ruleId).putExtra(EXTRA_INDEX, index),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
     internal fun ruleIdOf(intent: Intent): Long = intent.getLongExtra(EXTRA_RULE_ID, -1L)
+
+    internal fun indexOf(intent: Intent): Int = intent.getIntExtra(EXTRA_INDEX, 0)
 }
 
 class TimeTriggerReceiver : BroadcastReceiver() {
@@ -112,9 +144,8 @@ class TimeTriggerReceiver : BroadcastReceiver() {
             try {
                 try {
                     val entity = container.ruleDao.byId(ruleId)
-                    val time = entity?.takeIf { it.enabled && it.triggerId == TimeTrigger.ID }
-                        ?.toRule(container.registry)?.trigger?.config?.get("time")
-                        ?.let { LocalTime.parse(it, TIME_FORMAT) }
+                    val time = entity?.let { TimeTriggerScheduler.timesOf(it, container) }
+                        ?.getOrNull(TimeTriggerScheduler.indexOf(intent))
                     if (time != null) {
                         container.engine.dispatch(
                             Event.TimeTick(time),

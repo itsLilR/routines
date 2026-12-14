@@ -3,16 +3,22 @@ package dev.lilrajoo.routines.engine
 import kotlin.coroutines.cancellation.CancellationException
 
 class RuleEngine(
+    /** Every rule, enabled or not; [dispatch] skips disabled ones, [run] does not. */
     private val rules: suspend () -> List<Rule>,
     private val log: suspend (ruleName: String, result: ActionResult) -> Unit,
+    private val setLastRun: suspend (ruleId: Long, millis: Long, ok: Boolean) -> Unit = { _, _, _ -> },
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    /** Runs matching rules; with [onlyRuleId] set, only that rule is considered (used by per-rule time alarms). */
+    /**
+     * Runs enabled AUTOMATION rules where any trigger matches and all conditions hold; MACRO rules never fire here.
+     * With [onlyRuleId] set, only that rule is considered (used by per-rule time alarms).
+     */
     suspend fun dispatch(event: Event, ctx: BlockContext, onlyRuleId: Long? = null) {
         for (rule in rules()) {
-            if (!rule.enabled) continue
+            if (!rule.enabled || rule.kind != RuleKind.AUTOMATION) continue
             if (onlyRuleId != null && rule.id != onlyRuleId) continue
             val shouldRun = try {
-                rule.trigger.matches(event) && rule.conditions.all { it.isMet(ctx) }
+                rule.triggers.any { it.matches(event) } && rule.conditions.all { it.isMet(ctx) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -20,16 +26,40 @@ class RuleEngine(
                 continue
             }
             if (!shouldRun) continue
-            for (action in rule.actions) {
-                val result = try {
-                    action.run(ctx)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    ActionResult(false, e.message ?: "error")
-                }
-                log(rule.name, result)
-            }
+            runActions(rule, ctx)
         }
+    }
+
+    /** Runs one rule's actions unconditionally (macros, "run another macro"); true when every action succeeded. */
+    suspend fun run(ruleId: Long, ctx: BlockContext): Boolean {
+        val rule = rules().firstOrNull { it.id == ruleId }
+        if (rule == null) {
+            log("Rule #$ruleId", ActionResult(false, "Rule no longer exists"))
+            return false
+        }
+        return runActions(rule, ctx)
+    }
+
+    private suspend fun runActions(rule: Rule, ctx: BlockContext): Boolean {
+        var allOk = true
+        for (action in rule.actions) {
+            val result = try {
+                action.run(ctx)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ActionResult(false, e.message ?: "error")
+            }
+            if (!result.ok) allOk = false
+            log(rule.name, result)
+        }
+        try {
+            setLastRun(rule.id, clock(), allOk)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log(rule.name, ActionResult(false, "Could not record last run: ${e.message ?: "error"}"))
+        }
+        return allOk
     }
 }

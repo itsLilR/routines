@@ -8,6 +8,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import dev.lilrajoo.routines.data.AppDatabase
 import dev.lilrajoo.routines.data.LogEntity
+import dev.lilrajoo.routines.data.MIGRATION_1_2
 import dev.lilrajoo.routines.data.Settings
 import dev.lilrajoo.routines.data.toRule
 import dev.lilrajoo.routines.engine.BlockRegistry
@@ -42,11 +43,14 @@ class AppContainer(context: Context) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val db: AppDatabase =
-        Room.databaseBuilder(appContext, AppDatabase::class.java, "routines.db").build()
+        Room.databaseBuilder(appContext, AppDatabase::class.java, "routines.db")
+            .addMigrations(MIGRATION_1_2)
+            .build()
     val ruleDao = db.ruleDao()
     val placeDao = db.placeDao()
     val drinkDao = db.drinkDao()
     val logDao = db.logDao()
+    val modeDao = db.modeDao()
 
     val settings = Settings(appContext.settingsDataStore)
 
@@ -97,7 +101,8 @@ class AppContainer(context: Context) {
 
     val engine = RuleEngine(
         rules = {
-            ruleDao.enabled().mapNotNull { entity ->
+            // All rules: dispatch filters on `enabled`, while run() may start a disabled macro on demand.
+            ruleDao.all().mapNotNull { entity ->
                 try {
                     entity.toRule(registry)
                 } catch (e: CancellationException) {
@@ -108,6 +113,7 @@ class AppContainer(context: Context) {
                 }
             }
         },
+        setLastRun = { id, millis, ok -> ruleDao.setLastRun(id, millis, ok) },
         log = { ruleName, result ->
             logDao.insert(
                 LogEntity(
