@@ -35,11 +35,15 @@ interface BlockContext {
     val android: android.content.Context?
 }
 
+enum class RuleKind { AUTOMATION, MACRO }
+
 data class Rule(
     val id: Long,
     val name: String,
     val enabled: Boolean,
-    val trigger: Trigger,
+    val kind: RuleKind,
+    val category: String,
+    val triggers: List<Trigger>,
     val conditions: List<Condition>,
     val actions: List<Action>,
 )

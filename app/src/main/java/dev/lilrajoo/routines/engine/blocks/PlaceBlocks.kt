@@ -39,7 +39,7 @@ class InPlaceCondition(override val config: Map<String, String>) : Condition {
 
 fun registerPlaceBlocks(registry: BlockRegistry) {
     val params = listOf(ParamSpec("placeId", "Place", ParamType.PLACE))
-    registry.register(BlockSpec(ArrivePlaceTrigger.ID, Kind.TRIGGER, "Arrive at place", params), ::ArrivePlaceTrigger)
-    registry.register(BlockSpec(LeavePlaceTrigger.ID, Kind.TRIGGER, "Leave place", params), ::LeavePlaceTrigger)
-    registry.register(BlockSpec(InPlaceCondition.ID, Kind.CONDITION, "Is at place", params), ::InPlaceCondition)
+    registry.register(BlockSpec(ArrivePlaceTrigger.ID, Kind.TRIGGER, "Arrive at place", params, "Places", "When you arrive at a place", "login"), ::ArrivePlaceTrigger)
+    registry.register(BlockSpec(LeavePlaceTrigger.ID, Kind.TRIGGER, "Leave place", params, "Places", "When you leave a place", "logout"), ::LeavePlaceTrigger)
+    registry.register(BlockSpec(InPlaceCondition.ID, Kind.CONDITION, "Is at place", params, "Places", "Only while you are at a place", "location_on"), ::InPlaceCondition)
 }

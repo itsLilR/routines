@@ -8,14 +8,24 @@ import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import dev.lilrajoo.routines.data.AppDatabase
 import dev.lilrajoo.routines.data.LogEntity
+import dev.lilrajoo.routines.data.MIGRATION_1_2
 import dev.lilrajoo.routines.data.Settings
 import dev.lilrajoo.routines.data.toRule
+import dev.lilrajoo.routines.engine.AndroidBlockContext
 import dev.lilrajoo.routines.engine.BlockRegistry
 import dev.lilrajoo.routines.engine.RuleEngine
+import dev.lilrajoo.routines.engine.blocks.MacroRunner
+import dev.lilrajoo.routines.engine.blocks.ModeSwitcher
+import dev.lilrajoo.routines.engine.blocks.registerAppBlocks
 import dev.lilrajoo.routines.engine.blocks.registerNotifyBlock
 import dev.lilrajoo.routines.engine.blocks.registerPlaceBlocks
+import dev.lilrajoo.routines.engine.blocks.registerRoutineBlocks
+import dev.lilrajoo.routines.engine.blocks.registerSystemBlocks
 import dev.lilrajoo.routines.engine.blocks.registerTailscaleBlocks
 import dev.lilrajoo.routines.engine.blocks.registerTimeBlocks
+import dev.lilrajoo.routines.modes.ModeManager
+import dev.lilrajoo.routines.system.AndroidSystemControl
+import dev.lilrajoo.routines.system.SystemControl
 import dev.lilrajoo.routines.notifications.AndroidAlertNotifier
 import dev.lilrajoo.routines.places.GeofenceManager
 import dev.lilrajoo.routines.tailscale.AndroidTailscaleController
@@ -42,11 +52,14 @@ class AppContainer(context: Context) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val db: AppDatabase =
-        Room.databaseBuilder(appContext, AppDatabase::class.java, "routines.db").build()
+        Room.databaseBuilder(appContext, AppDatabase::class.java, "routines.db")
+            .addMigrations(MIGRATION_1_2)
+            .build()
     val ruleDao = db.ruleDao()
     val placeDao = db.placeDao()
     val drinkDao = db.drinkDao()
     val logDao = db.logDao()
+    val modeDao = db.modeDao()
 
     val settings = Settings(appContext.settingsDataStore)
 
@@ -55,12 +68,35 @@ class AppContainer(context: Context) {
 
     val alertNotifier = AndroidAlertNotifier(appContext)
 
+    val systemControl: SystemControl = AndroidSystemControl(appContext)
+
     val registry = BlockRegistry().also {
         registerPlaceBlocks(it)
         registerTimeBlocks(it)
         registerTailscaleBlocks(it, AndroidTailscaleController(appContext), alertNotifier)
         registerNotifyBlock(it, alertNotifier)
+        registerSystemBlocks(it, systemControl)
+        registerAppBlocks(it)
+        // Providers are lazy: waterRepository and engine are built after the registry.
+        registerRoutineBlocks(
+            it,
+            logWater = { ml -> waterRepository.logDrink(ml) },
+            modes = { modeSwitcher },
+            macros = { macroRunner },
+        )
     }
+
+    val modeManager = ModeManager(
+        dao = modeDao,
+        registry = registry,
+        ctx = { AndroidBlockContext(appContext, settings) },
+        log = { title, ok, message -> logEvent(title, message, ok) },
+        seedFlag = settings,
+    )
+
+    val modeSwitcher: ModeSwitcher get() = modeManager
+
+    private val macroRunner: MacroRunner = MacroRunner { id, ctx -> engine.run(id, ctx) }
 
     val waterRepository = WaterRepository(
         dao = drinkDao,
@@ -93,11 +129,16 @@ class AppContainer(context: Context) {
         },
     )
 
+    val backupManager: dev.lilrajoo.routines.backup.BackupManager by lazy {
+        dev.lilrajoo.routines.backup.BackupManager(this, appContext)
+    }
+
     val geofenceManager = GeofenceManager(appContext, placeDao, settings)
 
-    val engine = RuleEngine(
+    val engine: RuleEngine = RuleEngine(
         rules = {
-            ruleDao.enabled().mapNotNull { entity ->
+            // All rules: dispatch filters on `enabled`, while run() may start a disabled macro on demand.
+            ruleDao.all().mapNotNull { entity ->
                 try {
                     entity.toRule(registry)
                 } catch (e: CancellationException) {
@@ -108,6 +149,8 @@ class AppContainer(context: Context) {
                 }
             }
         },
+        setLastRun = { id, millis, ok -> ruleDao.setLastRun(id, millis, ok) },
+        storedIds = { ruleDao.all().map { it.id }.toSet() },
         log = { ruleName, result ->
             logDao.insert(
                 LogEntity(

@@ -24,6 +24,7 @@ class RoutinesApp : Application() {
         } catch (e: Exception) {
             Log.e("RoutinesApp", "Creating water channel failed", e)
         }
+        container.backupManager.start(container.appScope)
         // MY_PACKAGE_REPLACED doesn't fire on first install, so make sure an alarm exists on every start.
         CoroutineScope(Dispatchers.Default).launch {
             try {
@@ -47,6 +48,13 @@ class RoutinesApp : Application() {
                 throw e
             } catch (e: Exception) {
                 Log.e("RoutinesApp", "Scheduling widget midnight refresh failed", e)
+            }
+            try {
+                container.modeManager.seedSleepIfEmpty()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("RoutinesApp", "Adding the Sleep mode failed", e)
             }
             try {
                 TimeTriggerScheduler.rearmAll(this@RoutinesApp)

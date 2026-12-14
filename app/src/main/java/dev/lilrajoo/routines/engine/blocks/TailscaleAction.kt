@@ -17,6 +17,7 @@ class TailscaleAction(
     private val controller: TailscaleController,
     private val notifier: AlertNotifier,
 ) : Action {
+    private val toggle = config["state"] == "toggle"
     private val on: Boolean? = when (config["state"]) {
         "on" -> true
         "off" -> false
@@ -25,7 +26,8 @@ class TailscaleAction(
     override val id = ID
 
     override suspend fun run(ctx: BlockContext): ActionResult {
-        val on = on ?: return ActionResult(false, "Invalid Tailscale state: ${config["state"] ?: "(missing)"}")
+        val requested = if (toggle) true else on
+        if (requested == null) return ActionResult(false, "Invalid Tailscale state: ${config["state"] ?: "(missing)"}")
         val installed = try {
             controller.isInstalled()
         } catch (e: CancellationException) {
@@ -35,6 +37,7 @@ class TailscaleAction(
         }
         if (!installed) return fail(false, "Tailscale not installed")
         return try {
+            val on = if (toggle) controller.isConnected() != true else requested
             controller.setConnected(on)
             ActionResult(true, if (on) "Tailscale turned on" else "Tailscale turned off")
         } catch (e: CancellationException) {
@@ -68,7 +71,10 @@ fun registerTailscaleBlocks(
             TailscaleAction.ID,
             Kind.ACTION,
             "Switch Tailscale",
-            listOf(ParamSpec("state", "Tailscale", ParamType.CHOICE, listOf("on", "off"))),
+            listOf(ParamSpec("state", "Tailscale", ParamType.CHOICE, listOf("on", "off", "toggle"))),
+            group = "Connectivity",
+            description = "Turn the Tailscale VPN on, off or toggle it",
+            icon = "vpn_lock",
         ),
     ) { TailscaleAction(it, controller, notifier) }
 }

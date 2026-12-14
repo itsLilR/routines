@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Icon
@@ -44,8 +45,13 @@ import dev.lilrajoo.routines.ui.theme.ThemeMode
 import dev.lilrajoo.routines.ui.log.LogScreen
 import kotlinx.coroutines.launch
 import dev.lilrajoo.routines.ui.places.PlacesScreen
-import dev.lilrajoo.routines.ui.rules.RuleEditorScreen
+import dev.lilrajoo.routines.engine.RuleKind
+import dev.lilrajoo.routines.ui.automations.AutomationEditorScreen
+import dev.lilrajoo.routines.ui.modes.ModeEditorScreen
 import dev.lilrajoo.routines.ui.rules.RulesScreen
+import dev.lilrajoo.routines.ui.home.HomeScreen
+import dev.lilrajoo.routines.ui.backup.WelcomeBackScreen
+import dev.lilrajoo.routines.ui.backup.isFreshInstall
 import dev.lilrajoo.routines.ui.setup.HealthCard
 import dev.lilrajoo.routines.ui.setup.SetupScreen
 import dev.lilrajoo.routines.ui.setup.allRequiredOk
@@ -57,13 +63,14 @@ import dev.lilrajoo.routines.ui.water.WaterScreen
 import dev.lilrajoo.routines.ui.water.WaterSettingsScreen
 
 private enum class Tab(val label: String, val icon: ImageVector) {
+    Home("Home", Icons.Filled.Home),
     Routines("Routines", Icons.AutoMirrored.Filled.List),
     Water("Water", Icons.Filled.Favorite),
     Settings("Settings", Icons.Filled.Settings),
 }
 
 /** A screen opened from a tab; system back returns to that tab. */
-private enum class Sub { None, Places, RuleEditor, WaterSettings, Log, About }
+private enum class Sub { None, Places, RuleEditor, ModeEditor, WaterSettings, Log, About }
 
 private const val EXTRA_TAB = "tab"
 private const val EXTRA_OPEN = "open"
@@ -87,9 +94,11 @@ class MainActivity : ComponentActivity() {
             val themeMode by container.settings.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
             RoutinesTheme(themeMode) {
                 Surface(Modifier.fillMaxSize()) {
-                    var tab by rememberSaveable { mutableStateOf(Tab.Routines) }
+                    var tab by rememberSaveable { mutableStateOf(Tab.Home) }
                     var sub by rememberSaveable { mutableStateOf(Sub.None) }
                     var editingRuleId by rememberSaveable { mutableLongStateOf(0L) }
+                    var editingKind by rememberSaveable { mutableStateOf(RuleKind.AUTOMATION) }
+                    var editingModeId by rememberSaveable { mutableLongStateOf(0L) }
                     var aboutCheckOnOpen by rememberSaveable { mutableStateOf(false) }
 
                     LaunchedEffect(requestedTab) {
@@ -123,17 +132,52 @@ class MainActivity : ComponentActivity() {
                         if (rearm) container.appScope.launch { rearmEverything(context, container) }
                     }
 
-                    // Sub-screen -> its tab; non-start tab -> Routines; otherwise the system exits.
-                    BackHandler(enabled = sub != Sub.None || tab != Tab.Routines || reopenSetup) {
+                    // Sub-screen -> its tab; non-start tab -> Home; otherwise the system exits.
+                    BackHandler(enabled = sub != Sub.None || tab != Tab.Home || reopenSetup) {
                         if (reopenSetup) reopenSetup = false
-                        else if (sub != Sub.None) sub = Sub.None else tab = Tab.Routines
+                        else if (sub != Sub.None) sub = Sub.None else tab = Tab.Home
                     }
 
                     val snackbar = remember { SnackbarHostState() }
                     val uiScope = rememberCoroutineScope()
                     val notify: (String) -> Unit = { msg -> uiScope.launch { snackbar.showSnackbar(msg) } }
+                    fun editMacro(id: Long) { editingRuleId = id; editingKind = RuleKind.MACRO; sub = Sub.RuleEditor }
+                    fun editAutomation(id: Long) { editingRuleId = id; editingKind = RuleKind.AUTOMATION; sub = Sub.RuleEditor }
 
-                    if (setupComplete == null) return@Surface
+                    // "Welcome back" once, on a fresh install, before setup: restore a backup or start fresh.
+                    val welcomeDone by container.settings.welcomeDone.collectAsState<Boolean, Boolean?>(initial = null)
+                    var showWelcome by remember { mutableStateOf<Boolean?>(null) }
+                    LaunchedEffect(welcomeDone) {
+                        when (welcomeDone) {
+                            null -> Unit
+                            true -> showWelcome = false
+                            false -> {
+                                val fresh = try {
+                                    isFreshInstall(container)
+                                } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    false
+                                }
+                                // Not fresh (e.g. an upgrade with rules): never offer it later either.
+                                if (!fresh) container.settings.setWelcomeDone()
+                                showWelcome = fresh
+                            }
+                        }
+                    }
+
+                    if (setupComplete == null || showWelcome == null) return@Surface
+                    if (showWelcome == true) {
+                        WelcomeBackScreen(
+                            container,
+                            onDone = {
+                                showWelcome = false
+                                container.appScope.launch { container.settings.setWelcomeDone() }
+                            },
+                            modifier = Modifier.safeDrawingPadding(),
+                        )
+                        return@Surface
+                    }
                     if (setupComplete == false || reopenSetup) {
                         SetupScreen(
                             container,
@@ -165,9 +209,17 @@ class MainActivity : ComponentActivity() {
                         val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
                         when (sub) {
                             Sub.Places -> PlacesScreen(container, onBack = { sub = Sub.None }, modifier = modifier)
-                            Sub.RuleEditor -> RuleEditorScreen(
+                            Sub.RuleEditor -> AutomationEditorScreen(
                                 container,
                                 ruleId = editingRuleId,
+                                kind = editingKind,
+                                onDone = { sub = Sub.None },
+                                notify = notify,
+                                modifier = modifier,
+                            )
+                            Sub.ModeEditor -> ModeEditorScreen(
+                                container,
+                                modeId = editingModeId,
                                 onDone = { sub = Sub.None },
                                 notify = notify,
                                 modifier = modifier,
@@ -182,18 +234,28 @@ class MainActivity : ComponentActivity() {
                                 modifier = modifier,
                             )
                             Sub.None -> when (tab) {
-                                Tab.Routines -> Column(modifier) {
+                                Tab.Home -> Column(modifier) {
                                     if (missingRequired(health.items).isNotEmpty()) {
                                         HealthCard(health.items, onClick = { reopenSetup = true })
                                     }
-                                    RulesScreen(
+                                    HomeScreen(
                                         container,
-                                        onOpenPlaces = { sub = Sub.Places },
-                                        onEditRule = { id -> editingRuleId = id; sub = Sub.RuleEditor },
+                                        onNewMacro = { editMacro(0L) },
+                                        onEditMacro = { id -> editMacro(id) },
+                                        onNewAutomation = { editAutomation(0L) },
+                                        onEditAutomation = { id -> editAutomation(id) },
                                         notify = notify,
                                         modifier = Modifier.weight(1f),
                                     )
                                 }
+                                Tab.Routines -> RulesScreen(
+                                    container,
+                                    onOpenPlaces = { sub = Sub.Places },
+                                    onEditRule = { id -> editAutomation(id) },
+                                    onEditMode = { id -> editingModeId = id; sub = Sub.ModeEditor },
+                                    notify = notify,
+                                    modifier = modifier,
+                                )
                                 Tab.Water -> WaterScreen(
                                     container,
                                     onOpenSettings = { sub = Sub.WaterSettings },
@@ -203,6 +265,7 @@ class MainActivity : ComponentActivity() {
                                     container,
                                     onOpenLog = { sub = Sub.Log },
                                     onOpenAbout = { aboutCheckOnOpen = false; sub = Sub.About },
+                                    notify = notify,
                                     modifier = modifier,
                                 )
                             }
