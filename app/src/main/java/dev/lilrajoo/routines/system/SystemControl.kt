@@ -17,7 +17,22 @@ enum class Stream { MEDIA, RING, ALARM, NOTIFICATION }
 
 sealed interface Brightness {
     data object Auto : Brightness
+    /** A percentage the user asked for (scale 0..255). */
     data class Level(val pct: Int) : Brightness
+    /** The device's exact stored value, used to restore without rounding. */
+    data class Raw(val value: Int) : Brightness
+}
+
+/** Tracks which cameras have the torch on, from [android.hardware.camera2.CameraManager.TorchCallback] events. */
+class TorchTracker {
+    private val state = HashMap<String, Boolean>()
+
+    @Synchronized fun onChanged(id: String, enabled: Boolean) { state[id] = enabled }
+
+    /** The torch becomes unavailable when another app uses the camera; treat it as off for that id. */
+    @Synchronized fun onUnavailable(id: String) { state[id] = false }
+
+    @Synchronized fun isOn(id: String?): Boolean = if (id == null) state.values.any { it } else state[id] == true
 }
 
 enum class MediaKey { PLAY_PAUSE, NEXT, PREVIOUS }
@@ -31,6 +46,9 @@ interface SystemControl {
     fun setRinger(value: Ringer)
     fun dndOn(): Boolean
     fun setDnd(on: Boolean)
+    /** Raw NotificationManager interruption filter (1 all, 2 priority, 3 none, 4 alarms). */
+    fun dndFilter(): Int
+    fun setDndFilter(filter: Int)
     fun volumePct(stream: Stream): Int
     fun setVolumePct(stream: Stream, pct: Int)
     fun brightness(): Brightness
@@ -52,16 +70,18 @@ class AndroidSystemControl(context: Context) : SystemControl {
     private val notifications = ctx.getSystemService(NotificationManager::class.java)
     private val camera = ctx.getSystemService(CameraManager::class.java)
 
-    @Volatile private var torchState = false
+    private val torch = TorchTracker()
     private val torchCallback = object : CameraManager.TorchCallback() {
-        override fun onTorchModeChanged(cameraId: String, enabled: Boolean) { torchState = enabled }
+        override fun onTorchModeChanged(cameraId: String, enabled: Boolean) = torch.onChanged(cameraId, enabled)
+        override fun onTorchModeUnavailable(cameraId: String) = torch.onUnavailable(cameraId)
     }
-    private val torchRegistered: Boolean by lazy {
+
+    init {
+        // Registered up front so state is known before the first capture/toggle.
         try {
             camera.registerTorchCallback(torchCallback, Handler(Looper.getMainLooper()))
-            true
         } catch (_: Exception) {
-            false
+            // No camera service: torch actions will report failure when used.
         }
     }
 
@@ -98,11 +118,14 @@ class AndroidSystemControl(context: Context) : SystemControl {
 
     override fun dndOn() = notifications.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL
 
-    override fun setDnd(on: Boolean) {
+    override fun setDnd(on: Boolean) =
+        setDndFilter(if (on) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL)
+
+    override fun dndFilter() = notifications.currentInterruptionFilter
+
+    override fun setDndFilter(filter: Int) {
         needPolicy()
-        notifications.setInterruptionFilter(
-            if (on) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL,
-        )
+        notifications.setInterruptionFilter(filter)
     }
 
     private fun Stream.type() = when (this) {
@@ -118,10 +141,15 @@ class AndroidSystemControl(context: Context) : SystemControl {
     }
 
     override fun setVolumePct(stream: Stream, pct: Int) {
-        // Ring and notification volumes are blocked while Do Not Disturb is on without policy access.
-        if (stream == Stream.RING || stream == Stream.NOTIFICATION) needPolicy()
         val max = audio.getStreamMaxVolume(stream.type())
-        audio.setStreamVolume(stream.type(), Math.round(pct * max / 100f), 0)
+        val target = Math.round(pct * max / 100f)
+        // Android only demands policy access for ring/notification when DND is active or the
+        // change crosses zero (which flips silent mode).
+        if ((stream == Stream.RING || stream == Stream.NOTIFICATION) && !hasPolicyAccess()) {
+            val current = audio.getStreamVolume(stream.type())
+            if (dndOn() || (target == 0) != (current == 0)) needPolicy()
+        }
+        audio.setStreamVolume(stream.type(), target, 0)
     }
 
     override fun brightness(): Brightness {
@@ -129,7 +157,7 @@ class AndroidSystemControl(context: Context) : SystemControl {
         val mode = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
         if (mode == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC) return Brightness.Auto
         val raw = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, 128)
-        return Brightness.Level(Math.round(raw.coerceIn(0, 255) * 100f / 255f))
+        return Brightness.Raw(raw)
     }
 
     override fun setBrightness(value: Brightness) {
@@ -141,6 +169,10 @@ class AndroidSystemControl(context: Context) : SystemControl {
             is Brightness.Level -> {
                 Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
                 Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, Math.round(value.pct * 255 / 100f))
+            }
+            is Brightness.Raw -> {
+                Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
+                Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, value.value.coerceAtLeast(0))
             }
         }
     }
@@ -159,18 +191,20 @@ class AndroidSystemControl(context: Context) : SystemControl {
         Settings.System.putInt(ctx.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, ms)
     }
 
-    private fun torchCameraId(): String? = camera.cameraIdList.firstOrNull {
-        camera.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+    /** Back camera with a flash if there is one, otherwise any camera with a flash. */
+    private fun torchCameraId(): String? {
+        val withFlash = camera.cameraIdList.filter {
+            camera.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+        }
+        return withFlash.firstOrNull {
+            camera.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
+        } ?: withFlash.firstOrNull()
     }
 
-    override fun torchOn(): Boolean {
-        torchRegistered
-        return torchState
-    }
+    override fun torchOn(): Boolean = torch.isOn(torchCameraId())
 
     override fun setTorch(on: Boolean) {
         val id = torchCameraId() ?: throw IllegalStateException("This phone has no flashlight")
-        torchRegistered
         camera.setTorchMode(id, on)
     }
 

@@ -279,6 +279,7 @@ private fun BlockCard(
             IconButton(onClick = onRemove) { Icon(Icons.Filled.Close, contentDescription = "Remove ${block.spec.label}") }
         }
         block.spec.params.forEach { param ->
+            if (param.onlyWhen?.let { (k, v) -> block.config[k] != v } == true) return@forEach
             ParamEditor(
                 param = param,
                 value = block.config[param.key].orEmpty(),

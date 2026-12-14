@@ -25,6 +25,26 @@ class RuleDraftTest {
         actions = listOf(BlockDraft(tailscale, mapOf("state" to "on"))),
     )
 
+    private val brightness = BlockSpec(
+        "action.brightness", Kind.ACTION, "Brightness",
+        listOf(
+            ParamSpec("mode", "Brightness", ParamType.CHOICE, listOf("auto", "level")),
+            ParamSpec("percent", "Level %", ParamType.NUMBER, min = 0, max = 100, onlyWhen = "mode" to "level"),
+        ),
+    )
+
+    private fun withBrightness(config: Map<String, String>) =
+        valid().copy(actions = listOf(BlockDraft(brightness, config)))
+
+    @Test
+    fun `brightness percent only required and range checked in level mode`() {
+        assertEquals(emptyList<String>(), validateRule(withBrightness(mapOf("mode" to "auto")), places))
+        assertEquals(emptyList<String>(), validateRule(withBrightness(mapOf("mode" to "level", "percent" to "40")), places))
+        assertEquals(1, validateRule(withBrightness(mapOf("mode" to "level", "percent" to "150")), places).size)
+        assertEquals(1, validateRule(withBrightness(mapOf("mode" to "level", "percent" to "abc")), places).size)
+        assertEquals(1, validateRule(withBrightness(mapOf("mode" to "level")), places).size)
+    }
+
     @Test
     fun `complete rule has no problems`() {
         assertEquals(emptyList<String>(), validateRule(valid(), places))

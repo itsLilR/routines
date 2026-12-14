@@ -37,6 +37,7 @@ fun validateRule(draft: RuleDraft, existingPlaceIds: Set<Long>): List<String> {
     if (draft.actions.isEmpty()) problems += "Add at least one action"
     for (block in listOfNotNull(draft.trigger) + draft.conditions + draft.actions) {
         for (param in block.spec.params) {
+            param.onlyWhen?.let { (k, v) -> if (block.config[k] != v) continue }
             val value = block.config[param.key].orEmpty()
             if (param.type == ParamType.PLACE) {
                 if (value.toLongOrNull() !in existingPlaceIds) problems += "${block.spec.label}: Pick a place"
