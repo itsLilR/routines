@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Theme directions — Home</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#e9ece9;font-family:"Segoe UI Variable Text","Segoe UI",Roboto,sans-serif;padding:24px;display:flex;gap:28px;justify-content:center}
+.col{display:flex;flex-direction:column;align-items:center;gap:10px}
+.lbl{font:600 15px "Segoe UI Variable Display","Segoe UI",sans-serif;color:#222}
+.sub{font-size:12px;color:#555;max-width:340px;text-align:center}
+.ph{width:360px;height:780px;border-radius:34px;overflow:hidden;position:relative;box-shadow:0 8px 30px #0003}
+.sb{height:32px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:13px;font-weight:600}
+.nav{position:absolute;bottom:0;left:0;right:0;height:72px;display:flex;justify-content:space-around;align-items:center}
+.nav div{display:flex;flex-direction:column;align-items:center;font-size:11px;gap:4px}
+.pill{width:56px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ic{width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px}
+
+/* A — Expressive tonal */
+.A{background:#f4f7f2;color:#17211b}
+.A h1{font:600 30px "Segoe UI Variable Display","Segoe UI",sans-serif;padding:6px 20px 0}
+.A .hi{padding:0 20px 14px;color:#4a5b50;font-size:13px}
+.A .hero{margin:0 14px;border-radius:30px;padding:18px;background:linear-gradient(135deg,#3f5fd1,#7a4fc9);color:#fff;display:flex;gap:14px;align-items:center}
+.A .ring{width:74px;height:74px;border-radius:50%;background:conic-gradient(#b9f6dc 0 50%,#ffffff33 50% 100%);display:flex;align-items:center;justify-content:center}
+.A .ring div{width:58px;height:58px;border-radius:50%;background:#5554cf;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px}
+.A .ring b{font-size:16px}
+.A .btn{margin-left:auto;background:#fff;color:#3f3fb0;border-radius:20px;padding:9px 14px;font-weight:600;font-size:13px}
+.A .sec{font:600 13px "Segoe UI Variable Display",sans-serif;color:#2c6a4f;padding:16px 20px 8px;display:flex;justify-content:space-between}
+.A .chip{background:#e3ece5;border-radius:20px;padding:10px;display:flex;gap:10px;align-items:center}
+.A .chip small{display:block;font-size:11px;color:#58695e}.A .chip b{font-size:14px;font-weight:600}
+.A .wrap{padding:0 14px}
+.A .mac{display:flex;gap:8px;padding:0 14px}
+.A .m{flex:1;height:84px;border-radius:24px;padding:12px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;font-weight:600;font-size:13px}
+.A .auto{margin:0 14px 8px;background:#fff;border-radius:22px;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.A .auto small{display:block;color:#6a7a70;font-size:11px}
+.A .sw{margin-left:auto;width:44px;height:26px;border-radius:13px;background:#2c6a4f;position:relative}.A .sw:after{content:"";position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+.A .nav{background:#e8efe9}.A .on .pill{background:#bfe9d2}
+
+/* B — Bold dark hero */
+.B{background:#f3f1f8;color:#1c1b22}
+.B .top{background:#1d1b2e;color:#fff;padding-bottom:26px;border-radius:0 0 34px 34px}
+.B .sb{color:#fff}
+.B h1{font:700 15px "Segoe UI",sans-serif;padding:8px 22px 0;color:#b7b2e6;letter-spacing:.5px}
+.B .big{font:600 34px "Segoe UI Variable Display",sans-serif;padding:2px 22px 14px}
+.B .stats{display:flex;gap:8px;padding:0 16px}
+.B .st{flex:1;background:#2c2944;border-radius:18px;padding:10px;font-size:11px;color:#b7b2e6}
+.B .st b{display:block;color:#fff;font-size:16px;margin-top:2px}
+.B .mode{margin:-18px 16px 0;background:#fff;border-radius:22px;padding:14px;display:flex;align-items:center;gap:12px;box-shadow:0 6px 18px #0002}
+.B .mode .btn{margin-left:auto;background:#5b4fd6;color:#fff;border-radius:16px;padding:8px 12px;font-size:12px;font-weight:600}
+.B .sec{font:700 12px "Segoe UI",sans-serif;letter-spacing:1px;color:#6a62b8;padding:16px 22px 8px}
+.B .mac{display:flex;gap:8px;padding:0 16px}
+.B .m{flex:1;background:#fff;border-radius:20px;padding:12px;font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:14px}
+.B .auto{margin:0 16px 8px;background:#fff;border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.B .auto small{display:block;color:#777;font-size:11px}
+.B .sw{margin-left:auto;width:44px;height:26px;border-radius:13px;background:#5b4fd6;position:relative}.B .sw:after{content:"";position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+.B .nav{background:#fff}.B .on .pill{background:#e2defc}
+
+/* C — Calm minimal */
+.C{background:#fbfaf7;color:#202124}
+.C h1{font:300 34px "Segoe UI Variable Display","Segoe UI",sans-serif;padding:10px 22px 0}
+.C .hi{padding:2px 22px 16px;color:#80868b;font-size:13px}
+.C .row{display:flex;align-items:center;gap:12px;padding:12px 22px;border-bottom:1px solid #eee}
+.C .row small{display:block;color:#80868b;font-size:11px}.C .row b{font-weight:500;font-size:15px}
+.C .row .v{margin-left:auto;font-size:13px;color:#5f6368}
+.C .mode{margin:0 16px 6px;border:1.5px solid #c9c2f0;border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.C .mode .btn{margin-left:auto;color:#5b4fd6;font-weight:600;font-size:13px}
+.C .sec{font-size:12px;color:#80868b;padding:16px 22px 8px}
+.C .mac{display:flex;gap:8px;padding:0 16px}
+.C .m{flex:1;border:1px solid #e4e1da;border-radius:16px;padding:12px;font-size:13px;display:flex;align-items:center;gap:8px}
+.C .dot{width:10px;height:10px;border-radius:50%}
+.C .sw{margin-left:auto;width:40px;height:24px;border-radius:12px;background:#202124;position:relative}.C .sw:after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.C .nav{background:#fbfaf7;border-top:1px solid #eee}.C .on .pill{background:#ece9e2}
+</style></head><body>
+
+<div class="col"><div class="lbl">A · Expressive</div><div class="sub">Tinted surfaces, big rounded shapes, colour-coded icons, water ring in the mode card.</div>
+<div class="ph A"><div class="sb"><span>9:41</span><span>82%</span></div>
+<h1>Good evening</h1><div class="hi">Tuesday · at Home</div>
+<div class="hero"><div class="ring"><div><b>1.2L</b>of 2.5</div></div><div><div style="font-size:12px;opacity:.8">Mode on</div><div style="font:600 20px 'Segoe UI Variable Display'">🌙 Sleep</div><div style="font-size:12px;opacity:.8">since 22:30</div></div><div class="btn">Turn off</div></div>
+<div class="sec"><span>Right now</span></div>
+<div class="wrap grid2">
+<div class="chip"><div class="ic" style="background:#c8f0d8">🔋</div><div><small>Battery</small><b>82% ⚡</b></div></div>
+<div class="chip"><div class="ic" style="background:#cfe1ff">📶</div><div><small>Wi-Fi</small><b>Home-5G</b></div></div>
+<div class="chip"><div class="ic" style="background:#ffe1c4">📍</div><div><small>Place</small><b>Home</b></div></div>
+<div class="chip"><div class="ic" style="background:#e5d9ff">🔐</div><div><small>VPN</small><b>Connected</b></div></div>
+</div>
+<div class="sec"><span>Macros</span><span>＋ New</span></div>
+<div class="mac"><div class="m" style="background:linear-gradient(135deg,#14a085,#0b7d68)">▶<span>Tailscale on</span></div><div class="m" style="background:linear-gradient(135deg,#e2725b,#c4503a)">⏹<span>Tailscale off</span></div><div class="m" style="background:linear-gradient(135deg,#5d5fd6,#3f3fb0)">🔕<span>Silent</span></div></div>
+<div class="sec"><span>Automations</span></div>
+<div class="auto"><div class="ic" style="background:#ffe1c4">📍</div><div>Arrive home → Tailscale on<small>Ran 18:42 ✓</small></div><div class="sw"></div></div>
+<div class="nav"><div class="on"><div class="pill">🏠</div>Home</div><div><div class="pill">☰</div>Routines</div><div><div class="pill">💧</div>Water</div><div><div class="pill">⚙</div>Settings</div></div>
+</div></div>
+
+<div class="col"><div class="lbl">B · Bold header</div><div class="sub">Dark header with headline numbers, white cards below, one strong accent colour.</div>
+<div class="ph B"><div class="top"><div class="sb"><span>9:41</span><span>82%</span></div>
+<h1>TUESDAY · HOME</h1><div class="big">Good evening</div>
+<div class="stats"><div class="st">Water<b>1.2 / 2.5 L</b></div><div class="st">Battery<b>82% ⚡</b></div><div class="st">VPN<b>On</b></div></div></div>
+<div class="mode"><div class="ic" style="background:#e2defc">🌙</div><div><b>Sleep is on</b><div style="font-size:11px;color:#777">Vibrate · since 22:30</div></div><div class="btn">Turn off</div></div>
+<div class="sec">MACROS</div>
+<div class="mac"><div class="m"><div class="ic" style="background:#d4f3ea">▶</div>Tailscale on</div><div class="m"><div class="ic" style="background:#fde0d9">⏹</div>Tailscale off</div><div class="m"><div class="ic" style="background:#e2defc">🔕</div>Silent</div></div>
+<div class="sec">AUTOMATIONS</div>
+<div class="auto"><div class="ic" style="background:#fff0d6">📍</div><div>Arrive home → Tailscale on<small>Ran 18:42 ✓</small></div><div class="sw"></div></div>
+<div class="auto"><div class="ic" style="background:#e2defc">⏰</div><div>Wind down at 22:30<small>Never ran</small></div><div class="sw"></div></div>
+<div class="nav"><div class="on"><div class="pill">🏠</div>Home</div><div><div class="pill">☰</div>Routines</div><div><div class="pill">💧</div>Water</div><div><div class="pill">⚙</div>Settings</div></div>
+</div></div>
+
+<div class="col"><div class="lbl">C · Calm minimal</div><div class="sub">Light type, lists instead of cards, colour only as small accents.</div>
+<div class="ph C"><div class="sb"><span>9:41</span><span>82%</span></div>
+<h1>Good evening</h1><div class="hi">Tuesday · at Home</div>
+<div class="mode"><span>🌙</span><div><b style="font-weight:500">Sleep</b> <span style="color:#80868b;font-size:12px">since 22:30</span></div><div class="btn">Turn off</div></div>
+<div class="sec">Right now</div>
+<div class="row"><span>💧</span><b>Water</b><span class="v">1.2 / 2.5 L</span></div>
+<div class="row"><span>🔋</span><b>Battery</b><span class="v">82% · charging</span></div>
+<div class="row"><span>📶</span><b>Wi-Fi</b><span class="v">Home-5G</span></div>
+<div class="row"><span>🔐</span><b>VPN</b><span class="v">Connected</span></div>
+<div class="sec">Macros</div>
+<div class="mac"><div class="m"><span class="dot" style="background:#14a085"></span>Tailscale on</div><div class="m"><span class="dot" style="background:#e2725b"></span>Off</div><div class="m"><span class="dot" style="background:#5d5fd6"></span>Silent</div></div>
+<div class="sec">Automations</div>
+<div class="row"><div>Arrive home → Tailscale on<small>Ran 18:42 ✓</small></div><div class="sw"></div></div>
+<div class="nav"><div class="on"><div class="pill">🏠</div>Home</div><div><div class="pill">☰</div>Routines</div><div><div class="pill">💧</div>Water</div><div><div class="pill">⚙</div>Settings</div></div>
+</div></div>
+</body></html>
