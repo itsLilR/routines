@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Routines – Automation editor</title>
+<link rel="stylesheet" href="common.css"><script src="common.js"></script></head><body>
+<div class="status"><span>9:41</span><span>▲ ▮▮▮ 82%</span></div>
+<div class="topbar back"><span class="ic"><i data-i="back"></i></span><span class="ttl">Edit automation</span><span class="ic"><i data-i="del"></i></span><span class="save">Save</span></div>
+<div class="page" style="gap:12px">
+<div class="field"><span class="fl">Name</span>Arrive home → Tailscale on</div>
+<div class="sect"><div class="h">① When</div><div class="sub">Any of these starts it</div>
+<div class="block trig"><div class="hd"><div class="txt"><div class="t">Arrive at place</div><div class="d">When you arrive at a place</div></div><i data-i="close"></i></div>
+<div class="field drop"><span class="fl">Place</span>Home<i data-i="down"></i></div></div>
+<div class="obtn"><i data-i="add s"></i>Add trigger</div></div>
+<div class="sect"><div class="h">② Do</div><div class="sub">In this order</div>
+<div class="block act"><div class="hd"><span class="num">1</span><div class="txt"><div class="t">Switch Tailscale</div><div class="d">Turn the Tailscale VPN on, off or toggle it</div></div><i data-i="close"></i></div>
+<div class="field drop"><span class="fl">Tailscale</span>on<i data-i="down"></i></div></div>
+<div class="obtn"><i data-i="add s"></i>Add action</div></div>
+<div class="sect"><div class="h">③ Only if</div><div class="sub">Optional; all must be true</div>
+<div class="block cond"><div class="hd"><div class="txt"><div class="t">Between times</div><div class="d">Only between two times of day</div></div><i data-i="close"></i></div>
+<div class="row"><div class="field drop"><span class="fl">From</span>07:00</div><div class="field drop"><span class="fl">To</span>23:00</div></div></div>
+<div class="obtn"><i data-i="add s"></i>Add condition</div></div>
+</div>
+</body></html>

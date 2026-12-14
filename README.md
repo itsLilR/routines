@@ -2,11 +2,11 @@
 
 # 💧 Routines
 
-**A modular automation app for Android: location-aware rules, Tailscale switching, and a smart water tracker.**
+**A modular automation app for Android: modes, one-tap macros, location-aware automations, Tailscale switching, and a smart water tracker.**
 
 ![Platform](https://img.shields.io/badge/platform-Android%2014%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
-![Status](https://img.shields.io/badge/status-in%20design-orange)
+![Status](https://img.shields.io/badge/status-v1.0%20stable-brightgreen)
 ![Tested on](https://img.shields.io/badge/tested%20on-OPPO%20Find%20X9%20Pro-1BA784)
 
 </div>
@@ -15,45 +15,80 @@
 
 ## ✨ What it does
 
-Routines works like this: **when** something happens, **if** conditions hold, **do** actions. Each piece is a small plug-in block, so new abilities are added without touching the rest of the app.
+Routines is built around three ideas: **modes** you switch on and off, **macros** you run with one tap, and **automations** that run by themselves. An automation reads like a sentence: **When** something happens, **Do** these actions, **Only if** some conditions hold. Every piece is a small plug-in block, so new abilities are added without touching the rest of the app.
 
 | | Feature | Example |
 |---|---|---|
-| 📍 | **Places with multiple areas** | "Work" covers three office sites; "School" and "Home" each have their own area |
-| 🔐 | **Tailscale automation** | Turn Tailscale **on** when arriving home, **off** when leaving |
-| 💧 | **Smart water reminders** | One reminder per hour at a random minute, at least 25 min after your last drink |
-| 🔔 | **Live notification** | Tap **Drank** right from the notification; it logs 250 ml and disappears |
-| 🥤 | **Pick your amount** | Log **250 ml** or **500 ml** (or your own sizes) in the app or widget |
-| 🍶 | **Filling bottle** | See `1.2 L / 2.5 L` with a bottle that fills up through the day |
-| 🧱 | **Resizable widget** | Home-screen widget that grows from a one-tap button to a full bottle view |
+| 🌙 | **Modes** | **Sleep** goes silent and dims the screen. Switch it off and everything it changed is put back as it was. Modes can also switch on and off by themselves at set times |
+| ▶️ | **Macros** | A coloured tile on Home that runs a list of actions with one tap: *Tailscale on*, *Silent* |
+| 🤖 | **Automations: When → Do → Only if** | *Arrive home → Tailscale on*. Several triggers can start one automation, actions run in order, and conditions are optional |
+| 🏠 | **Home dashboard** | A live "Right now" view: active mode, battery, Wi-Fi, place, location, VPN, ringer, and today's water |
+| 📍 | **Places with multiple areas** | "Work" can cover three office sites; "Home" has its own area. Pick areas on a map |
+| 💧 | **Water tracker** | A bottle that fills through the day, quick-add buttons (250 / 500 ml, or your own sizes), swipe to undo |
+| 🔔 | **Live notification** | Tap **Drank** from the notification; it logs the amount and the bar updates. Optional lock-screen live card |
+| 🧱 | **Resizable widget** | A home-screen widget that grows from a one-tap button to a full bottle view |
+| 💾 | **Auto-backup file** | Pick a folder and Routines keeps `routines-backup.json` up to date after every change. It survives uninstalling, so a reinstall can restore everything |
+| ⬆️ | **In-app updater** | Check for new releases and install them from About |
 | 🧩 | **Modular blocks** | Triggers, conditions and actions are plug-ins; adding one is a single new file |
 
-## 🧩 How rules are built
+## 📱 Screens
 
-```
- TRIGGER              CONDITIONS (optional)       ACTIONS
- ───────              ─────────────────────       ───────
- Arrive at Home   ─▶  —                       ─▶  Tailscale ON
- Leave Home       ─▶  —                       ─▶  Tailscale OFF
- Every hour       ─▶  At Work or School       ─▶  Water reminder
-                      Between 09:00–22:00
-```
+<table>
+  <tr>
+    <td align="center"><img src="docs/readme/home.png" width="240" alt="Home dashboard"><br><sub><b>Home</b><br>Right now, macros, automations</sub></td>
+    <td align="center"><img src="docs/readme/routines.png" width="240" alt="Routines list with mode tiles"><br><sub><b>Routines</b><br>Modes and grouped automations</sub></td>
+    <td align="center"><img src="docs/readme/automation-editor.png" width="240" alt="Automation editor"><br><sub><b>Automation editor</b><br>① When · ② Do · ③ Only if</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/readme/picker.png" width="240" alt="Action picker"><br><sub><b>Block picker</b><br>Searchable, grouped actions</sub></td>
+    <td align="center"><img src="docs/readme/water.png" width="240" alt="Water screen with bottle"><br><sub><b>Water</b><br>Filling bottle and today's log</sub></td>
+    <td align="center"><img src="docs/readme/settings.png" width="240" alt="Settings"><br><sub><b>Settings</b><br>Backup, theme, permissions</sub></td>
+  </tr>
+</table>
 
-| Block type | Available in v1 |
+> The images above are **rendered replicas** of the app's screens, built as HTML from the real Compose layouts with sample data (see [`docs/readme/screens`](docs/readme/screens)). They are not device screenshots, and the app itself takes its colours from your phone's wallpaper (Material You).
+
+## 🧩 Blocks
+
+Everything an automation, macro or mode does is a block. The lists below are what v1.0 ships with.
+
+### Triggers (When)
+
+| Trigger | Starts when |
 |---|---|
-| **Triggers** | Arrive at place · Leave place · Time of day |
-| **Conditions** | Inside place · Time window |
-| **Actions** | Tailscale on/off · Notification · Water reminder |
+| **Arrive at place** | You arrive at one of your places |
+| **Leave place** | You leave a place |
+| **At time** | A set time of day is reached |
+
+### Conditions (Only if)
+
+| Condition | Passes while |
+|---|---|
+| **Is at place** | You are at a place |
+| **Between times** | It is between two times of day |
+
+### Actions (Do)
+
+| Group | Actions |
+|---|---|
+| **Connectivity** | Switch Tailscale on, off or toggle |
+| **Sound** | Set ringer mode (ring, vibrate, silent) · Do Not Disturb on/off · Set volume (media, ring, alarm, notification) · Media control (play/pause, next, previous) |
+| **Screen** | Set brightness (auto or a level) · Auto-rotate on/off · Screen timeout · Flashlight on/off/toggle |
+| **Apps & info** | Send notification · Open an app · Open a link · Speak text · Copy to clipboard · Vibrate · Log water |
+| **Routines** | Wait · Run a macro · Start or end a mode |
+
+Actions that change a setting (ringer, Do Not Disturb, volume, brightness, rotation, timeout, flashlight) are undone automatically when a **mode** switches off.
 
 ## 💧 Water reminders
 
 - One reminder per clock hour, at a **random minute**
 - Never sooner than **25 minutes** after your last drink
 - Missed one? It waits for the **next hour** without nagging
-- Only active where and when you choose (e.g. at Work or School)
-- Notification **Drank** button always logs **250 ml**
-- In the app and widget, choose **250 ml** or **500 ml**; add your own sizes in settings
-- Defaults: **2.5 L** goal · **09:00–22:00** window, all editable
+- Only active where and when you choose (for example at Work or School)
+- The notification's **Drank** button logs the amount in one tap
+- In the app and widget, choose from your quick amounts (default **250 ml** and **500 ml**); add your own in Water settings
+- Defaults: **2.5 L** goal and a **09:00–22:00** window, all editable
+- Water settings also has a test notification and a reset for today
 
 ### 🧱 Home-screen widget
 
@@ -74,35 +109,52 @@ Tap an amount to log it instantly. Tap anywhere else to open the water screen.
 1. Open the [**latest release**](../../releases/latest) on your phone
 2. Download the `.apk` and open it
 3. Allow installs from your browser if Android asks
-4. To update, repeat the steps. Your data is kept, because every release is signed with the same key
+4. To update, use **Settings → About → Check for updates** (or turn on *Check automatically*) and tap **Download & install**. You can also repeat the steps above. Your data is kept either way, because every release is signed with the same key
+
+Because the auto-backup file lives in a folder you choose, a fresh install can offer to **restore from it** on first launch.
 
 > **OPPO / ColorOS users:** ColorOS stops background apps aggressively. On first launch, Routines walks you through location *Allow all the time*, exact alarms, notifications, and battery/auto-start exemptions. Without them, reminders and location rules can stop silently.
 
 ## 🔒 Permissions
 
-| Permission | Why |
-|---|---|
-| Location (all the time) | Arrive/leave triggers for your places |
-| Notifications | Water reminders and alerts |
-| Exact alarms | Reminders fire at the chosen minute |
-| Battery optimisation exemption | Keeps ColorOS from killing the app |
+| Permission | Why | Where to grant it |
+|---|---|---|
+| Location (all the time) | Arrive/leave triggers for your places | First-run setup |
+| Notifications | Water reminders and alerts | First-run setup |
+| Exact alarms | Reminders and time triggers fire at the chosen minute | First-run setup |
+| Battery optimisation exemption | Keeps ColorOS from killing the app | First-run setup |
+| **Do Not Disturb access** | Silent ringer, Do Not Disturb, ring and notification volume | **Settings → Permissions → Grant** on the phone |
+| **Modify system settings** | Brightness, auto-rotate, screen timeout | **Settings → Permissions → Grant** on the phone |
 
-Everything stays on the phone. There are no accounts, no cloud and no tracking.
+Blocks that need the last two show a **Grant** chip right in the editor until access is given. Everything stays on the phone. There are no accounts, no cloud and no tracking.
 
 ## 🗺️ Roadmap
 
-- [x] Design ([spec](docs/superpowers/specs/2026-12-13-automation-app-design.md))
-- [ ] Rule engine and block registry
-- [ ] Places and geofencing
-- [ ] Tailscale action block
-- [ ] Water tracker with live notification and bottle UI
-- [ ] Resizable home-screen widget
-- [ ] First-run permission and health check
-- [ ] First release APK
+- [x] **v1.0:** modes, macros, When → Do → Only if automations, Home dashboard, places with multiple areas, water tracker with bottle, widget and live notification, auto-backup, in-app updater
+- [ ] **v1.1:** turn location on/off (needs a one-time `adb` grant, below), Wi-Fi, Bluetooth-device and charger triggers, and templates
+- [ ] **v1.2:** Quick Settings tile and a modes widget
 
-## 🛠️ Built with
+The v1.1 location switch needs a permission Android only lets you grant over USB debugging, once:
 
-Kotlin · Jetpack Compose · Jetpack Glance · Room · Google Play Services Location · AlarmManager
+```
+adb shell pm grant dev.lilrajoo.routines android.permission.WRITE_SECURE_SETTINGS
+```
+
+## 🛠️ Building from source
+
+Requirements: JDK 17 and the Android SDK (compile SDK 36, minimum Android 14 / API 34).
+
+```
+git clone https://github.com/lilrajoo/routines.git
+cd routines
+./gradlew assembleDebug        # use gradlew.bat on Windows
+```
+
+The debug APK lands in `app/build/outputs/apk/debug/`. Release builds are signed with a key kept outside the repository (`%USERPROFILE%\.routines\keystore.properties`); without it the build falls back to debug signing. Helper scripts live in [`scripts`](scripts), and design notes and specs in [`docs`](docs).
+
+## 🧰 Built with
+
+Kotlin · Jetpack Compose · Material 3 · Jetpack Glance · Room · DataStore · Google Play Services Location · AlarmManager · WorkManager
 
 ---
 

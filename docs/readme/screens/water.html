@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Routines – Water</title>
+<link rel="stylesheet" href="common.css"><script src="common.js"></script></head><body>
+<div class="status"><span>9:41</span><span>▲ ▮▮▮ 82%</span></div>
+<div class="topbar"><span class="ttl">Water</span><span class="ic"><i data-i="settings"></i></span></div>
+<div class="page" style="align-items:center;gap:0">
+<div style="font-size:28px;line-height:36px">1.25 L / 2.5 L</div>
+<svg id="bottle" width="131" height="220" style="margin:12px 0"></svg>
+<div style="display:flex;gap:8px"><div class="tbtn" style="background:var(--pri);color:#fff;height:40px;padding:0 24px">+250 ml</div><div class="tbtn" style="background:var(--pri);color:#fff;height:40px;padding:0 24px">+500 ml</div></div>
+<div style="width:100%;font-size:16px;padding:16px 0 4px;font-weight:500">Today</div>
+<style>.dr{width:100%;display:flex;padding:12px 0;border-bottom:1px solid var(--line);font-size:16px}.dr span:first-child{flex:1}.dr span:last-child{font-size:14px}</style>
+<div class="dr"><span>250 ml</span><span>14:05</span></div>
+<div class="dr"><span>500 ml</span><span>11:40</span></div>
+<div class="dr"><span>500 ml</span><span>09:15</span></div>
+</div>
+<script>
+// Port of BottleView.bottleProfile: neck to 18%, shoulders to 30%, rounded base corners.
+(function(){
+ const w=131,h=220,P=Math.PI,NECK=.28,NEND=.18,SH=.30,COR=.12,nh=w*NECK/2,L=[];
+ L.push([w/2-nh,0]);L.push([w/2-nh,h*NEND]);
+ for(let i=1;i<=10;i++){const t=i/10,e=t*t*(3-2*t);L.push([(w/2-nh)*(1-e),h*NEND+(SH-NEND)*h*t]);}
+ const r=w*COR;for(let i=0;i<=6;i++){const a=P/2*(6-i)/6;L.push([r-r*Math.sin(a),h-r+r*Math.cos(a)]);}
+ const pts=L.concat(L.slice().reverse().map(p=>[w-p[0],p[1]]));
+ const d='M'+pts.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join(' L')+'Z';
+ const top=h*SH,level=.5,surf=h-(h-top)*level;
+ function wave(off,dir,amp){let s=`M0 ${h} L0 ${surf}`;for(let i=0;i<=48;i++){const x=w*i/48;s+=` L${x.toFixed(1)} ${(surf+amp*Math.sin(dir*1.2+off+x/w*2*P)).toFixed(1)}`;}return s+` L${w} ${h}Z`;}
+ document.getElementById('bottle').innerHTML=
+ `<defs><clipPath id="c"><path d="${d}"/></clipPath></defs>
+  <g clip-path="url(#c)"><path d="${wave(1.5,-1,3.2)}" fill="#006C51" fill-opacity=".45"/><path d="${wave(0,1,4)}" fill="#006C51"/></g>
+  <rect x="${(w-w*.3)/2}" y="0" width="${w*.3}" height="${h*.05}" rx="3" fill="#4D6357"/>
+  <path d="${d}" fill="none" stroke="#707974" stroke-width="3"/>
+  <line x1="${w*.22}" y1="${h*.34}" x2="${w*.22}" y2="${h*.84}" stroke="#fff" stroke-opacity=".35" stroke-width="4" stroke-linecap="round"/>`;
+})();
+</script>
+<div class="nav">
+<div><span class="pill"><i data-i="home"></i></span>Home</div>
+<div><span class="pill"><i data-i="list"></i></span>Routines</div>
+<div class="sel"><span class="pill"><i data-i="fav"></i></span>Water</div>
+<div><span class="pill"><i data-i="settings"></i></span>Settings</div>
+</div>
+</body></html>
