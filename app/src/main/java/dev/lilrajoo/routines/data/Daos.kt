@@ -36,6 +36,9 @@ interface RuleDao {
 
     @Delete
     suspend fun delete(rule: RuleEntity)
+
+    @Query("DELETE FROM rules")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -63,6 +66,13 @@ interface PlaceDao {
 
     @Delete
     suspend fun deletePlace(place: PlaceEntity)
+
+    /** Areas go with their places (cascade). */
+    @Query("DELETE FROM places")
+    suspend fun deleteAllPlaces()
+
+    @Query("DELETE FROM areas")
+    suspend fun deleteAllAreas()
 
     @Insert
     suspend fun insertArea(area: AreaEntity): Long

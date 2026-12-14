@@ -46,6 +46,7 @@ class ModeManagerTest {
             return m.id
         }
         override suspend fun delete(id: Long) { modesFlow.value = modesFlow.value.filter { it.id != id } }
+        override suspend fun deleteAll() { modesFlow.value = emptyList() }
         override suspend fun active() = activeFlow.value
         override fun observeActive(): Flow<ActiveModeEntity?> = activeFlow
         var failSet = false
