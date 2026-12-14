@@ -65,6 +65,7 @@ class GeofenceReceiver : BroadcastReceiver() {
                         event?.let {
                             Log.i(TAG, "$it")
                             container.engine.dispatch(it, AndroidBlockContext(appContext, container.settings))
+                            container.modeManager.onEvent(it)
                         }
                     } catch (e: CancellationException) {
                         throw e

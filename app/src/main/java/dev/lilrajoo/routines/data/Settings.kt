@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
@@ -22,7 +23,7 @@ interface WaterState {
     suspend fun setLastWaterEvent(millis: Long)
 }
 
-class Settings(private val dataStore: DataStore<Preferences>) : WaterState {
+class Settings(private val dataStore: DataStore<Preferences>) : WaterState, dev.lilrajoo.routines.modes.ModeSeedFlag {
 
     private val goalKey = intPreferencesKey("goal_ml")
     private val quickAmountsKey = stringPreferencesKey("quick_amounts_ml")
@@ -37,6 +38,7 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState {
     private val autoUpdateCheckKey = booleanPreferencesKey("auto_update_check")
     private val themeModeKey = stringPreferencesKey("theme_mode")
     private val lastNotifiedUpdateKey = stringPreferencesKey("last_notified_update")
+    private val modesSeededKey = booleanPreferencesKey("modes_seeded")
 
     private val quickAmountsSerializer = ListSerializer(Int.serializer())
     private val insideAreasSerializer =
@@ -158,6 +160,13 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState {
     }
 
     override suspend fun setLastWaterEvent(millis: Long) = setLastWaterEventMillis(millis)
+
+    /** True once the built-in Sleep mode has been offered; it is never re-added after the user deletes it. */
+    override suspend fun modesSeeded(): Boolean = dataStore.data.first()[modesSeededKey] ?: false
+
+    override suspend fun setModesSeeded() {
+        dataStore.edit { it[modesSeededKey] = true }
+    }
 
     private fun timeToMinutes(time: LocalTime): Int = time.hour * 60 + time.minute
 
