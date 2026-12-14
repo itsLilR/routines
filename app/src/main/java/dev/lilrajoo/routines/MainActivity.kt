@@ -44,7 +44,9 @@ import dev.lilrajoo.routines.ui.theme.ThemeMode
 import dev.lilrajoo.routines.ui.log.LogScreen
 import kotlinx.coroutines.launch
 import dev.lilrajoo.routines.ui.places.PlacesScreen
-import dev.lilrajoo.routines.ui.rules.RuleEditorScreen
+import dev.lilrajoo.routines.engine.RuleKind
+import dev.lilrajoo.routines.ui.automations.AutomationEditorScreen
+import dev.lilrajoo.routines.ui.modes.ModeEditorScreen
 import dev.lilrajoo.routines.ui.rules.RulesScreen
 import dev.lilrajoo.routines.ui.setup.HealthCard
 import dev.lilrajoo.routines.ui.setup.SetupScreen
@@ -63,7 +65,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
 }
 
 /** A screen opened from a tab; system back returns to that tab. */
-private enum class Sub { None, Places, RuleEditor, WaterSettings, Log, About }
+private enum class Sub { None, Places, RuleEditor, ModeEditor, WaterSettings, Log, About }
 
 private const val EXTRA_TAB = "tab"
 private const val EXTRA_OPEN = "open"
@@ -90,6 +92,8 @@ class MainActivity : ComponentActivity() {
                     var tab by rememberSaveable { mutableStateOf(Tab.Routines) }
                     var sub by rememberSaveable { mutableStateOf(Sub.None) }
                     var editingRuleId by rememberSaveable { mutableLongStateOf(0L) }
+                    var editingKind by rememberSaveable { mutableStateOf(RuleKind.AUTOMATION) }
+                    var editingModeId by rememberSaveable { mutableLongStateOf(0L) }
                     var aboutCheckOnOpen by rememberSaveable { mutableStateOf(false) }
 
                     LaunchedEffect(requestedTab) {
@@ -165,9 +169,18 @@ class MainActivity : ComponentActivity() {
                         val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
                         when (sub) {
                             Sub.Places -> PlacesScreen(container, onBack = { sub = Sub.None }, modifier = modifier)
-                            Sub.RuleEditor -> RuleEditorScreen(
+                            Sub.RuleEditor -> AutomationEditorScreen(
                                 container,
                                 ruleId = editingRuleId,
+                                kind = editingKind,
+                                onDone = { sub = Sub.None },
+                                notify = notify,
+                                modifier = modifier,
+                            )
+                            // Entry points (Modes tab) arrive with Task 7; set editingModeId then sub = ModeEditor.
+                            Sub.ModeEditor -> ModeEditorScreen(
+                                container,
+                                modeId = editingModeId,
                                 onDone = { sub = Sub.None },
                                 notify = notify,
                                 modifier = modifier,
@@ -189,7 +202,7 @@ class MainActivity : ComponentActivity() {
                                     RulesScreen(
                                         container,
                                         onOpenPlaces = { sub = Sub.Places },
-                                        onEditRule = { id -> editingRuleId = id; sub = Sub.RuleEditor },
+                                        onEditRule = { id -> editingRuleId = id; editingKind = RuleKind.AUTOMATION; sub = Sub.RuleEditor },
                                         notify = notify,
                                         modifier = Modifier.weight(1f),
                                     )
