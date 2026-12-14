@@ -76,6 +76,30 @@ class BackupManager(private val container: AppContainer, context: Context) {
         if (!exists) writeNow()
     }
 
+    /** The backup file inside the folder [treeUri], or null when there is none (or the folder can't be read). */
+    suspend fun findBackupIn(treeUri: Uri): Uri? = try {
+        withContext(Dispatchers.IO) {
+            DocumentFile.fromTreeUri(appContext, treeUri)?.findFile(FILE_NAME)?.takeIf { it.exists() }?.uri
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e(TAG, "Looking for a backup failed", e)
+        null
+    }
+
+    /** Writes the current data as a backup to a document the user created (Export a copy). */
+    suspend fun exportTo(uri: Uri): Result<Unit> = try {
+        val text = BackupCodec.encode(snapshot())
+        withContext(Dispatchers.IO) { writeAndVerify(uri, text.toByteArray(Charsets.UTF_8)) }
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e(TAG, "Export failed", e)
+        Result.failure(e)
+    }
+
     /** Writes the backup file now; failures are stored in settings and logged, never thrown. */
     suspend fun writeNow() = writeLock.withLock {
         val treeUri = container.settings.backupTreeUri.first() ?: return@withLock

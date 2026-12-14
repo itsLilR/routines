@@ -35,27 +35,29 @@ fun launchableApps(context: Context): List<Pair<String, String>> {
 @Composable
 fun rememberParamOptions(container: AppContainer): ParamOptions {
     val context = LocalContext.current.applicationContext
-    val places by container.placeDao.observePlaces().collectAsState(initial = emptyList())
-    val macros by remember { container.ruleDao.observeByKind(RuleKind.MACRO.name) }.collectAsState(initial = emptyList())
-    val modes by container.modeDao.observeModes().collectAsState(initial = emptyList())
+    // Null until loaded, so references aren't flagged as deleted while the lists are still on their way.
+    val places by remember { container.placeDao.observePlaces() }.collectAsState(initial = null)
+    val macros by remember { container.ruleDao.observeByKind(RuleKind.MACRO.name) }.collectAsState(initial = null)
+    val modes by remember { container.modeDao.observeModes() }.collectAsState(initial = null)
     val apps by produceState<List<Pair<String, String>>?>(null) {
         value = withContext(Dispatchers.IO) { runCatching { launchableApps(context) }.getOrDefault(emptyList()) }
     }
     return remember(places, macros, modes, apps) {
         ParamOptions(
-            places = places.map { it.id.toString() to it.name },
-            macros = macros.map { it.id.toString() to it.name },
-            modes = modes.map { it.id.toString() to it.name },
+            places = places.orEmpty().map { it.id.toString() to it.name },
+            macros = macros.orEmpty().map { it.id.toString() to it.name },
+            modes = modes.orEmpty().map { it.id.toString() to it.name },
             apps = apps.orEmpty(),
             appsLoaded = apps != null,
+            refsLoaded = places != null && macros != null && modes != null,
         )
     }
 }
 
 fun ParamOptions.refs() = Refs(
-    places = places.mapNotNull { it.first.toLongOrNull() }.toSet(),
-    macros = macros.mapNotNull { it.first.toLongOrNull() }.toSet(),
-    modes = modes.mapNotNull { it.first.toLongOrNull() }.toSet(),
+    places = if (refsLoaded) places.mapNotNull { it.first.toLongOrNull() }.toSet() else null,
+    macros = if (refsLoaded) macros.mapNotNull { it.first.toLongOrNull() }.toSet() else null,
+    modes = if (refsLoaded) modes.mapNotNull { it.first.toLongOrNull() }.toSet() else null,
     apps = if (appsLoaded) apps.map { it.first }.toSet() else null,
 )
 

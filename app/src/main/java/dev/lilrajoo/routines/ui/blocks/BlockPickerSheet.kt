@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -76,6 +77,7 @@ fun BlockPickerSheet(kind: Kind, specs: List<BlockSpec>, onPick: (BlockSpec) -> 
             LazyColumn(
                 Modifier.fillMaxWidth().padding(top = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
+                contentPadding = PaddingValues(bottom = 24.dp),
             ) {
                 if (groups.isEmpty()) item { Text("Nothing matches \"$query\"", Modifier.padding(16.dp)) }
                 groups.forEach { (group, list) ->
@@ -103,7 +105,6 @@ fun BlockPickerSheet(kind: Kind, specs: List<BlockSpec>, onPick: (BlockSpec) -> 
                         }
                     }
                 }
-                item { Modifier.padding(bottom = 24.dp).let { Text("", it) } }
             }
         }
     }

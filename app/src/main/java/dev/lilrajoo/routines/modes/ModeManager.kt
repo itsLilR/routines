@@ -44,6 +44,12 @@ class ModeManager(
         if (dao.active()?.modeId == modeId) stopLocked() else startLocked(modeId)
     }
 
+    /** Deletes a mode; if it is on, it is switched off (restoring) first, all under the lock so nothing starts it in between. */
+    suspend fun deleteMode(modeId: Long) = mutex.withLock {
+        if (dao.active()?.modeId == modeId) stopLocked()
+        dao.delete(modeId)
+    }
+
     /** Ends the active mode if one of its end triggers matches, then starts the first mode whose start trigger does. */
     suspend fun onEvent(event: Event, onlyModeId: Long? = null) = mutex.withLock {
         val modes = dao.modes().filter { onlyModeId == null || it.id == onlyModeId }
