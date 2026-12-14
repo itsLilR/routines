@@ -11,6 +11,8 @@ data class ParamSpec(
     val choices: List<String> = emptyList(),
     val min: Int? = null,
     val max: Int? = null,
+    /** Only used when another param of the same block has this value, as (key, value). */
+    val onlyWhen: Pair<String, String>? = null,
 )
 
 data class BlockSpec(

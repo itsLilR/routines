@@ -70,8 +70,8 @@ private class DndAction(config: Map<String, String>, private val sys: SystemCont
         }
     }
     override fun apply() = run { guard(); sys.setDnd(on); "Do Not Disturb turned ${label(on)}" }
-    override fun read() = sys.dndOn().toString()
-    override fun write(saved: String) { guard(); sys.setDnd(saved.toBoolean()) }
+    override fun read() = sys.dndFilter().toString()
+    override fun write(saved: String) { guard(); sys.setDndFilter(saved.toInt()) }
 }
 
 private class VolumeAction(config: Map<String, String>, private val sys: SystemControl) :
@@ -96,16 +96,23 @@ private class MediaAction(override val config: Map<String, String>, private val 
 
 private class BrightnessAction(config: Map<String, String>, private val sys: SystemControl) :
     SystemAction("action.brightness", config, "Brightness") {
-    private val level: Brightness = choice(config, "level") {
-        if (it == "auto") Brightness.Auto else it.toIntOrNull()?.takeIf { p -> p in 0..100 }?.let(Brightness::Level)
+    private val level: Brightness = when (config["mode"]) {
+        "auto" -> Brightness.Auto
+        "level" -> Brightness.Level(choice(config, "percent") { it.toIntOrNull()?.takeIf { p -> p in 0..100 } })
+        else -> throw IllegalArgumentException("Invalid mode: ${config["mode"] ?: "(missing)"}")
     }
     override fun apply() = run {
         sys.setBrightness(level)
         "Brightness set to " + if (level is Brightness.Level) "${level.pct}%" else "auto"
     }
-    override fun read() = when (val b = sys.brightness()) { Brightness.Auto -> "auto"; is Brightness.Level -> b.pct.toString() }
-    override fun write(saved: String) =
-        sys.setBrightness(if (saved == "auto") Brightness.Auto else Brightness.Level(saved.toInt()))
+    override fun read() = when (val b = sys.brightness()) {
+        Brightness.Auto -> "auto"
+        is Brightness.Raw -> "raw:${b.value}"
+        is Brightness.Level -> "raw:${Math.round(b.pct * 255 / 100f)}"
+    }
+    override fun write(saved: String) = sys.setBrightness(
+        if (saved == "auto") Brightness.Auto else Brightness.Raw(saved.removePrefix("raw:").toInt()),
+    )
 }
 
 private class RotateAction(config: Map<String, String>, private val sys: SystemControl) :
@@ -167,7 +174,10 @@ fun registerSystemBlocks(registry: BlockRegistry, control: SystemControl) {
         listOf(ParamSpec("key", "Button", ParamType.CHOICE, listOf("play_pause", "next", "previous"))),
         restorable = false) { MediaAction(it, control) }
     reg("action.brightness", "Set brightness", "Screen", "Auto or a brightness level", "brightness_6",
-        listOf(ParamSpec("level", "Level (auto or 0-100)", ParamType.TEXT))) { BrightnessAction(it, control) }
+        listOf(
+            ParamSpec("mode", "Brightness", ParamType.CHOICE, listOf("auto", "level")),
+            ParamSpec("percent", "Level %", ParamType.NUMBER, min = 0, max = 100, onlyWhen = "mode" to "level"),
+        )) { BrightnessAction(it, control) }
     reg("action.rotate", "Auto-rotate", "Screen", "Turn auto-rotate on or off", "screen_rotation",
         listOf(ParamSpec("state", "Auto-rotate", ParamType.CHOICE, onOffChoices))) { RotateAction(it, control) }
     reg("action.timeout", "Screen timeout", "Screen", "How long before the screen turns off", "timer",

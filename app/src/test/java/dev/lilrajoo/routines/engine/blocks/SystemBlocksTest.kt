@@ -30,11 +30,15 @@ class SystemBlocksTest {
         val keys = mutableListOf<MediaKey>()
         override fun ringer() = _ringer
         override fun setRinger(value: Ringer) { _ringer = value }
-        override fun dndOn() = _dnd
-        override fun setDnd(on: Boolean) {
+        var _filter = 1
+        override fun dndFilter() = _filter
+        override fun setDndFilter(filter: Int) {
             if (!policy) throw SecurityException("Do Not Disturb access isn't granted")
-            _dnd = on
+            _filter = filter
+            _dnd = filter != 1
         }
+        override fun dndOn() = _dnd
+        override fun setDnd(on: Boolean) = setDndFilter(if (on) 2 else 1)
         override fun volumePct(stream: Stream) = volumes.getValue(stream)
         override fun setVolumePct(stream: Stream, pct: Int) { volumes[stream] = pct }
         override fun brightness() = _brightness
@@ -83,12 +87,56 @@ class SystemBlocksTest {
     @Test fun brightnessAutoRestoresAuto() = runTest {
         val (r, fake) = setup()
         fake._brightness = Brightness.Auto
-        val a = r.create("action.brightness", mapOf("level" to "10")) as RestorableAction
+        val a = r.create("action.brightness", mapOf("mode" to "level", "percent" to "10")) as RestorableAction
         val saved = a.capture(ctx)
         a.run(ctx)
         assertEquals(Brightness.Level(10), fake._brightness)
         a.restore(saved, ctx)
         assertEquals(Brightness.Auto, fake._brightness)
+    }
+
+    @Test fun dndRestoresExactFilter() = runTest {
+        for (original in listOf(4, 3, 2, 1)) {
+            val (r, fake) = setup()
+            fake.setDndFilter(original)
+            val a = r.create("action.dnd", mapOf("state" to "off")) as RestorableAction
+            val saved = a.capture(ctx)
+            a.run(ctx)
+            assertEquals(1, fake._filter)
+            assertTrue(a.restore(saved, ctx).ok)
+            assertEquals(original, fake._filter)
+        }
+    }
+
+    @Test fun brightnessRawRoundTripIsExact() = runTest {
+        val (r, fake) = setup()
+        fake._brightness = Brightness.Raw(300)
+        val a = r.create("action.brightness", mapOf("mode" to "level", "percent" to "10")) as RestorableAction
+        val saved = a.capture(ctx)
+        a.run(ctx)
+        a.restore(saved, ctx)
+        assertEquals(Brightness.Raw(300), fake._brightness)
+    }
+
+    @Test fun brightnessRejectsBadPercent() {
+        val (r, _) = setup()
+        for (bad in listOf("abc", "150", "")) {
+            try {
+                r.create("action.brightness", mapOf("mode" to "level", "percent" to bad))
+                org.junit.Assert.fail("expected failure for $bad")
+            } catch (_: IllegalArgumentException) {
+            }
+        }
+    }
+
+    @Test fun torchTrackerFollowsCallbacks() {
+        val t = dev.lilrajoo.routines.system.TorchTracker()
+        assertFalse(t.isOn("0"))
+        t.onChanged("0", true)
+        assertTrue(t.isOn("0"))
+        assertFalse(t.isOn("1"))
+        t.onUnavailable("0")
+        assertFalse(t.isOn("0"))
     }
 
     @Test fun dndWithoutPolicyAccessFails() = runTest {
@@ -101,7 +149,7 @@ class SystemBlocksTest {
 
     @Test fun brightnessWithoutWriteSettingsFailsWithMessage() = runTest {
         val (r, _) = setup(FakeSystemControl(write = false))
-        val result = (r.create("action.brightness", mapOf("level" to "auto")) as Action).run(ctx)
+        val result = (r.create("action.brightness", mapOf("mode" to "auto")) as Action).run(ctx)
         assertFalse(result.ok)
         assertTrue(result.message.contains("Modify system settings"))
     }
