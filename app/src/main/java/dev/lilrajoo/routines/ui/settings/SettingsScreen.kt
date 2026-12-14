@@ -60,7 +60,7 @@ fun SettingsScreen(
     container: AppContainer,
     onOpenLog: () -> Unit,
     onOpenAbout: () -> Unit,
-    notify: (String) -> Unit = {},
+    notify: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current.applicationContext
@@ -217,10 +217,14 @@ private suspend fun useFolder(container: AppContainer, tree: Uri, notify: (Strin
     }
 }
 
-/** Restores [file]; when [folder] is given it becomes the backup folder first (it already holds this file). */
+/**
+ * Restores [file]; when [folder] is given it becomes the backup folder only after the restore succeeded, so a
+ * failed restore never makes the user's only backup the target of the next auto-write.
+ */
 private suspend fun safeRestore(container: AppContainer, file: BackupFile, folder: Uri?): Result<List<String>> = try {
-    folder?.let { container.backupManager.setFolder(it) }
-    container.backupManager.restore(file)
+    container.backupManager.restore(file).also { r ->
+        if (r.isSuccess && folder != null) container.backupManager.setFolder(folder)
+    }
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {

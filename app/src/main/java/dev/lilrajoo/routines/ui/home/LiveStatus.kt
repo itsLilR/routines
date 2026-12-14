@@ -36,6 +36,8 @@ data class LiveStatus(
     val ringer: Ringer?,
     val waterMl: Int,
     val waterGoalMl: Int,
+    /** False when network state can't be watched; Wi-Fi and VPN are then unknown. */
+    val networkKnown: Boolean = true,
 )
 
 /** The first place (in [places] order) the user is inside of, i.e. with a non-empty set of areas; else null. */
@@ -55,7 +57,7 @@ fun lastRanLabel(millis: Long?, ok: Boolean?, time: (Long) -> String): String =
     if (millis == null) "Never ran" else "Last ran ${time(millis)} ${if (ok == false) "✗" else "✓"}"
 
 private data class Battery(val pct: Int?, val charging: Boolean)
-private data class Net(val wifi: Boolean, val ssid: String?, val vpn: Boolean)
+private data class Net(val wifi: Boolean, val ssid: String?, val vpn: Boolean, val known: Boolean = true)
 
 private fun broadcasts(context: Context, vararg actions: String): Flow<Intent?> = callbackFlow {
     val receiver = object : BroadcastReceiver() {
@@ -104,6 +106,7 @@ private fun networkFlow(context: Context): Flow<Net> = callbackFlow {
         cm.registerNetworkCallback(request, callback)
     } catch (e: Exception) {
         Log.e("LiveStatus", "Network callback failed", e)
+        trySend(Net(false, null, false, known = false))
     }
     awaitClose { runCatching { cm.unregisterNetworkCallback(callback) } }
 }.conflate()
@@ -115,7 +118,12 @@ private fun locationFlow(context: Context): Flow<Boolean> {
 
 private fun ringerFlow(context: Context, container: AppContainer): Flow<Ringer?> =
     broadcasts(context, AudioManager.RINGER_MODE_CHANGED_ACTION).map {
-        runCatching { container.systemControl.ringer() }.getOrNull()
+        try {
+            container.systemControl.ringer()
+        } catch (e: Exception) {
+            Log.e("LiveStatus", "Reading the ringer failed", e)
+            null
+        }
     }
 
 /** Live phone state for Home. Every receiver and callback is removed when collection stops. */
@@ -126,7 +134,7 @@ fun liveStatusFlow(context: Context, container: AppContainer): Flow<LiveStatus> 
             batteryPct = b.pct, charging = b.charging,
             wifiName = if (n.wifi) n.ssid ?: "Wi-Fi" else null,
             placeName = null, locationOn = loc, vpnOn = n.vpn, ringer = r,
-            waterMl = 0, waterGoalMl = 0,
+            waterMl = 0, waterGoalMl = 0, networkKnown = n.known,
         )
     }
     val place = combine(container.settings.insidePlaceAreas, container.placeDao.observePlaces()) { inside, places ->

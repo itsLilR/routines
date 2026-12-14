@@ -98,6 +98,20 @@ fun toggleMode(container: AppContainer, id: Long, notify: (String) -> Unit) {
     }
 }
 
+/** Switches the active mode off in the app scope. */
+fun stopMode(container: AppContainer, notify: (String) -> Unit) {
+    container.appScope.launch {
+        try {
+            container.modeManager.stop()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Switching mode off failed", e)
+            notify("Couldn't switch the mode off \u2014 see Log")
+        }
+    }
+}
+
 /** Switches an automation on/off and re-arms alarms and geofences. */
 suspend fun setRuleEnabled(context: Context, container: AppContainer, rule: RuleEntity, enabled: Boolean, notify: (String) -> Unit) {
     try {
@@ -122,7 +136,6 @@ fun HomeScreen(
     onEditAutomation: (Long) -> Unit,
     notify: (String) -> Unit,
     modifier: Modifier = Modifier,
-    header: @Composable () -> Unit = {},
 ) {
     val context = LocalContext.current
     val status by remember { liveStatusFlow(context, container) }.collectAsStateWithLifecycle(initialValue = null)
@@ -140,10 +153,9 @@ fun HomeScreen(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            header()
             SectionLabel("Right now")
             activeMode?.let { (mode, since) ->
-                ActiveModeCard(mode, since) { scope.launch { container.modeManager.stop() } }
+                ActiveModeCard(mode, since) { stopMode(container, notify) }
             }
             status?.let { StatusGrid(it) }
 
@@ -225,10 +237,10 @@ private fun StatusGrid(s: LiveStatus) {
     }
     val cells = listOf(
         "Battery" to (s.batteryPct?.let { "$it%" + if (s.charging) " · charging" else "" } ?: "Unknown"),
-        "Wi-Fi" to (s.wifiName ?: "Not connected"),
+        "Wi-Fi" to if (!s.networkKnown) "Unavailable" else (s.wifiName ?: "Not connected"),
         "Place" to (s.placeName?.let { "At $it" } ?: "Not at a place"),
         "Location" to if (s.locationOn) "On" else "Off",
-        "VPN" to if (s.vpnOn) "Connected" else "Off",
+        "VPN" to if (!s.networkKnown) "Unavailable" else if (s.vpnOn) "Connected" else "Off",
         "Ringer" to ringer,
     )
     cells.chunked(2).forEach { row ->
