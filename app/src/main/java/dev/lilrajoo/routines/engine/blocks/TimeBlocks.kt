@@ -56,7 +56,7 @@ class TimeWindowCondition(override val config: Map<String, String>) : Condition 
 
 fun registerTimeBlocks(registry: BlockRegistry) {
     registry.register(
-        BlockSpec(TimeTrigger.ID, Kind.TRIGGER, "At time", listOf(ParamSpec("time", "Time", ParamType.TIME))),
+        BlockSpec(TimeTrigger.ID, Kind.TRIGGER, "At time", listOf(ParamSpec("time", "Time", ParamType.TIME)), "Time", "At a set time of day", "schedule"),
         ::TimeTrigger,
     )
     registry.register(
@@ -65,6 +65,9 @@ fun registerTimeBlocks(registry: BlockRegistry) {
             Kind.CONDITION,
             "Between times",
             listOf(ParamSpec("start", "From", ParamType.TIME), ParamSpec("end", "To", ParamType.TIME)),
+            group = "Time",
+            description = "Only between two times of day",
+            icon = "timelapse",
         ),
         ::TimeWindowCondition,
     )

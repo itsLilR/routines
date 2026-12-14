@@ -28,8 +28,17 @@ interface RuleDao {
     @Query("UPDATE rules SET enabled = :enabled WHERE id = :id")
     suspend fun setEnabled(id: Long, enabled: Boolean)
 
+    @Query("SELECT * FROM rules WHERE kind = :kind ORDER BY id")
+    fun observeByKind(kind: String): Flow<List<RuleEntity>>
+
+    @Query("UPDATE rules SET lastRunMillis = :millis, lastRunOk = :ok WHERE id = :id")
+    suspend fun setLastRun(id: Long, millis: Long, ok: Boolean)
+
     @Delete
     suspend fun delete(rule: RuleEntity)
+
+    @Query("DELETE FROM rules")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -57,6 +66,13 @@ interface PlaceDao {
 
     @Delete
     suspend fun deletePlace(place: PlaceEntity)
+
+    /** Areas go with their places (cascade). */
+    @Query("DELETE FROM places")
+    suspend fun deleteAllPlaces()
+
+    @Query("DELETE FROM areas")
+    suspend fun deleteAllAreas()
 
     @Insert
     suspend fun insertArea(area: AreaEntity): Long

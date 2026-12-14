@@ -7,6 +7,9 @@ import android.content.pm.PackageManager
 interface TailscaleController {
     fun isInstalled(): Boolean
     fun setConnected(on: Boolean)
+
+    /** Whether a VPN looks active right now (Tailscale exposes no state API); null when unknown. */
+    fun isConnected(): Boolean? = null
 }
 
 object TailscaleIntents {
@@ -26,6 +29,12 @@ class AndroidTailscaleController(context: Context) : TailscaleController {
         true
     } catch (e: PackageManager.NameNotFoundException) {
         false
+    }
+
+    override fun isConnected(): Boolean? {
+        val cm = appContext.getSystemService(android.net.ConnectivityManager::class.java) ?: return null
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+        return caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)
     }
 
     override fun setConnected(on: Boolean) {

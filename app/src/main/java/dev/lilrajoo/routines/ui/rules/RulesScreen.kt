@@ -2,7 +2,6 @@ package dev.lilrajoo.routines.ui.rules
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,40 +10,46 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Place
-import android.util.Log
-import kotlin.coroutines.cancellation.CancellationException
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.dp
 import dev.lilrajoo.routines.AppContainer
-import dev.lilrajoo.routines.data.RuleEntity
-import dev.lilrajoo.routines.engine.TimeTriggerScheduler
+import dev.lilrajoo.routines.data.ModeEntity
+import dev.lilrajoo.routines.engine.RuleKind
+import dev.lilrajoo.routines.ui.home.AddTile
+import dev.lilrajoo.routines.ui.home.AddTileBox
+import dev.lilrajoo.routines.ui.home.AutomationCard
+import dev.lilrajoo.routines.ui.home.GradientTile
+import dev.lilrajoo.routines.ui.home.SectionLabel
+import dev.lilrajoo.routines.ui.home.TileGrid
+import dev.lilrajoo.routines.ui.home.setRuleEnabled
+import dev.lilrajoo.routines.ui.home.toggleMode
 import kotlinx.coroutines.launch
 
-const val SAVE_FAILED = "Could not update the rule"
-const val ALARM_FAILED = "Saved, but the time alarm couldn't be set"
+/** Automations grouped by category in first-seen order; a blank category goes to "Other", which comes last. */
+fun <T> groupByCategory(items: List<T>, category: (T) -> String): List<Pair<String, List<T>>> {
+    val groups = items.groupBy { category(it).trim().ifEmpty { "Other" } }
+    return groups.entries.sortedBy { it.key == "Other" }.map { it.key to it.value }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,14 +57,17 @@ fun RulesScreen(
     container: AppContainer,
     onOpenPlaces: () -> Unit,
     onEditRule: (Long) -> Unit,
+    onEditMode: (Long) -> Unit,
     notify: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current.applicationContext
-    val rules by container.ruleDao.observeAll().collectAsState(initial = emptyList())
-    val places by container.placeDao.observePlaces().collectAsState(initial = emptyList())
+    val automations by remember { container.ruleDao.observeByKind(RuleKind.AUTOMATION.name) }.collectAsState(initial = null)
+    val modes by remember { container.modeDao.observeModes() }.collectAsState(initial = emptyList())
+    val active by container.modeManager.active.collectAsState(initial = null)
+    val places by remember { container.placeDao.observePlaces() }.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
-    var deleting by remember { mutableStateOf<RuleEntity?>(null) }
+    val collapsed = remember { mutableStateMapOf<String, Boolean>() }
 
     Scaffold(
         modifier = modifier,
@@ -72,92 +80,79 @@ fun RulesScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { onEditRule(0L) }) {
-                Icon(Icons.Filled.Add, contentDescription = "New rule")
-            }
+            ExtendedFloatingActionButton(
+                onClick = { onEditRule(0L) },
+                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                text = { Text("Automation") },
+            )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            if (rules.isEmpty()) {
-                Text(
-                    "No rules yet. Tap + to build one.",
-                    modifier = Modifier.padding(16.dp),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-            LazyColumn(Modifier.fillMaxWidth()) {
-                items(rules, key = { it.id }) { rule ->
-                    val summary = remember(rule, places) {
-                        rule.toDraft(container.registry)
-                            ?.let { draft ->
-                                summarize(draft) { id -> places.firstOrNull { it.id.toString() == id }?.name ?: "(deleted place)" }
-                            }
-                            ?: "Uses a block that is no longer available"
-                    }
-                    Row(
-                        Modifier.fillMaxWidth().clickable { onEditRule(rule.id) }.padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(rule.name, style = MaterialTheme.typography.titleMedium)
-                            Text(summary, style = MaterialTheme.typography.bodySmall)
-                        }
-                        Switch(
-                            checked = rule.enabled,
-                            onCheckedChange = { enabled ->
-                                scope.launch {
-                                    try {
-                                        container.ruleDao.setEnabled(rule.id, enabled)
-                                        if (!TimeTriggerScheduler.rearmAllSafely(context)) notify(ALARM_FAILED)
-                                    } catch (e: CancellationException) {
-                                        throw e
-                                    } catch (e: Exception) {
-                                        Log.e("RulesScreen", "Changing the rule failed", e)
-                                        notify(SAVE_FAILED)
-                                    }
-                                }
-                            },
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item(key = "modes-label") { SectionLabel("Modes") }
+            item(key = "modes") {
+                TileGrid(columns = 2, items = modes + AddTile) { item, m ->
+                    if (item is ModeEntity) {
+                        val on = active?.modeId == item.id
+                        GradientTile(
+                            item.name, if (on) "On" else "Off", item.color, item.icon, on, m, height = 92,
+                            onClick = { toggleMode(container, item.id, notify) },
+                            onLongClick = { onEditMode(item.id) },
                         )
-                        IconButton(onClick = { deleting = rule }) {
-                            Icon(Icons.Filled.Delete, contentDescription = "Delete ${rule.name}")
-                        }
+                    } else {
+                        AddTileBox("New mode", m, height = 92) { onEditMode(0L) }
                     }
-                    HorizontalDivider()
+                }
+            }
+            val list = automations
+            if (list != null && list.isEmpty()) {
+                item(key = "empty") {
+                    Text(
+                        "No automations yet",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(top = 16.dp),
+                    )
+                }
+            }
+            groupByCategory(list.orEmpty()) { it.category }.forEach { (category, rules) ->
+                val isCollapsed = collapsed[category] == true
+                item(key = "cat:$category") {
+                    Row(
+                        Modifier.fillMaxWidth().clickable { collapsed[category] = !isCollapsed }.padding(top = 12.dp, bottom = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            category.uppercase(),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f).padding(start = 4.dp),
+                        )
+                        Icon(
+                            if (isCollapsed) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
+                            contentDescription = if (isCollapsed) "Expand $category" else "Collapse $category",
+                        )
+                    }
+                }
+                if (!isCollapsed) {
+                    items(rules, key = { it.id }) { rule ->
+                        val summary = remember(rule, places) {
+                            rule.toDraft(container.registry)
+                                ?.let { draft ->
+                                    summarize(draft) { id -> places.firstOrNull { it.id.toString() == id }?.name ?: "(deleted place)" }
+                                }
+                                ?: "Uses a block that is no longer available"
+                        }
+                        AutomationCard(
+                            rule, summary,
+                            onClick = { onEditRule(rule.id) },
+                            onToggle = { on -> scope.launch { setRuleEnabled(context, container, rule, on, notify) } },
+                        )
+                    }
                 }
             }
         }
-    }
-
-    deleting?.let { rule ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text("Delete rule?") },
-            text = { Text("\"${rule.name}\" will be removed.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    deleting = null
-                    scope.launch {
-                        try {
-                            container.ruleDao.delete(rule)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            Log.e("RulesScreen", "Deleting the rule failed", e)
-                            notify(SAVE_FAILED)
-                            return@launch
-                        }
-                        val cancelled = try {
-                            TimeTriggerScheduler.cancel(context, rule.id)
-                            true
-                        } catch (e: Exception) {
-                            false
-                        }
-                        if (!TimeTriggerScheduler.rearmAllSafely(context) || !cancelled) notify(ALARM_FAILED)
-                    }
-                }) { Text("Delete") }
-            },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
-        )
     }
 }

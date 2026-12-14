@@ -10,8 +10,10 @@ import androidx.room.RoomDatabase
         AreaEntity::class,
         DrinkEntity::class,
         LogEntity::class,
+        ModeEntity::class,
+        ActiveModeEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -19,4 +21,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun placeDao(): PlaceDao
     abstract fun drinkDao(): DrinkDao
     abstract fun logDao(): LogDao
+    abstract fun modeDao(): ModeDao
 }

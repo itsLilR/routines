@@ -2,16 +2,30 @@ package dev.lilrajoo.routines.engine
 
 enum class Kind { TRIGGER, CONDITION, ACTION }
 
-enum class ParamType { PLACE, TIME, TEXT, CHOICE }
+enum class ParamType { PLACE, TIME, TEXT, CHOICE, NUMBER, APP, MACRO, MODE }
 
 data class ParamSpec(
     val key: String,
     val label: String,
     val type: ParamType,
     val choices: List<String> = emptyList(),
+    val min: Int? = null,
+    val max: Int? = null,
+    /** Only used when another param of the same block has this value, as (key, value). */
+    val onlyWhen: Pair<String, String>? = null,
 )
 
-data class BlockSpec(val id: String, val kind: Kind, val label: String, val params: List<ParamSpec>)
+data class BlockSpec(
+    val id: String,
+    val kind: Kind,
+    val label: String,
+    val params: List<ParamSpec>,
+    val group: String = "",
+    val description: String = "",
+    /** Material Symbols name. */
+    val icon: String = "",
+    val restorable: Boolean = false,
+)
 
 class BlockRegistry {
     private class Entry(val spec: BlockSpec, val factory: (Map<String, String>) -> Any)
