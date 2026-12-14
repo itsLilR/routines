@@ -8,8 +8,6 @@ import dev.lilrajoo.routines.engine.blocks.TimeTrigger
 import java.time.LocalTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.builtins.MapSerializer
-import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
 @Serializable
@@ -17,7 +15,6 @@ private data class ModeBlockJson(val id: String, val config: Map<String, String>
 
 private val modeJson = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 private val modeBlocksSerializer = ListSerializer(ModeBlockJson.serializer())
-private val savedSerializer = MapSerializer(String.serializer(), String.serializer())
 
 /** Same `[{id, config}]` shape as rule block lists. */
 fun encodeModeBlocks(blocks: List<Pair<String, Map<String, String>>>): String =
@@ -27,11 +24,16 @@ fun decodeModeBlocks(raw: String): List<Pair<String, Map<String, String>>> =
     if (raw.isBlank()) emptyList()
     else modeJson.decodeFromString(modeBlocksSerializer, raw).map { it.id to it.config }
 
-/** Change index (as string) -> captured value. */
-fun encodeSaved(saved: Map<String, String>): String = modeJson.encodeToString(savedSerializer, saved)
+/** One captured value with the block that changed it, so a restore never depends on the (editable) mode row. */
+@Serializable
+data class SavedChange(val id: String, val config: Map<String, String> = emptyMap(), val saved: String)
 
-fun decodeSaved(raw: String): Map<String, String> =
-    if (raw.isBlank()) emptyMap() else modeJson.decodeFromString(savedSerializer, raw)
+private val savedSerializer = ListSerializer(SavedChange.serializer())
+
+fun encodeSaved(saved: List<SavedChange>): String = modeJson.encodeToString(savedSerializer, saved)
+
+fun decodeSaved(raw: String): List<SavedChange> =
+    if (raw.isBlank()) emptyList() else modeJson.decodeFromString(savedSerializer, raw)
 
 /** Throws if a trigger cannot be built. */
 fun ModeEntity.startTriggers(registry: BlockRegistry): List<Trigger> =
@@ -48,7 +50,16 @@ const val MODE_BASE = 50_000
 const val MODE_SLOTS = 16
 const val MODE_TRIGGERS_PER_SIDE = 8
 
+/**
+ * Rule codes are 10_000 + ruleId * 8 + index, so they reach MODE_BASE once a rule id passes 4_999; mode codes
+ * overflow Int past roughly 134 million ids. [modeRequestCodeInRange] lets the scheduler skip (and log) a mode
+ * id whose codes would leave the safe range instead of arming an alarm that collides.
+ */
 fun modeRequestCode(modeId: Long, index: Int): Int = MODE_BASE + (modeId * MODE_SLOTS + index).toInt()
+
+const val MAX_MODE_ID = (Int.MAX_VALUE - MODE_BASE) / MODE_SLOTS - 1L
+
+fun modeRequestCodeInRange(modeId: Long): Boolean = modeId in 0..MAX_MODE_ID
 
 /** Times of [blocks]' time triggers in order; unparsable ones are dropped. */
 fun timeTriggerTimes(blocksJson: String): List<LocalTime> =

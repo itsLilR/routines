@@ -16,6 +16,7 @@ import dev.lilrajoo.routines.engine.blocks.TimeTrigger
 import dev.lilrajoo.routines.modes.MODE_SLOTS
 import dev.lilrajoo.routines.modes.modeAlarmTimes
 import dev.lilrajoo.routines.modes.modeRequestCode
+import dev.lilrajoo.routines.modes.modeRequestCodeInRange
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CoroutineScope
@@ -65,6 +66,11 @@ object TimeTriggerScheduler {
     private suspend fun rearmModes(appContext: Context, container: AppContainer): Boolean {
         var allOk = true
         for (mode in container.modeDao.modes()) {
+            if (!modeRequestCodeInRange(mode.id)) {
+                Log.e(TAG, "Mode '${mode.name}' id ${mode.id} is too large for an alarm code; its time triggers are not armed")
+                allOk = false
+                continue
+            }
             try {
                 val times = modeAlarmTimes(mode)
                 for (index in 0 until MODE_SLOTS) {

@@ -3,6 +3,7 @@ package dev.lilrajoo.routines.modes
 import dev.lilrajoo.routines.data.ActiveModeEntity
 import dev.lilrajoo.routines.data.ModeDao
 import dev.lilrajoo.routines.data.ModeEntity
+import dev.lilrajoo.routines.engine.ActionResult
 import dev.lilrajoo.routines.engine.BlockContext
 import dev.lilrajoo.routines.engine.BlockRegistry
 import dev.lilrajoo.routines.engine.Event
@@ -48,9 +49,14 @@ class ModeManager(
         val modes = dao.modes().filter { onlyModeId == null || it.id == onlyModeId }
         val current = dao.active()
         val currentMode = current?.let { a -> modes.firstOrNull { it.id == a.modeId } }
-        if (currentMode != null && matches(currentMode, event, start = false)) stopLocked()
+        var endedId: Long? = null
+        if (currentMode != null && matches(currentMode, event, start = false)) {
+            stopLocked()
+            endedId = currentMode.id
+        }
         val activeId = dao.active()?.modeId
-        val toStart = modes.firstOrNull { it.id != activeId && matches(it, event, start = true) }
+        // Never restart the mode this same event just ended.
+        val toStart = modes.firstOrNull { it.id != activeId && it.id != endedId && matches(it, event, start = true) }
         if (toStart != null) startLocked(toStart.id)
     }
 
@@ -106,17 +112,17 @@ class ModeManager(
         val notes = mutableListOf<String>()
         var ok = true
         // Capture everything first and store it, so a crash while applying still leaves a restore record.
-        val saved = LinkedHashMap<String, String>()
+        val saved = mutableListOf<SavedChange>()
         val toApply = mutableListOf<RestorableAction>()
-        changes.forEachIndexed { index, (id, config) ->
+        changes.forEach { (id, config) ->
             try {
                 val action = registry.create(id, config) as? RestorableAction
                 if (action == null) {
                     ok = false
                     notes += "$id can't be undone, skipped"
-                    return@forEachIndexed
+                    return@forEach
                 }
-                saved[index.toString()] = action.capture(context)
+                saved += SavedChange(id, config, action.capture(context))
                 toApply += action
             } catch (e: CancellationException) {
                 throw e
@@ -125,14 +131,22 @@ class ModeManager(
                 notes += "$id skipped: can't read current value (${e.message})"
             }
         }
-        dao.setActive(ActiveModeEntity(modeId = modeId, startedMillis = clock(), savedJson = encodeSaved(saved)))
+        try {
+            dao.setActive(ActiveModeEntity(modeId = modeId, startedMillis = clock(), savedJson = encodeSaved(saved)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Without a restore record, applying would leave changes nobody can undo.
+            log(title, false, "Couldn't save the current settings, mode not started: ${e.message}")
+            return
+        }
         for (action in toApply) {
             val result = try {
                 action.run(context)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                dev.lilrajoo.routines.engine.ActionResult(false, "${action.id} failed: ${e.message}")
+                ActionResult(false, "${action.id} failed: ${e.message}")
             }
             if (!result.ok) ok = false
             notes += result.message
@@ -144,23 +158,10 @@ class ModeManager(
         val active = dao.active() ?: return
         val mode = dao.byId(active.modeId)
         val title = "Mode '${mode?.name ?: "#${active.modeId}"}' off"
-        if (mode == null) {
-            dao.clearActive()
-            log(title, false, "Mode was deleted; its settings could not be restored")
-            return
-        }
         val context = ctx()
         val notes = mutableListOf<String>()
         var ok = true
-        val changes = try {
-            decodeModeBlocks(mode.changesJson)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            ok = false
-            notes += "Changes can't be read: ${e.message}"
-            emptyList()
-        }
+        // Restore only from the saved record: the mode may have been edited or deleted since it started.
         val saved = try {
             decodeSaved(active.savedJson)
         } catch (e: CancellationException) {
@@ -168,30 +169,30 @@ class ModeManager(
         } catch (e: Exception) {
             ok = false
             notes += "Saved values can't be read: ${e.message}"
-            emptyMap()
+            emptyList()
         }
         // Undo in reverse order of applying; one failure must not stop the rest.
-        for ((key, value) in saved.entries.reversed()) {
-            val index = key.toIntOrNull()
-            val change = index?.let { changes.getOrNull(it) }
-            if (change == null) {
-                ok = false
-                notes += "Change $key no longer exists, not restored"
-                continue
-            }
+        for (entry in saved.asReversed()) {
             val result = try {
-                val action = registry.create(change.first, change.second) as? RestorableAction
-                    ?: throw IllegalStateException("${change.first} can't be restored")
-                action.restore(value, context)
+                val action = registry.create(entry.id, entry.config) as? RestorableAction
+                    ?: throw IllegalStateException("${entry.id} can't be restored")
+                action.restore(entry.saved, context)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                dev.lilrajoo.routines.engine.ActionResult(false, "${change.first} restore failed: ${e.message}")
+                ActionResult(false, "${entry.id} restore failed: ${e.message}")
             }
             if (!result.ok) ok = false
             notes += result.message
         }
-        dao.clearActive()
+        try {
+            dao.clearActive()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ok = false
+            notes += "Couldn't mark the mode as off: ${e.message}"
+        }
         log(title, ok, notes.joinToString("; ").ifEmpty { "Nothing to restore" })
     }
 

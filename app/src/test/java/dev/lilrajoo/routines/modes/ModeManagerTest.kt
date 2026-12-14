@@ -48,8 +48,16 @@ class ModeManagerTest {
         override suspend fun delete(id: Long) { modesFlow.value = modesFlow.value.filter { it.id != id } }
         override suspend fun active() = activeFlow.value
         override fun observeActive(): Flow<ActiveModeEntity?> = activeFlow
-        override suspend fun setActive(active: ActiveModeEntity) { activeFlow.value = active }
-        override suspend fun clearActive() { activeFlow.value = null }
+        var failSet = false
+        var failClear = false
+        override suspend fun setActive(active: ActiveModeEntity) {
+            if (failSet) throw IllegalStateException("disk full")
+            activeFlow.value = active
+        }
+        override suspend fun clearActive() {
+            if (failClear) throw IllegalStateException("disk full")
+            activeFlow.value = null
+        }
     }
 
     class FakeFlag : ModeSeedFlag {
@@ -118,7 +126,7 @@ class ModeManagerTest {
         assertNotNull(dao.active())
         val active = dao.active()!!
         assertEquals(id, active.modeId)
-        assertEquals(mapOf("0" to "RING"), decodeSaved(active.savedJson))
+        assertEquals(listOf(SavedChange("action.ringer", mapOf("mode" to "vibrate"), "RING")), decodeSaved(active.savedJson))
         assertEquals(id, manager().active.first()?.modeId)
         assertTrue(logs.last().second)
     }
@@ -144,7 +152,7 @@ class ModeManagerTest {
         m.start(b)
         assertEquals("capture 1 ringer=RING", events.first())
         assertEquals(Ringer.VIBRATE, sys._ringer)
-        assertEquals(mapOf("0" to "p1", "1" to "RING"), decodeSaved(dao.active()!!.savedJson))
+        assertEquals(listOf("p1", "RING"), decodeSaved(dao.active()!!.savedJson).map { it.saved })
         m.stop()
         assertEquals(Ringer.RING, sys._ringer)
     }
@@ -182,7 +190,7 @@ class ModeManagerTest {
         manager().start(id)
         assertFalse("run 1" in events)
         assertEquals(Ringer.VIBRATE, sys._ringer)
-        assertEquals(mapOf("1" to "RING"), decodeSaved(dao.active()!!.savedJson))
+        assertEquals(listOf(SavedChange("action.ringer", mapOf("mode" to "vibrate"), "RING")), decodeSaved(dao.active()!!.savedJson))
         assertFalse(logs.last().second)
     }
 
@@ -253,5 +261,85 @@ class ModeManagerTest {
     @Test fun `mode time trigger request codes`() {
         assertEquals(50_000 + 3 * 16 + 0, modeRequestCode(3, 0))
         assertEquals(50_000 + 3 * 16 + 8, modeRequestCode(3, 8))
+    }
+
+    @Test fun `deleting the active mode then stopping still restores the ringer`() = runTest {
+        sys._ringer = Ringer.SILENT
+        val id = mode("Sleep", listOf("action.ringer" to mapOf("mode" to "vibrate")))
+        val m = manager()
+        m.start(id)
+        dao.delete(id)
+        m.stop()
+        assertEquals(Ringer.SILENT, sys._ringer)
+        assertNull(dao.active())
+        assertTrue(logs.last().second)
+    }
+
+    @Test fun `editing and reordering the active mode then stopping restores the original values`() = runTest {
+        sys._ringer = Ringer.SILENT
+        sys.volumes[Stream.MEDIA] = 30
+        val id = mode(
+            "M",
+            listOf(
+                "action.ringer" to mapOf("mode" to "vibrate"),
+                "action.volume" to mapOf("stream" to "media", "percent" to "80"),
+            ),
+        )
+        val m = manager()
+        m.start(id)
+        dao.upsert(
+            dao.byId(id)!!.copy(
+                changesJson = encodeModeBlocks(
+                    listOf(
+                        "action.volume" to mapOf("stream" to "alarm", "percent" to "5"),
+                        "action.dnd" to mapOf("state" to "on"),
+                    ),
+                ),
+            ),
+        )
+        m.stop()
+        assertEquals(Ringer.SILENT, sys._ringer)
+        assertEquals(30, sys.volumePct(Stream.MEDIA))
+        assertEquals(50, sys.volumePct(Stream.ALARM))
+        assertFalse(sys._dnd)
+    }
+
+    @Test fun `a failed setActive is logged and nothing is applied`() = runTest {
+        val id = mode("Sleep", listOf("action.ringer" to mapOf("mode" to "vibrate")))
+        dao.failSet = true
+        manager().start(id)
+        assertEquals(Ringer.RING, sys._ringer)
+        assertFalse(logs.last().second)
+    }
+
+    @Test fun `a failed clearActive is logged`() = runTest {
+        val id = mode("Sleep", listOf("action.ringer" to mapOf("mode" to "vibrate")))
+        val m = manager()
+        m.start(id)
+        dao.failClear = true
+        m.stop()
+        assertEquals(Ringer.RING, sys._ringer)
+        assertFalse(logs.last().second)
+        assertTrue(logs.last().third, logs.last().third.contains("disk full"))
+    }
+
+    @Test fun `an event that ends the active mode does not restart it`() = runTest {
+        val id = mode(
+            "Loop",
+            listOf("action.ringer" to mapOf("mode" to "silent")),
+            start = listOf("trigger.arrive_place" to mapOf("placeId" to "5")),
+            end = listOf("trigger.arrive_place" to mapOf("placeId" to "5")),
+        )
+        val m = manager()
+        m.start(id)
+        m.onEvent(Event.PlaceArrived(5))
+        assertNull(dao.active())
+        assertEquals(Ringer.RING, sys._ringer)
+    }
+
+    @Test fun `request code range check`() {
+        assertTrue(modeRequestCodeInRange(1))
+        assertTrue(modeRequestCode(MAX_MODE_ID, 15) > 0)
+        assertFalse(modeRequestCodeInRange(MAX_MODE_ID + 1))
     }
 }
