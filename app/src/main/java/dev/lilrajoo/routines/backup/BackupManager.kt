@@ -18,6 +18,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -29,7 +31,11 @@ class BackupManager(private val container: AppContainer, context: Context) {
     private val appContext = context.applicationContext
     private val writeLock = Mutex()
 
-    /** Begins watching rules, modes, places, areas and settings; writes 3 s after the last change while a folder is chosen. */
+    /**
+     * Begins watching rules, modes, places, areas and settings. The first emission is the state at launch and is
+     * never written (it could overwrite a backup that was made before a reinstall); only later changes write,
+     * 3 s after the last one, and only while a folder is chosen.
+     */
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     fun start(scope: CoroutineScope) {
         scope.launch {
@@ -39,20 +45,35 @@ class BackupManager(private val container: AppContainer, context: Context) {
                 container.placeDao.observePlaces(),
                 container.placeDao.observeAreas(),
                 container.settings.backupSettings,
-            ) { _, _, _, _, _ -> Unit }
+            ) { rules, modes, places, areas, settings -> listOf(rules, modes, places, areas, settings) }
+                .distinctUntilChanged()
+                .drop(1)
                 .debounce(WRITE_DELAY_MS)
                 .collect { writeNow() }
         }
     }
 
-    /** Remembers [uri] as the backup folder (with permission that survives reboots) and writes the file at once. */
+    /**
+     * Remembers [uri] as the backup folder (with permission that survives reboots). An existing backup file there
+     * is left alone, so picking the old folder after a reinstall can't overwrite it with fresh-install data;
+     * the file is created only when the folder has none.
+     */
     suspend fun setFolder(uri: Uri) {
         appContext.contentResolver.takePersistableUriPermission(
             uri,
             Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
         )
         container.settings.setBackupTreeUri(uri.toString())
-        writeNow()
+        val exists = try {
+            withContext(Dispatchers.IO) {
+                DocumentFile.fromTreeUri(appContext, uri)?.findFile(FILE_NAME)?.exists() == true
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
+        }
+        if (!exists) writeNow()
     }
 
     /** Writes the backup file now; failures are stored in settings and logged, never thrown. */
@@ -60,16 +81,7 @@ class BackupManager(private val container: AppContainer, context: Context) {
         val treeUri = container.settings.backupTreeUri.first() ?: return@withLock
         try {
             val text = BackupCodec.encode(snapshot())
-            withContext(Dispatchers.IO) {
-                val tree = DocumentFile.fromTreeUri(appContext, Uri.parse(treeUri))
-                    ?: throw IllegalStateException("Backup folder is not available")
-                val file = tree.findFile(FILE_NAME)
-                    ?: tree.createFile("application/json", FILE_NAME)
-                    ?: throw IllegalStateException("Couldn't create $FILE_NAME in the backup folder")
-                val out = appContext.contentResolver.openOutputStream(file.uri, "wt")
-                    ?: throw IllegalStateException("Couldn't open $FILE_NAME for writing")
-                out.use { it.write(text.toByteArray(Charsets.UTF_8)) }
-            }
+            withContext(Dispatchers.IO) { writeSafely(Uri.parse(treeUri), text) }
             container.settings.setBackupSaved(System.currentTimeMillis())
         } catch (e: CancellationException) {
             throw e
@@ -87,6 +99,34 @@ class BackupManager(private val container: AppContainer, context: Context) {
         }
     }
 
+    /**
+     * SAF can't rename over an existing document atomically, so a valid copy is kept at every moment instead:
+     * the text goes to a temp document first and is read back and checked; only then is the real file
+     * truncated and rewritten (and checked again); the temp copy is deleted last. A crash mid-write leaves the
+     * verified temp copy next to the file.
+     */
+    private fun writeSafely(treeUri: Uri, text: String) {
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        val tree = DocumentFile.fromTreeUri(appContext, treeUri)
+            ?: throw IllegalStateException("Backup folder is not available")
+        tree.findFile(TEMP_NAME)?.delete()
+        val temp = tree.createFile("application/octet-stream", TEMP_NAME)
+            ?: throw IllegalStateException("Couldn't create a temporary file in the backup folder")
+        writeAndVerify(temp.uri, bytes)
+        val file = tree.findFile(FILE_NAME) ?: tree.createFile("application/json", FILE_NAME)
+            ?: throw IllegalStateException("Couldn't create $FILE_NAME in the backup folder")
+        writeAndVerify(file.uri, bytes)
+        temp.delete()
+    }
+
+    private fun writeAndVerify(uri: Uri, bytes: ByteArray) {
+        val out = appContext.contentResolver.openOutputStream(uri, "wt")
+            ?: throw IllegalStateException("Couldn't open the backup file for writing")
+        out.use { it.write(bytes) }
+        val back = appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+        if (back == null || !back.contentEquals(bytes)) throw IllegalStateException("Backup file didn't read back correctly")
+    }
+
     /** Reads and checks a backup file; a failure carries a message fit to show the user. */
     suspend fun readFrom(uri: Uri): Result<BackupFile> = try {
         val text = withContext(Dispatchers.IO) {
@@ -99,8 +139,17 @@ class BackupManager(private val container: AppContainer, context: Context) {
         Result.failure(e)
     }
 
-    /** Replaces rules, modes, places and areas in one transaction (current data stays if it fails), then re-arms everything. */
-    suspend fun restore(file: BackupFile): Result<Unit> {
+    /**
+     * Replaces rules, modes, places and areas in one transaction, then re-arms everything. An invalid file is
+     * refused before anything changes. On success the list holds warnings (settings or re-arming that failed),
+     * each of which is also logged; empty means everything worked.
+     */
+    suspend fun restore(file: BackupFile): Result<List<String>> {
+        BackupCodec.validate(file)?.let { problem ->
+            container.logEvent("Backup restore", "Refused: $problem", ok = false)
+            return Result.failure(IllegalArgumentException("Backup is invalid: $problem"))
+        }
+        val warnings = mutableListOf<String>()
         try {
             // An active mode's restore record belongs to the data being replaced; undo it first.
             container.modeManager.stop()
@@ -116,15 +165,25 @@ class BackupManager(private val container: AppContainer, context: Context) {
                 file.rules.forEach { container.ruleDao.upsert(it) }
                 file.modes.forEach { container.modeDao.upsert(it) }
             }
-            applySettings(file)
-            oldRuleIds.forEach { TimeTriggerScheduler.cancel(appContext, it) }
-            oldModeIds.forEach { TimeTriggerScheduler.cancelMode(appContext, it) }
-            afterRestore()
+            step(warnings, "Applying water and theme settings") { applySettings(file) }
+            step(warnings, "Cancelling old alarms") {
+                oldRuleIds.forEach { TimeTriggerScheduler.cancel(appContext, it) }
+                oldModeIds.forEach { TimeTriggerScheduler.cancelMode(appContext, it) }
+            }
+            step(warnings, "Registering geofences") { container.geofenceManager.registerAll() }
+            step(warnings, "Arming time triggers") {
+                if (!TimeTriggerScheduler.rearmAllSafely(appContext)) error("some alarms could not be set")
+            }
+            step(warnings, "Scheduling water reminder") { WaterReminders.scheduleNext(appContext) }
             container.logEvent(
                 "Backup restored",
-                "${file.rules.size} rules, ${file.modes.size} modes, ${file.places.size} places",
+                "${file.rules.size} rules, ${file.modes.size} modes, ${file.places.size} places" +
+                    if (warnings.isEmpty()) "" else "; warnings: ${warnings.joinToString("; ")}",
+                ok = warnings.isEmpty(),
             )
-            return Result.success(Unit)
+            // The restored data is now what the folder should hold.
+            writeNow()
+            return Result.success(warnings)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -139,29 +198,26 @@ class BackupManager(private val container: AppContainer, context: Context) {
         val w = file.water
         s.setGoalMl(w.goalMl)
         s.setQuickAmountsMl(w.quickAmountsMl)
-        val start = LocalTime.of(w.windowStartMin / 60, w.windowStartMin % 60)
-        val end = LocalTime.of(w.windowEndMin / 60, w.windowEndMin % 60)
-        if (start < end) s.setWindow(start, end)
+        s.setWindow(
+            LocalTime.of(w.windowStartMin / 60, w.windowStartMin % 60),
+            LocalTime.of(w.windowEndMin / 60, w.windowEndMin % 60),
+        )
         s.setWaterPlaceIds(w.placeIds.toSet())
         s.setLiveCardEnabled(w.liveCard)
         s.setThemeMode(ThemeMode.fromKey(file.theme))
     }
 
-    /** Each step independent: one failing must not leave the others un-armed. */
-    private suspend fun afterRestore() {
-        step("Registering geofences") { container.geofenceManager.registerAll() }
-        step("Arming time triggers") { TimeTriggerScheduler.rearmAllSafely(appContext) }
-        step("Scheduling water reminder") { WaterReminders.scheduleNext(appContext) }
-    }
-
-    private suspend fun step(what: String, block: suspend () -> Unit) {
+    /** Each step independent: one failing must not leave the others un-done; failures become logged warnings. */
+    private suspend fun step(warnings: MutableList<String>, what: String, block: suspend () -> Unit) {
         try {
             block()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "$what after restore failed", e)
-            container.logEvent("Backup restore", "$what failed: ${e.message}", ok = false)
+            val message = "$what failed: ${e.message}"
+            warnings += message
+            container.logEvent("Backup restore", message, ok = false)
         }
     }
 
@@ -179,6 +235,7 @@ class BackupManager(private val container: AppContainer, context: Context) {
 
     companion object {
         const val FILE_NAME = "routines-backup.json"
+        private const val TEMP_NAME = "routines-backup.json.tmp"
         private const val WRITE_DELAY_MS = 3000L
         private const val TAG = "BackupManager"
     }

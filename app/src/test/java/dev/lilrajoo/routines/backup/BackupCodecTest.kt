@@ -60,4 +60,29 @@ class BackupCodecTest {
         assertFalse(names.any { it.contains("drink", true) || it.contains("log", true) || it.contains("active", true) })
         assertEquals(setOf("formatVersion", "rules", "modes", "places", "areas", "water", "theme"), names)
     }
+
+    @Test
+    fun `format version below one is not a backup`() {
+        for (v in listOf(0, -1)) {
+            val result = BackupCodec.decode("{\"formatVersion\":$v,\"rules\":[]}")
+            assertEquals("Not a Routines backup", result.exceptionOrNull()!!.message)
+        }
+    }
+
+    @Test
+    fun `invalid water or theme is refused`() {
+        assertTrue(BackupCodec.validate(sample) == null)
+        val bad = listOf(
+            sample.copy(water = sample.water.copy(windowStartMin = 1300)),
+            sample.copy(water = sample.water.copy(windowStartMin = 2000)),
+            sample.copy(water = sample.water.copy(goalMl = 0)),
+            sample.copy(water = sample.water.copy(quickAmountsMl = emptyList())),
+            sample.copy(theme = "purple"),
+        )
+        for (f in bad) {
+            assertTrue(BackupCodec.validate(f) != null)
+            val result = BackupCodec.decode(BackupCodec.encode(f))
+            assertTrue(result.exceptionOrNull()!!.message!!.startsWith("Backup is invalid"))
+        }
+    }
 }
