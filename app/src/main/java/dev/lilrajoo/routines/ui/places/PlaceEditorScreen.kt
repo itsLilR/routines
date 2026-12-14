@@ -38,7 +38,17 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalDensity
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import android.graphics.Outline
+import android.location.LocationManager
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewOutlineProvider
+import android.widget.FrameLayout
+import org.osmdroid.views.CustomZoomButtonsController
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -155,7 +165,7 @@ fun PlaceEditorScreen(
             areas = areas,
             selected = selected,
             onTap = ::setPin,
-            modifier = Modifier.fillMaxWidth().height(300.dp).clipToBounds(),
+            modifier = Modifier.fillMaxWidth().height(300.dp),
         )
         Text("Tap the map to move the selected area's pin.", style = MaterialTheme.typography.bodySmall)
 
@@ -251,17 +261,29 @@ private fun PlaceMap(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val density = LocalDensity.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnTap by rememberUpdatedState(onTap)
-    // Recentre only when the pin or selection moves, never while the radius slider drags.
-    val lastCentre = remember { arrayOfNulls<GeoPoint>(1) }
+    val cornerPx = with(density) { 12.dp.toPx() }
+
     val mapView = remember {
         configureOsmdroid(context)
+        val start = initialCentre(
+            firstArea = areas.firstOrNull()?.let { LatLng(it.lat, it.lng) },
+            lastKnown = lastKnownLocation(context),
+        )
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
-            controller.setZoom(16.0)
-            val first = areas.firstOrNull()
-            controller.setCenter(if (first != null) GeoPoint(first.lat, first.lng) else GeoPoint(51.5074, -0.1278))
+            isTilesScaledToDpi = true
+            isHorizontalMapRepetitionEnabled = false
+            isVerticalMapRepetitionEnabled = false
+            setScrollableAreaLimitLatitude(MAX_LAT, -MAX_LAT, 0)
+            minZoomLevel = WORLD_ZOOM
+            zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
+            controller.setZoom(start.zoom)
+            controller.setCenter(GeoPoint(clampLat(start.point.lat), start.point.lng))
+            roundClip(cornerPx)
             overlays.add(
                 MapEventsOverlay(object : MapEventsReceiver {
                     override fun singleTapConfirmedHelper(p: GeoPoint): Boolean {
@@ -274,36 +296,101 @@ private fun PlaceMap(
             )
         }
     }
+    // One reused Polygon per area, updated in place.
+    val circles = remember { mutableListOf<Polygon>() }
 
-    DisposableEffect(mapView) {
-        mapView.onResume()
-        onDispose { mapView.onPause(); mapView.onDetach() }
+    DisposableEffect(lifecycleOwner, mapView) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) mapView.onResume()
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            mapView.onPause()
+            mapView.onDetach()
+        }
+    }
+
+    // Recentre only when the selected pin changes; never on radius changes.
+    val pin = areas.getOrNull(selected)?.let { PinKey(selected, it.lat, it.lng) }
+    var lastPin by remember { mutableStateOf<PinKey?>(pin) }
+    LaunchedEffect(pin) {
+        if (shouldRecentre(lastPin, pin) && pin != null) {
+            val wasEmpty = lastPin == null
+            lastPin = pin
+            val target = GeoPoint(clampLat(pin.lat), pin.lng)
+            if (wasEmpty && mapView.zoomLevelDouble < AREA_ZOOM) {
+                mapView.controller.setZoom(AREA_ZOOM)
+                mapView.controller.setCenter(target)
+            } else {
+                mapView.controller.animateTo(target)
+            }
+        } else if (pin == null) {
+            lastPin = null
+        }
     }
 
     AndroidView(
-        factory = { mapView },
+        factory = {
+            FrameLayout(it).apply {
+                clipChildren = true
+                roundClip(cornerPx)
+                (mapView.parent as? ViewGroup)?.removeView(mapView)
+                addView(mapView, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            }
+        },
         modifier = modifier,
-        update = { map ->
-            map.overlays.removeAll { it is Polygon }
-            areas.forEachIndexed { index, area ->
-                val circle = Polygon(map).apply {
-                    points = Polygon.pointsAsCircle(GeoPoint(area.lat, area.lng), area.radiusM.toDouble())
-                    fillPaint.color = if (index == selected) 0x552196F3 else 0x33888888
-                    outlinePaint.color = if (index == selected) 0xFF2196F3.toInt() else 0xFF888888.toInt()
-                    outlinePaint.strokeWidth = 3f
-                }
-                map.overlays.add(circle)
-            }
-            areas.getOrNull(selected)?.let {
-                val centre = GeoPoint(it.lat, it.lng)
-                if (lastCentre[0] != centre) {
-                    lastCentre[0] = centre
-                    map.controller.animateTo(centre)
-                }
-            }
-            map.invalidate()
+        update = {
+            syncCircles(mapView, circles, areas, selected)
+            mapView.invalidate()
         },
     )
+}
+
+private fun syncCircles(map: MapView, circles: MutableList<Polygon>, areas: List<DraftArea>, selected: Int) {
+    while (circles.size > areas.size) map.overlays.remove(circles.removeAt(circles.lastIndex))
+    while (circles.size < areas.size) {
+        val p = Polygon(map).apply { outlinePaint.strokeWidth = 3f; infoWindow = null }
+        circles.add(p)
+        map.overlays.add(p)
+    }
+    areas.forEachIndexed { index, area ->
+        val circle = circles[index]
+        circle.points = circlePoints(LatLng(area.lat, area.lng), area.radiusM.toDouble())
+            .map { GeoPoint(it.lat, it.lng) }
+        val isSel = index == selected
+        circle.fillPaint.color = if (isSel) 0x552196F3 else 0x33888888
+        circle.outlinePaint.color = if (isSel) 0xFF2196F3.toInt() else 0xFF888888.toInt()
+    }
+}
+
+private fun View.roundClip(radiusPx: Float) {
+    outlineProvider = object : ViewOutlineProvider() {
+        override fun getOutline(view: View, outline: Outline) {
+            outline.setRoundRect(0, 0, view.width, view.height, radiusPx)
+        }
+    }
+    clipToOutline = true
+}
+
+private fun lastKnownLocation(context: Context): LatLng? {
+    val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
+    val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION)
+    if (fine != PackageManager.PERMISSION_GRANTED && coarse != PackageManager.PERMISSION_GRANTED) return null
+    return try {
+        val lm = context.getSystemService(LocationManager::class.java) ?: return null
+        @SuppressLint("MissingPermission")
+        val best = lm.getProviders(true).mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time }
+        best?.let { LatLng(it.latitude, it.longitude) }
+    } catch (e: SecurityException) {
+        Log.w(TAG, "No last known location: ${e.message}")
+        null
+    }
 }
 
 private fun configureOsmdroid(context: Context) {
