@@ -9,6 +9,8 @@ import dev.lilrajoo.routines.engine.Event
 import dev.lilrajoo.routines.engine.Kind
 import dev.lilrajoo.routines.engine.ParamSpec
 import dev.lilrajoo.routines.engine.ParamType
+import dev.lilrajoo.routines.engine.Rule
+import dev.lilrajoo.routines.engine.RuleKind
 import dev.lilrajoo.routines.engine.Trigger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -38,20 +40,55 @@ class RuleMapperTest {
         id = 7,
         name = "Home wifi",
         enabled = true,
-        triggerId = "arrive_place",
-        triggerConfigJson = """{"placeId":"3"}""",
+        kind = "AUTOMATION",
+        category = "Other",
+        triggersJson = """[{"id":"arrive_place","config":{"placeId":"3"}}]""",
         conditionsJson = "[]",
         actionsJson = """[{"id":"fake_action","config":{"text":"hi"}}]""",
+        color = 0,
+        icon = "",
+        lastRunMillis = null,
+        lastRunOk = null,
     )
 
     @Test
     fun `round trip keeps block ids and config`() {
         val registry = registry()
         val rule = entity.toRule(registry)
-        assertEquals("arrive_place", rule.trigger.id)
-        assertEquals(mapOf("placeId" to "3"), rule.trigger.config)
+        assertEquals("arrive_place", rule.triggers.single().id)
+        assertEquals(mapOf("placeId" to "3"), rule.triggers.single().config)
         assertEquals(mapOf("text" to "hi"), rule.actions.single().config)
         assertEquals(entity, ruleToEntity(rule))
+    }
+
+    @Test
+    fun `migrateRuleRow1to2 wraps the single trigger in a list`() {
+        assertEquals(
+            """[{"id":"trigger.time","config":{"time":"07:30"}}]""",
+            migrateRuleRow1to2("trigger.time", """{"time":"07:30"}"""),
+        )
+    }
+
+    @Test
+    fun `round trip keeps two triggers and kind MACRO`() {
+        val registry = registry()
+        val rule = Rule(
+            id = 9,
+            name = "Macro",
+            enabled = true,
+            kind = RuleKind.MACRO,
+            category = "Focus",
+            triggers = listOf(ArriveTrigger(mapOf("placeId" to "1")), ArriveTrigger(mapOf("placeId" to "2"))),
+            conditions = emptyList(),
+            actions = listOf(FakeAction(mapOf("text" to "x"))),
+        )
+        val entity = ruleToEntity(rule)
+        assertEquals("MACRO", entity.kind)
+        val back = entity.toRule(registry)
+        assertEquals(RuleKind.MACRO, back.kind)
+        assertEquals("Focus", back.category)
+        assertEquals(listOf("1", "2"), back.triggers.map { it.config["placeId"] })
+        assertEquals(entity, ruleToEntity(back))
     }
 
     @Test

@@ -28,6 +28,12 @@ interface RuleDao {
     @Query("UPDATE rules SET enabled = :enabled WHERE id = :id")
     suspend fun setEnabled(id: Long, enabled: Boolean)
 
+    @Query("SELECT * FROM rules WHERE kind = :kind ORDER BY id")
+    fun observeByKind(kind: String): Flow<List<RuleEntity>>
+
+    @Query("UPDATE rules SET lastRunMillis = :millis, lastRunOk = :ok WHERE id = :id")
+    suspend fun setLastRun(id: Long, millis: Long, ok: Boolean)
+
     @Delete
     suspend fun delete(rule: RuleEntity)
 }
