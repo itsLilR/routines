@@ -140,4 +140,13 @@ class RuleDraftTest {
         assertEquals(listOf("Home", "Water", "Other"), groups.map { it.first })
         assertEquals(listOf(1, 4), groups[0].second.map { it.second })
     }
+
+    @Test fun `null refs skip the deleted check but still need a pick`() {
+        val loading = Refs(places = null, macros = null, modes = null)
+        assertEquals(emptyList<String>(), validateBlocks(listOf(BlockDraft(arrive, mapOf("placeId" to "42"))), loading))
+        assertEquals(1, validateBlocks(listOf(BlockDraft(arrive, emptyMap())), loading).size)
+        assertEquals(emptyList<String>(), validateBlocks(listOf(BlockDraft(runMacro, mapOf("macro" to "7"))), loading))
+        val loaded = Refs(places = setOf(1L))
+        assertTrue(validateBlocks(listOf(BlockDraft(arrive, mapOf("placeId" to "42"))), loaded).single().contains("deleted"))
+    }
 }

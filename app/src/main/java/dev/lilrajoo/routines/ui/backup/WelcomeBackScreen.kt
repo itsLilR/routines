@@ -49,7 +49,7 @@ fun backupSummary(file: BackupFile): String {
 
 /** Asks before replacing everything with [file]. */
 @Composable
-fun RestoreConfirmDialog(file: BackupFile, onConfirm: () -> Unit, onDismiss: () -> Unit, dismissText: String = "Cancel") {
+fun RestoreConfirmDialog(file: BackupFile, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Restore from backup?") },
@@ -60,7 +60,7 @@ fun RestoreConfirmDialog(file: BackupFile, onConfirm: () -> Unit, onDismiss: () 
             )
         },
         confirmButton = { TextButton(onClick = onConfirm) { Text("Restore") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(dismissText) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
 
@@ -85,12 +85,11 @@ fun RestoreResultDialog(result: Result<List<String>>, onDismiss: () -> Unit) {
 }
 
 /** True when there is nothing of the user's yet: no rules, no places, and no modes besides the seeded Sleep. */
-suspend fun isFreshInstall(container: AppContainer): Boolean {
-    val modes = container.modeDao.modes()
-    return container.ruleDao.all().isEmpty() &&
-        container.placeDao.places().isEmpty() &&
-        (modes.isEmpty() || (modes.size == 1 && modes[0].name == "Sleep"))
-}
+suspend fun isFreshInstall(container: AppContainer): Boolean =
+    isFreshData(container.ruleDao.all().size, container.placeDao.places().size, container.modeDao.modes().map { it.name })
+
+fun isFreshData(ruleCount: Int, placeCount: Int, modeNames: List<String>): Boolean =
+    ruleCount == 0 && placeCount == 0 && (modeNames.isEmpty() || modeNames == listOf("Sleep"))
 
 /** Shown once on a fresh install: bring back a backup from a folder, or start fresh. */
 @Composable
@@ -146,8 +145,9 @@ fun WelcomeBackScreen(container: AppContainer, onDone: () -> Unit, modifier: Mod
                 // App scope: the restore must finish even if this screen goes away.
                 container.appScope.launch {
                     val r = try {
-                        container.backupManager.setFolder(tree)
-                        container.backupManager.restore(file)
+                        // Folder only after a successful restore: a failed one must not make the user's only
+                        // backup the auto-backup target, to be overwritten by the next change.
+                        container.backupManager.restore(file).also { if (it.isSuccess) container.backupManager.setFolder(tree) }
                     } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                         throw e
                     } catch (e: Exception) {
