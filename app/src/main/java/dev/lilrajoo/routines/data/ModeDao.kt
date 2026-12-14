@@ -23,6 +23,9 @@ interface ModeDao {
     @Query("DELETE FROM modes WHERE id = :id")
     suspend fun delete(id: Long)
 
+    @Query("DELETE FROM modes")
+    suspend fun deleteAll()
+
     @Query("SELECT * FROM active_mode WHERE slot = 0")
     suspend fun active(): ActiveModeEntity?
 

@@ -17,6 +17,7 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
 @Entity(tableName = "rules")
+@Serializable
 data class RuleEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
@@ -33,6 +34,7 @@ data class RuleEntity(
 )
 
 @Entity(tableName = "modes")
+@Serializable
 data class ModeEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
@@ -54,6 +56,7 @@ data class ActiveModeEntity(
 )
 
 @Entity(tableName = "places")
+@Serializable
 data class PlaceEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
@@ -71,6 +74,7 @@ data class PlaceEntity(
     ],
     indices = [Index("placeId")],
 )
+@Serializable
 data class AreaEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val placeId: Long,

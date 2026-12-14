@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import dev.lilrajoo.routines.modes.ModeSeedFlag
 import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
@@ -40,6 +41,9 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
     private val themeModeKey = stringPreferencesKey("theme_mode")
     private val lastNotifiedUpdateKey = stringPreferencesKey("last_notified_update")
     private val modesSeededKey = booleanPreferencesKey("modes_seeded")
+    private val backupTreeUriKey = stringPreferencesKey("backup_tree_uri")
+    private val backupLastSavedKey = longPreferencesKey("backup_last_saved")
+    private val backupLastErrorKey = stringPreferencesKey("backup_last_error")
 
     private val quickAmountsSerializer = ListSerializer(Int.serializer())
     private val insideAreasSerializer =
@@ -85,6 +89,43 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
     /** App theme; follows the phone unless the user picks light or dark. */
     val themeMode: Flow<dev.lilrajoo.routines.ui.theme.ThemeMode> =
         dataStore.data.map { dev.lilrajoo.routines.ui.theme.ThemeMode.fromKey(it[themeModeKey]) }
+
+    /** Folder (tree URI) the auto-backup file is written into; null until the user picks one. */
+    val backupTreeUri: Flow<String?> = dataStore.data.map { it[backupTreeUriKey] }
+
+    /** Epoch millis of the last successful backup write. */
+    val backupLastSaved: Flow<Long?> = dataStore.data.map { it[backupLastSavedKey] }
+
+    /** Message of the last failed backup write; null when the last write worked. */
+    val backupLastError: Flow<String?> = dataStore.data.map { it[backupLastErrorKey] }
+
+    suspend fun setBackupTreeUri(uri: String) {
+        dataStore.edit { it[backupTreeUriKey] = uri }
+    }
+
+    suspend fun setBackupSaved(millis: Long) {
+        dataStore.edit {
+            it[backupLastSavedKey] = millis
+            it.remove(backupLastErrorKey)
+        }
+    }
+
+    suspend fun setBackupError(message: String) {
+        dataStore.edit { it[backupLastErrorKey] = message }
+    }
+
+    /** The water and theme settings that go into the backup file; emits only when they change. */
+    val backupSettings: Flow<Pair<dev.lilrajoo.routines.backup.WaterBackup, String>> = dataStore.data.map { prefs ->
+        val window = resolveWindow(prefs[windowStartKey], prefs[windowEndKey])
+        dev.lilrajoo.routines.backup.WaterBackup(
+            goalMl = prefs[goalKey] ?: DEFAULT_GOAL_ML,
+            quickAmountsMl = decodeQuickAmounts(prefs[quickAmountsKey]),
+            windowStartMin = timeToMinutes(window.first),
+            windowEndMin = timeToMinutes(window.second),
+            placeIds = decodePlaceIds(prefs[waterPlacesKey]).sorted(),
+            liveCard = prefs[liveCardKey] ?: false,
+        ) to dev.lilrajoo.routines.ui.theme.ThemeMode.fromKey(prefs[themeModeKey]).key
+    }.distinctUntilChanged()
 
     suspend fun setThemeMode(mode: dev.lilrajoo.routines.ui.theme.ThemeMode) {
         dataStore.edit { it[themeModeKey] = mode.key }

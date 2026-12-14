@@ -129,6 +129,10 @@ class AppContainer(context: Context) {
         },
     )
 
+    val backupManager: dev.lilrajoo.routines.backup.BackupManager by lazy {
+        dev.lilrajoo.routines.backup.BackupManager(this, appContext)
+    }
+
     val geofenceManager = GeofenceManager(appContext, placeDao, settings)
 
     val engine: RuleEngine = RuleEngine(
