@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Routines v0.8 – sample design</title>
+<style>
+  :root{--bg:#131318;--surf:#1d1c24;--surf2:#27252f;--on:#e6e1ea;--mute:#aaa4b3;--pri:#c8b6ff;--line:#3a3744}
+  *{box-sizing:border-box}
+  body{margin:0;background:#0b0b0f;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--on);padding:24px 12px}
+  h1{font-size:18px;text-align:center;margin:0 0 4px}
+  p.sub{text-align:center;color:var(--mute);margin:0 0 20px;font-size:13px}
+  .row{display:flex;flex-wrap:wrap;gap:24px;justify-content:center}
+  .cap{text-align:center;color:var(--mute);font-size:13px;margin-top:8px}
+  .phone{width:340px;height:720px;background:var(--bg);border-radius:36px;border:6px solid #2a2a30;overflow:hidden;position:relative;display:flex;flex-direction:column}
+  .status{height:28px;font-size:11px;color:var(--mute);display:flex;justify-content:space-between;padding:8px 22px 0}
+  .bar{display:flex;align-items:center;gap:12px;padding:10px 18px 6px}
+  .bar h2{font-size:24px;margin:0;font-weight:500;flex:1}
+  .icon{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--on);font-size:18px}
+  .scroll{flex:1;overflow:auto;padding:0 14px 90px}
+  .label{font-size:12px;color:var(--pri);letter-spacing:.4px;margin:14px 4px 8px;font-weight:600}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tile{border-radius:22px;padding:14px;height:92px;display:flex;flex-direction:column;justify-content:space-between;color:#fff}
+  .tile .t{font-weight:600;font-size:15px}
+  .tile .s{font-size:12px;opacity:.85}
+  .tile.off{background:var(--surf2);color:var(--on)}
+  .tile.add{background:transparent;border:1.5px dashed var(--line);color:var(--mute);align-items:center;justify-content:center;font-size:14px}
+  .sleep{background:linear-gradient(135deg,#5b4bd6,#9b4dff)}
+  .cat{display:flex;align-items:center;justify-content:space-between;margin:16px 4px 6px;font-size:13px;color:var(--mute)}
+  .card{background:var(--surf);border-radius:18px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px}
+  .dot{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;font-size:16px;flex:none}
+  .card .txt{flex:1;min-width:0}
+  .card .n{font-size:15px}
+  .card .d{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sw{width:40px;height:24px;border-radius:12px;background:var(--pri);position:relative;flex:none}
+  .sw::after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#2b2150}
+  .sw.off{background:var(--surf2);border:2px solid var(--line)}
+  .sw.off::after{left:3px;right:auto;top:1px;background:var(--mute)}
+  .fab{position:absolute;right:18px;bottom:84px;background:var(--pri);color:#2b2150;border-radius:16px;padding:14px 18px;font-weight:600;font-size:14px}
+  .nav{position:absolute;bottom:0;left:0;right:0;height:72px;background:var(--surf);display:flex;justify-content:space-around;align-items:center;font-size:11px;color:var(--mute)}
+  .nav div{text-align:center}
+  .nav .on span{background:#4a3f7a;color:var(--on);border-radius:14px;padding:3px 18px;display:inline-block;margin-bottom:3px}
+  .nav span{display:inline-block;padding:3px 18px;margin-bottom:3px;font-size:16px}
+  .sec{border-radius:20px;padding:12px;margin-bottom:12px}
+  .sec h3{margin:0 0 8px;font-size:13px;letter-spacing:.4px;display:flex;justify-content:space-between}
+  .sec .it{background:rgba(0,0,0,.25);border-radius:12px;padding:10px 12px;margin-bottom:6px;font-size:14px;display:flex;gap:10px;align-items:center}
+  .sec .it small{display:block;color:var(--mute);font-size:12px}
+  .sec .addb{font-size:13px;opacity:.9;padding:6px 4px 0}
+  .trig{background:#3b1f26}.trig h3{color:#ff9fb0}
+  .act{background:#1d2b44}.act h3{color:#9cc3ff}
+  .con{background:#1f3326}.con h3{color:#9be0ae}
+  .field{background:var(--surf);border-radius:14px;padding:10px 14px;margin-bottom:10px;font-size:15px}
+  .field small{display:block;color:var(--mute);font-size:11px;margin-bottom:2px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .chip{width:32px;height:32px;border-radius:50%}
+  .chip.sel{outline:3px solid #fff;outline-offset:2px}
+  .save{background:var(--pri);color:#2b2150;text-align:center;border-radius:20px;padding:12px;font-weight:600;margin-top:8px}
+</style>
+</head>
+<body>
+<h1>Routines v0.8: sample design</h1>
+<p class="sub">Dark theme shown; it follows your phone. Colours are a sketch, and the real app uses your Material You palette.</p>
+<div class="row">
+
+<!-- 1. Routines tab -->
+<div>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>▮▮ 82%</span></div>
+  <div class="bar"><h2>Routines</h2><div class="icon">📍</div></div>
+  <div class="scroll">
+    <div class="label">MODES</div>
+    <div class="tiles">
+      <div class="tile sleep"><div class="t">🌙 Sleep</div><div class="s">On · vibrate</div></div>
+      <div class="tile off"><div class="t">💼 Work</div><div class="s">Off</div></div>
+      <div class="tile off"><div class="t">🎧 Focus</div><div class="s">Off</div></div>
+      <div class="tile add">＋ New mode</div>
+    </div>
+
+    <div class="cat"><span>🏠 HOME</span><span>⌄</span></div>
+    <div class="card"><div class="dot" style="background:#203a5c">📶</div><div class="txt"><div class="n">Leave home</div><div class="d">Wi-Fi "Home" disconnects → location on</div></div><div class="sw"></div></div>
+    <div class="card"><div class="dot" style="background:#203a5c">🏡</div><div class="txt"><div class="n">Arrive home</div><div class="d">Near Home → location off, Tailscale off</div></div><div class="sw"></div></div>
+    <div class="card"><div class="dot" style="background:#203a5c">🔒</div><div class="txt"><div class="n">Tailscale away</div><div class="d">Leave Home → Tailscale on</div></div><div class="sw"></div></div>
+
+    <div class="cat"><span>💧 WATER</span><span>⌄</span></div>
+    <div class="card"><div class="dot" style="background:#1d3b3a">💧</div><div class="txt"><div class="n">Hourly reminders</div><div class="d">09:00–22:00 · 25 min after a drink</div></div><div class="sw"></div></div>
+
+    <div class="cat"><span>OTHER</span><span>›</span></div>
+  </div>
+  <div class="fab">＋ Automation</div>
+  <div class="nav"><div class="on"><span>☰</span><br>Routines</div><div><span>💧</span><br>Water</div><div><span>⚙</span><br>Settings</div></div>
+</div>
+<div class="cap">Routines tab: mode tiles (tap to switch, long-press to edit), automations by category</div>
+</div>
+
+<!-- 2. Automation editor -->
+<div>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>▮▮ 82%</span></div>
+  <div class="bar"><div class="icon">←</div><h2 style="font-size:20px">Leave home</h2><div class="icon">🗑</div></div>
+  <div class="scroll">
+    <div class="field"><small>Category</small>🏠 Home</div>
+    <div class="sec trig"><h3>TRIGGERS <span>any of these</span></h3>
+      <div class="it">📶<div>Wi-Fi disconnected<small>Network "Home"</small></div></div>
+      <div class="it">📍<div>Leave place<small>Home</small></div></div>
+      <div class="addb">＋ Add trigger</div>
+    </div>
+    <div class="sec act"><h3>ACTIONS <span>in order</span></h3>
+      <div class="it">🧭<div>Location<small>On</small></div></div>
+      <div class="it">🔒<div>Tailscale<small>On</small></div></div>
+      <div class="addb">＋ Add action</div>
+    </div>
+    <div class="sec con"><h3>CONSTRAINTS <span>all must be true</span></h3>
+      <div class="it">⏰<div>Time between<small>06:00 – 23:59</small></div></div>
+      <div class="addb">＋ Add constraint</div>
+    </div>
+    <div class="save">Save</div>
+  </div>
+</div>
+<div class="cap">Automation editor: MacroDroid-style triggers / actions / constraints</div>
+</div>
+
+<!-- 3. Mode editor -->
+<div>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>▮▮ 82%</span></div>
+  <div class="bar"><div class="icon">←</div><h2 style="font-size:20px">Sleep</h2><div class="icon">🗑</div></div>
+  <div class="scroll">
+    <div class="field"><small>Name</small>🌙 Sleep</div>
+    <div class="label">COLOUR</div>
+    <div class="chips">
+      <div class="chip sel" style="background:linear-gradient(135deg,#5b4bd6,#9b4dff)"></div>
+      <div class="chip" style="background:linear-gradient(135deg,#2f5bea,#4fa3ff)"></div>
+      <div class="chip" style="background:linear-gradient(135deg,#ff5fa2,#ff8a65)"></div>
+      <div class="chip" style="background:linear-gradient(135deg,#1db37a,#6ee7b7)"></div>
+      <div class="chip" style="background:linear-gradient(135deg,#f59e0b,#fcd34d)"></div>
+    </div>
+    <div class="sec act"><h3>WHILE ON <span>put back when off</span></h3>
+      <div class="it">📳<div>Ringer<small>Vibrate · was Ring</small></div></div>
+      <div class="addb">＋ Add change</div>
+    </div>
+    <div class="sec trig"><h3>TURN ON AUTOMATICALLY <span>optional</span></h3>
+      <div class="it">⏰<div>At time<small>23:00</small></div></div>
+      <div class="addb">＋ Add</div>
+    </div>
+    <div class="sec con"><h3>TURN OFF AUTOMATICALLY <span>optional</span></h3>
+      <div class="it">⏰<div>At time<small>07:00</small></div></div>
+      <div class="addb">＋ Add</div>
+    </div>
+    <div class="save">Save</div>
+  </div>
+</div>
+<div class="cap">Mode editor: changes are undone when the mode ends</div>
+</div>
+
+</div>
+</body>
+</html>

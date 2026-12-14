@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Routines – Home dashboard</title><style>
+  :root{--bg:#131318;--surf:#1d1c24;--surf2:#27252f;--on:#e6e1ea;--mute:#aaa4b3;--pri:#c8b6ff;--line:#3a3744}
+  *{box-sizing:border-box}
+  body{margin:0;background:#0b0b0f;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--on);padding:24px 12px}
+  h1{font-size:18px;text-align:center;margin:0 0 4px}
+  p.sub{text-align:center;color:var(--mute);margin:0 0 20px;font-size:13px}
+  .row{display:flex;flex-wrap:wrap;gap:24px;justify-content:center}
+  .cap{text-align:center;color:var(--mute);font-size:13px;margin-top:8px}
+  .phone{width:340px;height:720px;background:var(--bg);border-radius:36px;border:6px solid #2a2a30;overflow:hidden;position:relative;display:flex;flex-direction:column}
+  .status{height:28px;font-size:11px;color:var(--mute);display:flex;justify-content:space-between;padding:8px 22px 0}
+  .bar{display:flex;align-items:center;gap:12px;padding:10px 18px 6px}
+  .bar h2{font-size:24px;margin:0;font-weight:500;flex:1}
+  .icon{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--on);font-size:18px}
+  .scroll{flex:1;overflow:auto;padding:0 14px 90px}
+  .label{font-size:12px;color:var(--pri);letter-spacing:.4px;margin:14px 4px 8px;font-weight:600}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tile{border-radius:22px;padding:14px;height:92px;display:flex;flex-direction:column;justify-content:space-between;color:#fff}
+  .tile .t{font-weight:600;font-size:15px}
+  .tile .s{font-size:12px;opacity:.85}
+  .tile.off{background:var(--surf2);color:var(--on)}
+  .tile.add{background:transparent;border:1.5px dashed var(--line);color:var(--mute);align-items:center;justify-content:center;font-size:14px}
+  .sleep{background:linear-gradient(135deg,#5b4bd6,#9b4dff)}
+  .cat{display:flex;align-items:center;justify-content:space-between;margin:16px 4px 6px;font-size:13px;color:var(--mute)}
+  .card{background:var(--surf);border-radius:18px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px}
+  .dot{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;font-size:16px;flex:none}
+  .card .txt{flex:1;min-width:0}
+  .card .n{font-size:15px}
+  .card .d{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sw{width:40px;height:24px;border-radius:12px;background:var(--pri);position:relative;flex:none}
+  .sw::after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#2b2150}
+  .sw.off{background:var(--surf2);border:2px solid var(--line)}
+  .sw.off::after{left:3px;right:auto;top:1px;background:var(--mute)}
+  .fab{position:absolute;right:18px;bottom:84px;background:var(--pri);color:#2b2150;border-radius:16px;padding:14px 18px;font-weight:600;font-size:14px}
+  .nav{position:absolute;bottom:0;left:0;right:0;height:72px;background:var(--surf);display:flex;justify-content:space-around;align-items:center;font-size:11px;color:var(--mute)}
+  .nav div{text-align:center}
+  .nav .on span{background:#4a3f7a;color:var(--on);border-radius:14px;padding:3px 18px;display:inline-block;margin-bottom:3px}
+  .nav span{display:inline-block;padding:3px 18px;margin-bottom:3px;font-size:16px}
+  .sec{border-radius:20px;padding:12px;margin-bottom:12px}
+  .sec h3{margin:0 0 8px;font-size:13px;letter-spacing:.4px;display:flex;justify-content:space-between}
+  .sec .it{background:rgba(0,0,0,.25);border-radius:12px;padding:10px 12px;margin-bottom:6px;font-size:14px;display:flex;gap:10px;align-items:center}
+  .sec .it small{display:block;color:var(--mute);font-size:12px}
+  .sec .addb{font-size:13px;opacity:.9;padding:6px 4px 0}
+  .trig{background:#3b1f26}.trig h3{color:#ff9fb0}
+  .act{background:#1d2b44}.act h3{color:#9cc3ff}
+  .con{background:#1f3326}.con h3{color:#9be0ae}
+  .field{background:var(--surf);border-radius:14px;padding:10px 14px;margin-bottom:10px;font-size:15px}
+  .field small{display:block;color:var(--mute);font-size:11px;margin-bottom:2px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .chip{width:32px;height:32px;border-radius:50%}
+  .chip.sel{outline:3px solid #fff;outline-offset:2px}
+  .save{background:var(--pri);color:#2b2150;text-align:center;border-radius:20px;padding:12px;font-weight:600;margin-top:8px}
+</style><style>
+.info{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ib{background:var(--surf);border-radius:16px;padding:10px 12px}
+.ib small{display:block;color:var(--mute);font-size:11px}
+.ib b{font-size:15px;font-weight:500}
+.ib.wide{grid-column:span 2;display:flex;align-items:center;gap:10px}
+.bat{height:6px;background:var(--surf2);border-radius:3px;margin-top:6px;overflow:hidden}
+.bat i{display:block;height:100%;width:82%;background:linear-gradient(90deg,#1db37a,#6ee7b7)}
+.ok{color:#9be0ae}
+.macros{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.mac{border-radius:18px;padding:12px 8px;text-align:center;font-size:12px;color:#fff;height:78px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.mac span{font-size:20px}
+.mini{display:flex;align-items:center;gap:10px;background:var(--surf);border-radius:14px;padding:9px 12px;margin-bottom:6px;font-size:14px}
+.mini .n{flex:1}
+.mini small{color:var(--mute);font-size:11px;display:block}
+</style></head><body><h1>Routines v0.8: Home dashboard (new first tab)</h1>
+<p class="sub">Live phone status, one-tap macros and quick automation switches, in the style of MacroDroid's home screen.</p>
+<div class="row"><div>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>▮▮ 82%</span></div>
+  <div class="bar"><h2>Home</h2><div class="icon">🌙</div></div>
+  <div class="scroll">
+    <div class="label">RIGHT NOW</div>
+    <div class="info">
+      <div class="ib wide" style="background:linear-gradient(135deg,#5b4bd6,#9b4dff);color:#fff"><span style="font-size:20px">🌙</span><div style="flex:1"><small style="color:#e6dcff">Mode</small><b>Sleep · until 07:00</b></div><span style="font-size:12px">Turn off</span></div>
+      <div class="ib"><small>Battery</small><b>82% ⚡ charging</b><div class="bat"><i></i></div></div>
+      <div class="ib"><small>Wi-Fi</small><b>Home</b></div>
+      <div class="ib"><small>Place</small><b>🏡 At Home</b></div>
+      <div class="ib"><small>Location</small><b>On</b></div>
+      <div class="ib"><small>Tailscale VPN</small><b class="ok">● Connected</b></div>
+      <div class="ib"><small>Ringer</small><b>📳 Vibrate</b></div>
+      <div class="ib wide"><span>💧</span><div style="flex:1"><small>Water today</small><b>1.75 / 2.5 L</b></div><small>next ~10:40</small></div>
+    </div>
+
+    <div class="label">MACROS · TAP TO RUN</div>
+    <div class="macros">
+      <div class="mac" style="background:linear-gradient(135deg,#2f5bea,#4fa3ff)"><span>🔒</span>Tailscale on</div>
+      <div class="mac" style="background:linear-gradient(135deg,#334155,#64748b)"><span>🔓</span>Tailscale off</div>
+      <div class="mac" style="background:linear-gradient(135deg,#1db37a,#3cc9a0)"><span>🧭</span>Location toggle</div>
+      <div class="mac" style="background:linear-gradient(135deg,#ff5fa2,#ff8a65)"><span>💧</span>Drank 250 ml</div>
+      <div class="mac" style="background:linear-gradient(135deg,#f59e0b,#f97316)"><span>🔕</span>Silent 1 h</div>
+      <div class="mac" style="background:transparent;border:1.5px dashed var(--line);color:var(--mute)"><span>＋</span>New macro</div>
+    </div>
+
+    <div class="label">AUTOMATIONS</div>
+    <div class="mini">📶<div class="n">Leave home<small>Last ran 08:12 ✓</small></div><div class="sw"></div></div>
+    <div class="mini">🏡<div class="n">Arrive home<small>Last ran 18:47 ✓</small></div><div class="sw"></div></div>
+    <div class="mini">💧<div class="n">Hourly water<small>Next 10:40</small></div><div class="sw"></div></div>
+    <div class="mini">⚡<div class="n">Charging → Sleep<small>Never ran</small></div><div class="sw off"></div></div>
+  </div>
+  <div class="nav"><div class="on"><span>⌂</span><br>Home</div><div><span>☰</span><br>Routines</div><div><span>💧</span><br>Water</div><div><span>⚙</span><br>Settings</div></div>
+</div>
+<div class="cap">Macros = a saved list of actions with no trigger, run by tap (and later from the shade tile or widget)</div>
+</div></div></body></html>
