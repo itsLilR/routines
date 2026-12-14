@@ -50,6 +50,11 @@
   .chip{width:32px;height:32px;border-radius:50%}
   .chip.sel{outline:3px solid #fff;outline-offset:2px}
   .save{background:var(--pri);color:#2b2150;text-align:center;border-radius:20px;padding:12px;font-weight:600;margin-top:8px}
+.wave{animation:slide 3.2s linear infinite}
+.w2{animation-duration:4.6s;animation-direction:reverse}
+@keyframes slide{from{transform:translateX(0)}to{transform:translateX(-70px)}}
+.search{background:var(--surf2);border-radius:22px;padding:10px 14px;color:var(--mute);font-size:14px;margin-bottom:10px}
+.grpt{font-size:11px;color:var(--mute);margin:10px 4px 6px;letter-spacing:.4px}
 </style><style>
 .info{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ib{background:var(--surf);border-radius:16px;padding:10px 12px}
@@ -102,15 +107,7 @@
 <div class="sec act"><h3>ACTIONS <span>in order</span></h3>
 <div class="it">🔒<div>Tailscale<small>Connect</small></div></div>
 <div class="addb">＋ Add action</div></div>
-<div class="label">PICK AN ACTION</div>
-<div class="mini">🔒<div class="n">Tailscale VPN<small>Connect / disconnect</small></div></div>
-<div class="mini">🧭<div class="n">Location<small>On / off / toggle</small></div></div>
-<div class="mini">📳<div class="n">Ringer<small>Ring / vibrate / silent</small></div></div>
-<div class="mini">🔕<div class="n">Do Not Disturb<small>On / off / for a time</small></div></div>
-<div class="mini">🔊<div class="n">Media volume</div></div>
-<div class="mini">🚀<div class="n">Open app or link</div></div>
-<div class="mini">💧<div class="n">Log water</div></div>
-<div class="save">Save macro</div>
+<div class="label">PICK AN ACTION</div><div class="search">🔍 Search actions</div><div class="grpt">CONNECTIVITY</div><div class="mini">🔒<div class="n">Tailscale VPN<small>Connect / disconnect / toggle</small></div></div><div class="mini">🧭<div class="n">Location<small>On / off / toggle</small></div></div><div class="mini">📶<div class="n">Wi-Fi panel<small>Open the Wi-Fi switch</small></div></div><div class="grpt">SOUND</div><div class="mini">📳<div class="n">Ringer<small>Ring / vibrate / silent</small></div></div><div class="mini">🔕<div class="n">Do Not Disturb<small>On / off / for a time</small></div></div><div class="mini">🔊<div class="n">Volume<small>Media, ring, alarm, notification</small></div></div><div class="mini">⏯<div class="n">Media control<small>Play / pause / next / previous</small></div></div><div class="grpt">SCREEN</div><div class="mini">🔆<div class="n">Brightness<small>Level or auto</small></div></div><div class="mini">🔄<div class="n">Auto-rotate<small>On / off</small></div></div><div class="mini">⏱<div class="n">Screen timeout<small>15 s to 30 min</small></div></div><div class="mini">🔦<div class="n">Torch<small>On / off / toggle</small></div></div><div class="grpt">APPS & INFO</div><div class="mini">🚀<div class="n">Open app</div></div><div class="mini">🔗<div class="n">Open link</div></div><div class="mini">🔔<div class="n">Show notification<small>Your text</small></div></div><div class="mini">🗣<div class="n">Speak text<small>Read text aloud</small></div></div><div class="mini">📋<div class="n">Copy to clipboard</div></div><div class="mini">📳<div class="n">Vibrate<small>Short / long pattern</small></div></div><div class="grpt">ROUTINES</div><div class="mini">🌙<div class="n">Start / end a mode</div></div><div class="mini">▶️<div class="n">Run another macro</div></div><div class="mini">⏳<div class="n">Wait<small>Seconds or minutes</small></div></div><div class="mini">💧<div class="n">Log water<small>Amount in ml</small></div></div><div class="save">Save macro</div>
 </div></div><div class="cap">New macro: you choose the actions; nothing is pre-made</div></div><div><div class="phone"><div class="status"><span>9:41</span><span>▮▮ 82%</span></div><div class="bar"><h2>Routines</h2><div class="icon">📍</div></div><div class="scroll">
 <div class="label">MODES</div>
 <div class="tiles">
@@ -123,14 +120,25 @@
 <div class="card"><div class="dot" style="background:#1d3b3a">💧</div><div class="txt"><div class="n">Hourly reminders</div><div class="d">09:00–22:00</div></div><div class="sw"></div></div>
 <div class="fab" style="bottom:84px">＋ Automation</div>
 </div><div class="nav"><div class=""><span>⌂</span><br>Home</div><div class="on"><span>☰</span><br>Routines</div><div class=""><span>💧</span><br>Water</div><div class=""><span>⚙</span><br>Settings</div></div></div><div class="cap">Routines: modes and your automations (Sleep is the only starter mode)</div></div><div><div class="phone"><div class="status"><span>9:41</span><span>▮▮ 82%</span></div><div class="bar"><h2>Water</h2><div class="icon">⚙</div></div><div class="scroll">
-<div class="bottle"><i></i></div>
+<div style="text-align:center;margin-top:8px"><svg class="bsvg" viewBox="0 0 140 260" width="140" height="260">
+<defs><clipPath id="bc"><path d="M52 8h36v22c0 6 4 9 10 13c12 8 22 20 22 36v158c0 9-7 16-16 16H36c-9 0-16-7-16-16V79c0-16 10-28 22-36c6-4 10-7 10-13z"/></clipPath>
+<linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fb6ff"/><stop offset="1" stop-color="#2f5bea"/></linearGradient></defs>
+<rect x="48" y="0" width="44" height="12" rx="4" fill="#8e89a6"/>
+<g clip-path="url(#bc)">
+<rect x="0" y="0" width="140" height="260" fill="#1d1c24"/>
+<g class="wave"><path d="M0 110 q17.5 -10 35 0 t35 0 t35 0 t35 0 t35 0 t35 0 t35 0 t35 0 V260 H0z" fill="url(#wg)"/></g>
+<g class="wave w2"><path d="M0 114 q17.5 -8 35 0 t35 0 t35 0 t35 0 t35 0 t35 0 t35 0 t35 0 V260 H0z" fill="#4f8cff" opacity=".45"/></g>
+</g>
+<path d="M52 8h36v22c0 6 4 9 10 13c12 8 22 20 22 36v158c0 9-7 16-16 16H36c-9 0-16-7-16-16V79c0-16 10-28 22-36c6-4 10-7 10-13z" fill="none" stroke="#6b6880" stroke-width="3"/>
+<path d="M30 95v120" stroke="#ffffff" stroke-opacity=".18" stroke-width="5" stroke-linecap="round"/>
+</svg></div>
 <div class="big">1.75 / 2.5 L</div>
 <div class="qa"><div class="p">＋250</div><div>＋500</div><div>＋750</div></div>
 <div class="label">TODAY</div>
 <div class="mini">💧<div class="n">250 ml<small>09:12</small></div><span style="color:var(--mute);font-size:12px">Undo</span></div>
 <div class="mini">💧<div class="n">500 ml<small>10:40</small></div><span style="color:var(--mute);font-size:12px">Undo</span></div>
 <div class="mini">💧<div class="n">1 L<small>13:05</small></div><span style="color:var(--mute);font-size:12px">Undo</span></div>
-</div><div class="nav"><div class=""><span>⌂</span><br>Home</div><div class=""><span>☰</span><br>Routines</div><div class="on"><span>💧</span><br>Water</div><div class=""><span>⚙</span><br>Settings</div></div></div><div class="cap">Water: unchanged apart from colours</div></div><div><div class="phone"><div class="status"><span>9:41</span><span>▮▮ 82%</span></div><div class="bar"><h2>Settings</h2></div><div class="scroll">
+</div><div class="nav"><div class=""><span>⌂</span><br>Home</div><div class=""><span>☰</span><br>Routines</div><div class="on"><span>💧</span><br>Water</div><div class=""><span>⚙</span><br>Settings</div></div></div><div class="cap">Water: bottle-shaped, with gently moving water that fills as you drink</div></div><div><div class="phone"><div class="status"><span>9:41</span><span>▮▮ 82%</span></div><div class="bar"><h2>Settings</h2></div><div class="scroll">
 <div class="label">BACKUP</div>
 <div class="grp">
 <div class="srow">💾<div class="n">Auto-backup file<small>Documents/Routines/routines-backup.json</small></div><span class="ok2">On</span></div>
