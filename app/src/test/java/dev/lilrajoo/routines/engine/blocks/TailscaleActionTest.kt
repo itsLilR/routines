@@ -117,4 +117,19 @@ class TailscaleActionTest {
         val registry = BlockRegistry().also { registerNotifyBlock(it, n) }
         assertFalse((registry.create("action.notify", emptyMap()) as Action).run(ctx).ok)
     }
+
+    @Test
+    fun `toggle flips based on the reported VPN state`() = runTest {
+        val n = FakeNotifier()
+        for ((connected, expected) in listOf(true to false, false to true, null to true)) {
+            val calls = mutableListOf<Boolean>()
+            val c = object : TailscaleController {
+                override fun isInstalled() = true
+                override fun setConnected(on: Boolean) { calls += on }
+                override fun isConnected() = connected
+            }
+            assertTrue(TailscaleAction(mapOf("state" to "toggle"), c, n).run(ctx).ok)
+            assertEquals(listOf(expected), calls)
+        }
+    }
 }

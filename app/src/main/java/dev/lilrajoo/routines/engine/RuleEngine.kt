@@ -8,6 +8,8 @@ class RuleEngine(
     private val log: suspend (ruleName: String, result: ActionResult) -> Unit,
     private val setLastRun: suspend (ruleId: Long, millis: Long, ok: Boolean) -> Unit = { _, _, _ -> },
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Ids of every stored rule, loadable or not; lets [run] tell "deleted" from "could not be loaded". */
+    private val storedIds: (suspend () -> Set<Long>)? = null,
 ) {
     /**
      * Runs enabled AUTOMATION rules where any trigger matches and all conditions hold; MACRO rules never fire here.
@@ -34,7 +36,15 @@ class RuleEngine(
     suspend fun run(ruleId: Long, ctx: BlockContext): Boolean {
         val rule = rules().firstOrNull { it.id == ruleId }
         if (rule == null) {
-            log("Rule #$ruleId", ActionResult(false, "Rule no longer exists"))
+            val stored = try {
+                storedIds?.invoke()?.contains(ruleId) == true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                false
+            }
+            val why = if (stored) "Rule could not be loaded" else "Rule no longer exists"
+            log("Rule #$ruleId", ActionResult(false, why))
             return false
         }
         return runActions(rule, ctx)
