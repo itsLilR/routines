@@ -15,7 +15,10 @@ import dev.lilrajoo.routines.engine.BlockRegistry
 import dev.lilrajoo.routines.engine.RuleEngine
 import dev.lilrajoo.routines.engine.blocks.registerNotifyBlock
 import dev.lilrajoo.routines.engine.blocks.registerPlaceBlocks
+import dev.lilrajoo.routines.engine.blocks.registerSystemBlocks
 import dev.lilrajoo.routines.engine.blocks.registerTailscaleBlocks
+import dev.lilrajoo.routines.system.AndroidSystemControl
+import dev.lilrajoo.routines.system.SystemControl
 import dev.lilrajoo.routines.engine.blocks.registerTimeBlocks
 import dev.lilrajoo.routines.notifications.AndroidAlertNotifier
 import dev.lilrajoo.routines.places.GeofenceManager
@@ -59,11 +62,14 @@ class AppContainer(context: Context) {
 
     val alertNotifier = AndroidAlertNotifier(appContext)
 
+    val systemControl: SystemControl = AndroidSystemControl(appContext)
+
     val registry = BlockRegistry().also {
         registerPlaceBlocks(it)
         registerTimeBlocks(it)
         registerTailscaleBlocks(it, AndroidTailscaleController(appContext), alertNotifier)
         registerNotifyBlock(it, alertNotifier)
+        registerSystemBlocks(it, systemControl)
     }
 
     val waterRepository = WaterRepository(
