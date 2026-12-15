@@ -66,6 +66,7 @@ Everything an automation, macro or mode does is a block. The lists below are wha
 | **Arrive at place** | You arrive at one of your places |
 | **Leave place** | You leave a place |
 | **At time** | A set time of day is reached |
+| **Battery drops below / rises to** | The battery crosses a level. Checked about every 15 minutes, since Android doesn't wake a stopped app for battery changes |
 | **Bluetooth connected / disconnected** | A Bluetooth device (any, or one you name) connects or disconnects |
 
 ### Conditions (Only if)
@@ -149,6 +150,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.1:** Bluetooth-device triggers and one-tap automation templates. Anything that needs an `adb` grant (turning location on/off) or that Android can't deliver reliably to a background app (Wi-Fi and charger triggers) is left out on purpose
 - [x] **v1.1.2:** more *Only if* conditions: day of week, battery level, charging, Wi-Fi, VPN and ringer mode (checked when the automation runs, which Android allows reliably)
 - [x] **v1.1.3:** new actions (play a sound, show a message, send a web request) and 13 ready-made automation templates
+- [x] **v1.1.4:** battery-level triggers and a low-battery power-saving template pair (VPN off, dimmer screen, back to normal once recharged). Turning location or Battery Saver on and off needs an `adb` grant, so those are not included
 - [ ] **v1.2:** Quick Settings tile and a modes widget
 
 ## 🛠️ Building from source

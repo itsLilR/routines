@@ -10,6 +10,8 @@ sealed interface Event {
     /** [name] is null when the device name can't be read (no Nearby devices permission). */
     data class BluetoothConnected(val name: String?) : Event
     data class BluetoothDisconnected(val name: String?) : Event
+    /** The battery went from [previous] to [current] percent since the last check. */
+    data class BatteryLevel(val previous: Int, val current: Int) : Event
 }
 
 interface Trigger {

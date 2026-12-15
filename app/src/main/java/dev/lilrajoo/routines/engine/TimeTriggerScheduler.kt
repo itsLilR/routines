@@ -45,6 +45,8 @@ object TimeTriggerScheduler {
         val container = (appContext as RoutinesApp).container
         var allOk = true
         val entities = container.ruleDao.all()
+        // Battery-level triggers share this "something changed, re-arm" moment.
+        dev.lilrajoo.routines.device.BatteryWatcher.refresh(appContext, container)
         // v0.7.1 armed one alarm at 10_000 + id; drop those first so they cannot double-fire or collide with new codes.
         for (entity in entities) cancelLegacy(appContext, entity.id)
         for (entity in entities) {
