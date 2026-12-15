@@ -78,6 +78,7 @@ private val LICENCES = listOf(
     "Play Services Location" to "Android SDK licence",
     "kotlinx (coroutines, serialization)" to "Apache 2.0",
     "Material Symbols \"stacks\"" to "Apache 2.0",
+    "Google Sans Flex font" to "SIL Open Font Licence 1.1",
 )
 
 @OptIn(ExperimentalMaterial3Api::class)

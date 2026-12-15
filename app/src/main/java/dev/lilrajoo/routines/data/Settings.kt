@@ -39,6 +39,7 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
     private val liveCardKey = booleanPreferencesKey("live_card_enabled")
     private val autoUpdateCheckKey = booleanPreferencesKey("auto_update_check")
     private val themeModeKey = stringPreferencesKey("theme_mode")
+    private val colourSourceKey = stringPreferencesKey("colour_source")
     private val lastNotifiedUpdateKey = stringPreferencesKey("last_notified_update")
     private val modesSeededKey = booleanPreferencesKey("modes_seeded")
     private val backupTreeUriKey = stringPreferencesKey("backup_tree_uri")
@@ -91,6 +92,10 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
     val themeMode: Flow<dev.lilrajoo.routines.ui.theme.ThemeMode> =
         dataStore.data.map { dev.lilrajoo.routines.ui.theme.ThemeMode.fromKey(it[themeModeKey]) }
 
+    /** Where app colours come from; the wallpaper (Material You) unless the user picks the Routines palette. */
+    val colourSource: Flow<dev.lilrajoo.routines.ui.theme.ColourSource> =
+        dataStore.data.map { dev.lilrajoo.routines.ui.theme.ColourSource.fromKey(it[colourSourceKey]) }
+
     /** Folder (tree URI) the auto-backup file is written into; null until the user picks one. */
     val backupTreeUri: Flow<String?> = dataStore.data.map { it[backupTreeUriKey] }
 
@@ -123,7 +128,7 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
     }
 
     /** The water and theme settings that go into the backup file; emits only when they change. */
-    val backupSettings: Flow<Pair<dev.lilrajoo.routines.backup.WaterBackup, String>> = dataStore.data.map { prefs ->
+    val backupSettings: Flow<Triple<dev.lilrajoo.routines.backup.WaterBackup, String, String>> = dataStore.data.map { prefs ->
         val window = resolveWindow(prefs[windowStartKey], prefs[windowEndKey])
         dev.lilrajoo.routines.backup.WaterBackup(
             goalMl = prefs[goalKey] ?: DEFAULT_GOAL_ML,
@@ -132,11 +137,21 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
             windowEndMin = timeToMinutes(window.second),
             placeIds = decodePlaceIds(prefs[waterPlacesKey]).sorted(),
             liveCard = prefs[liveCardKey] ?: false,
-        ) to dev.lilrajoo.routines.ui.theme.ThemeMode.fromKey(prefs[themeModeKey]).key
+        ).let { water ->
+            Triple(
+                water,
+                dev.lilrajoo.routines.ui.theme.ThemeMode.fromKey(prefs[themeModeKey]).key,
+                dev.lilrajoo.routines.ui.theme.ColourSource.fromKey(prefs[colourSourceKey]).key,
+            )
+        }
     }.distinctUntilChanged()
 
     suspend fun setThemeMode(mode: dev.lilrajoo.routines.ui.theme.ThemeMode) {
         dataStore.edit { it[themeModeKey] = mode.key }
+    }
+
+    suspend fun setColourSource(source: dev.lilrajoo.routines.ui.theme.ColourSource) {
+        dataStore.edit { it[colourSourceKey] = source.key }
     }
 
     suspend fun setAutoUpdateCheck(value: Boolean) {

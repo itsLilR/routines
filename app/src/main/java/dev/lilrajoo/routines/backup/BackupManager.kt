@@ -8,6 +8,7 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.room.withTransaction
 import dev.lilrajoo.routines.AppContainer
 import dev.lilrajoo.routines.engine.TimeTriggerScheduler
+import dev.lilrajoo.routines.ui.theme.ColourSource
 import dev.lilrajoo.routines.ui.theme.ThemeMode
 import dev.lilrajoo.routines.water.WaterReminders
 import java.time.LocalTime
@@ -229,6 +230,7 @@ class BackupManager(private val container: AppContainer, context: Context) {
         s.setWaterPlaceIds(w.placeIds.toSet())
         s.setLiveCardEnabled(w.liveCard)
         s.setThemeMode(ThemeMode.fromKey(file.theme))
+        s.setColourSource(ColourSource.fromKey(file.palette))
     }
 
     /** Each step independent: one failing must not leave the others un-done; failures become logged warnings. */
@@ -246,7 +248,7 @@ class BackupManager(private val container: AppContainer, context: Context) {
     }
 
     private suspend fun snapshot(): BackupFile {
-        val (water, theme) = container.settings.backupSettings.first()
+        val (water, theme, palette) = container.settings.backupSettings.first()
         return BackupFile(
             rules = container.ruleDao.all(),
             modes = container.modeDao.modes(),
@@ -254,6 +256,7 @@ class BackupManager(private val container: AppContainer, context: Context) {
             areas = container.placeDao.areas(),
             water = water,
             theme = theme,
+            palette = palette,
         )
     }
 

@@ -28,6 +28,7 @@ class BackupCodecTest {
             placeIds = listOf(2L), liveCard = true,
         ),
         theme = "dark",
+        palette = "routines",
     )
 
     @Test
@@ -58,7 +59,7 @@ class BackupCodecTest {
         val names = BackupFile.serializer().descriptor.elementNames.toSet()
         assertFalse("drinks" in names || "water history" in names)
         assertFalse(names.any { it.contains("drink", true) || it.contains("log", true) || it.contains("active", true) })
-        assertEquals(setOf("formatVersion", "rules", "modes", "places", "areas", "water", "theme"), names)
+        assertEquals(setOf("formatVersion", "rules", "modes", "places", "areas", "water", "theme", "palette"), names)
     }
 
     @Test
@@ -78,11 +79,21 @@ class BackupCodecTest {
             sample.copy(water = sample.water.copy(goalMl = 0)),
             sample.copy(water = sample.water.copy(quickAmountsMl = emptyList())),
             sample.copy(theme = "purple"),
+            sample.copy(palette = "neon"),
         )
         for (f in bad) {
             assertTrue(BackupCodec.validate(f) != null)
             val result = BackupCodec.decode(BackupCodec.encode(f))
             assertTrue(result.exceptionOrNull()!!.message!!.startsWith("Backup is invalid"))
         }
+    }
+
+    @Test
+    fun `old backup without palette loads with the wallpaper palette`() {
+        val old = BackupCodec.encode(sample).lines().filterNot { it.contains("\"palette\"") }.joinToString("\n")
+            .replace("\"theme\": \"dark\",", "\"theme\": \"dark\"")
+        val decoded = BackupCodec.decode(old)
+        assertTrue(decoded.exceptionOrNull()?.message, decoded.isSuccess)
+        assertEquals("wallpaper", decoded.getOrThrow().palette)
     }
 }
