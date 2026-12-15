@@ -33,7 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.glance.appwidget.updateAll
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -176,9 +175,6 @@ fun SettingsScreen(
             }
 
             HorizontalDivider(Modifier.padding(top = 8.dp))
-            EarbudsSection()
-
-            HorizontalDivider(Modifier.padding(top = 8.dp))
             SectionTitle("Permissions")
             PermissionRow("Do Not Disturb access", "Silent ringer, Do Not Disturb, ring volume", policy) {
                 openPermissionSettings(context, Permission.POLICY)
@@ -319,50 +315,4 @@ private fun NavRow(title: String, subtitle: String, onClick: () -> Unit) {
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
     }
-}
-
-/** Try Sony earbuds from here; the same switch backs the Earbuds widget and the "Earbuds listening mode" action. */
-@Composable
-private fun EarbudsSection() {
-    val context = LocalContext.current.applicationContext
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    var granted by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(dev.lilrajoo.routines.earbuds.SonyEarbuds.hasPermission(context)) }
-    var busy by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    var status by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        granted = it
-        scope.launch { try { dev.lilrajoo.routines.widget.EarbudsWidget().updateAll(context) } catch (_: Exception) {} }
-    }
-    SectionTitle("Earbuds (Sony)")
-    Text(
-        "Switch noise cancelling, transparency or off. Needs Nearby devices, and works while the Sony app is closed. Add the Earbuds widget to your home screen for one-tap buttons.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp),
-    )
-    if (!granted) {
-        TextButton(onClick = { ask.launch(android.Manifest.permission.BLUETOOTH_CONNECT) }, Modifier.padding(horizontal = 8.dp)) { Text("Allow Nearby devices") }
-    } else {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
-            dev.lilrajoo.routines.earbuds.EarbudMode.entries.forEach { mode ->
-                TextButton(
-                    enabled = !busy,
-                    onClick = {
-                        busy = true
-                        status = "Talking to the earbuds\u2026"
-                        scope.launch {
-                            val r = dev.lilrajoo.routines.earbuds.SonyEarbuds.setMode(context, mode)
-                            status = when (r) {
-                                is dev.lilrajoo.routines.earbuds.EarbudResult.Done ->
-                                    "Set to ${mode.label.lowercase()}" + if (r.confirmed == mode) " (confirmed by the earbuds)" else " (sent, no confirmation)"
-                                is dev.lilrajoo.routines.earbuds.EarbudResult.Failed -> r.reason
-                            }
-                            busy = false
-                        }
-                    },
-                ) { Text(mode.label) }
-            }
-        }
-    }
-    status?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
 }

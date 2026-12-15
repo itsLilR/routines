@@ -77,7 +77,6 @@ fun permissionFor(id: String, config: Map<String, String>): Permission? = when (
     "action.ringer" -> if (config["mode"] == "silent") Permission.POLICY else null
     "action.volume" -> if (config["stream"] == "ring" || config["stream"] == "notification") Permission.POLICY else null
     "action.brightness", "action.rotate", "action.timeout" -> Permission.WRITE_SETTINGS
-    "action.earbuds" -> Permission.NEARBY
     "trigger.bluetooth_connected", "trigger.bluetooth_disconnected" -> if (config["name"].isNullOrBlank()) null else Permission.NEARBY
     else -> null
 }

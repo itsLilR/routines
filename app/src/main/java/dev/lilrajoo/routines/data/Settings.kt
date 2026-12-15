@@ -83,23 +83,6 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
         dataStore.edit { it[lastBatteryKey] = pct }
     }
 
-    private val earbudModeKey = stringPreferencesKey("earbud_mode")
-    private val earbudMessageKey = stringPreferencesKey("earbud_message")
-
-    val earbudState: Flow<dev.lilrajoo.routines.widget.EarbudState> = dataStore.data.map {
-        dev.lilrajoo.routines.widget.EarbudState(dev.lilrajoo.routines.earbuds.EarbudMode.fromKey(it[earbudModeKey]), it[earbudMessageKey])
-    }
-
-    suspend fun currentEarbudMode(): dev.lilrajoo.routines.earbuds.EarbudMode? =
-        dev.lilrajoo.routines.earbuds.EarbudMode.fromKey(dataStore.data.first()[earbudModeKey])
-
-    suspend fun setEarbudState(mode: dev.lilrajoo.routines.earbuds.EarbudMode?, message: String?) {
-        dataStore.edit { prefs ->
-            if (mode == null) prefs.remove(earbudModeKey) else prefs[earbudModeKey] = mode.name
-            if (message == null) prefs.remove(earbudMessageKey) else prefs[earbudMessageKey] = message
-        }
-    }
-
     val lastWaterEventMillis: Flow<Long?> = dataStore.data.map { it[lastWaterEventKey] }
 
     /** The user ticked that ColorOS auto-launch and background activity are allowed (cannot be detected). */

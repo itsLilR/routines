@@ -20,9 +20,6 @@ import dev.lilrajoo.routines.engine.blocks.registerAppBlocks
 import dev.lilrajoo.routines.engine.blocks.registerNotifyBlock
 import dev.lilrajoo.routines.engine.blocks.registerDeviceBlocks
 import dev.lilrajoo.routines.engine.blocks.registerExtraActions
-import dev.lilrajoo.routines.earbuds.registerEarbudBlocks
-import dev.lilrajoo.routines.earbuds.EarbudResult
-import dev.lilrajoo.routines.earbuds.SonyEarbuds
 import dev.lilrajoo.routines.engine.blocks.registerStateConditions
 import dev.lilrajoo.routines.system.AndroidPhoneState
 import dev.lilrajoo.routines.engine.blocks.registerPlaceBlocks
@@ -87,13 +84,6 @@ class AppContainer(context: Context) {
         registerSystemBlocks(it, systemControl)
         registerAppBlocks(it)
         registerExtraActions(it)
-        registerEarbudBlocks(it) { mode ->
-            SonyEarbuds.setMode(appContext, mode).also { r ->
-                // Keep the widget in step with a switch made by an automation.
-                if (r is EarbudResult.Done) settings.setEarbudState(r.confirmed ?: mode, null)
-                try { dev.lilrajoo.routines.widget.EarbudsWidget().updateAll(appContext) } catch (_: Exception) {}
-            }
-        }
         // Providers are lazy: waterRepository and engine are built after the registry.
         registerRoutineBlocks(
             it,
