@@ -3,6 +3,8 @@ package dev.lilrajoo.routines.ui.rules
 import dev.lilrajoo.routines.engine.BlockRegistry
 import dev.lilrajoo.routines.engine.blocks.SystemBlocksTest
 import dev.lilrajoo.routines.engine.blocks.registerDeviceBlocks
+import dev.lilrajoo.routines.engine.blocks.registerNotifyBlock
+import dev.lilrajoo.routines.engine.blocks.registerExtraActions
 import dev.lilrajoo.routines.engine.blocks.registerPlaceBlocks
 import dev.lilrajoo.routines.engine.blocks.registerStateConditions
 import dev.lilrajoo.routines.engine.blocks.PhoneState
@@ -17,10 +19,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TemplatesTest {
+    private val notifier = object : AlertNotifier {
+        override fun notify(title: String, text: String) {}
+        override fun tailscaleFailed(installed: Boolean) {}
+    }
+
     private val registry = BlockRegistry().also {
+        registerNotifyBlock(it, notifier)
         registerPlaceBlocks(it)
         registerTimeBlocks(it)
         registerDeviceBlocks(it)
+        registerExtraActions(it) { _, _, _ -> 200 }
         registerStateConditions(it, object : PhoneState {
             override fun batteryPct() = 50
             override fun charging() = false
@@ -52,12 +61,12 @@ class TemplatesTest {
         }
     }
 
-    @Test fun onlyPlacesAndNamesAreLeftForTheUser() {
-        // Whatever validation still reports must be a place to pick, never a malformed preset value.
+    @Test fun onlyPlacesAndAddressesAreLeftForTheUser() {
+        // Whatever validation still reports must be a place to pick or a web address to type, never a malformed preset value.
         for (t in RuleTemplates) {
             val d = t.toDraft(registry)
             val problems = validateRule(d, Refs()).filterNot { it.startsWith("Give the automation") }
-            assertTrue("${t.id}: $problems", problems.all { it.contains("Pick a place") })
+            assertTrue("${t.id}: $problems", problems.all { it.contains("Pick a place") || it.contains("Address") })
         }
     }
 }
