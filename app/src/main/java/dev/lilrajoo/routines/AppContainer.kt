@@ -19,6 +19,8 @@ import dev.lilrajoo.routines.engine.blocks.ModeSwitcher
 import dev.lilrajoo.routines.engine.blocks.registerAppBlocks
 import dev.lilrajoo.routines.engine.blocks.registerNotifyBlock
 import dev.lilrajoo.routines.engine.blocks.registerDeviceBlocks
+import dev.lilrajoo.routines.engine.blocks.registerStateConditions
+import dev.lilrajoo.routines.system.AndroidPhoneState
 import dev.lilrajoo.routines.engine.blocks.registerPlaceBlocks
 import dev.lilrajoo.routines.engine.blocks.registerRoutineBlocks
 import dev.lilrajoo.routines.engine.blocks.registerSystemBlocks
@@ -74,6 +76,7 @@ class AppContainer(context: Context) {
     val registry = BlockRegistry().also {
         registerPlaceBlocks(it)
         registerDeviceBlocks(it)
+        registerStateConditions(it, AndroidPhoneState(appContext, systemControl))
         registerTimeBlocks(it)
         registerTailscaleBlocks(it, AndroidTailscaleController(appContext), alertNotifier)
         registerNotifyBlock(it, alertNotifier)
