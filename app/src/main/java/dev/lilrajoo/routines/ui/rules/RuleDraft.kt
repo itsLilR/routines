@@ -105,7 +105,7 @@ fun validateBlocks(blocks: List<BlockDraft>, refs: Refs): List<String> {
 fun validateRule(draft: RuleDraft, refs: Refs): List<String> {
     val problems = mutableListOf<String>()
     val macro = draft.kind == RuleKind.MACRO
-    if (draft.name.isBlank()) problems += if (macro) "Give the macro a name" else "Give the routine a name"
+    if (draft.name.isBlank()) problems += if (macro) "Give the macro a name" else "Give the automation a name"
     if (!macro && draft.triggers.isEmpty()) problems += "Add at least one trigger"
     if (draft.actions.isEmpty()) problems += "Add at least one action"
     val checked = if (macro) draft.actions else draft.triggers + draft.conditions + draft.actions

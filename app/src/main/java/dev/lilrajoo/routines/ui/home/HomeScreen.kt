@@ -126,7 +126,7 @@ suspend fun setRuleEnabled(context: Context, container: AppContainer, rule: Rule
         throw e
     } catch (e: Exception) {
         Log.e(TAG, "Changing the rule failed", e)
-        notify("Could not update the routine")
+        notify("Could not update the automation")
         return
     }
     afterRulesChanged(context.applicationContext, container, notify)
@@ -167,7 +167,7 @@ fun HomeScreen(
             if (macros.isEmpty()) {
                 Text("No macros yet", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "A macro is a set of actions you run with one tap. Create one in the Routines tab.",
+                    "A macro is a set of actions you run with one tap. Create one in the Automate tab.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -180,11 +180,11 @@ fun HomeScreen(
                 }
             }
 
-            SectionLabel("Routines")
+            SectionLabel("Automations")
             if (automations.isEmpty()) {
-                Text("No routines yet", style = MaterialTheme.typography.titleMedium)
+                Text("No automations yet", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "A routine runs actions by itself when something happens. Create one in the Routines tab.",
+                    "An automation runs actions by itself when something happens. Create one in the Automate tab.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -293,6 +293,8 @@ fun TileGrid(columns: Int, items: List<Any>, tile: @Composable (Any, Modifier) -
         items.chunked(columns).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { tile(it, Modifier.weight(1f)) }
+                // Keep a short last row the same tile width as the others.
+                repeat(columns - row.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
