@@ -6,7 +6,7 @@
 
 ![Platform](https://img.shields.io/badge/platform-Android%2014%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
-![Status](https://img.shields.io/badge/status-v1.0%20stable-brightgreen)
+![Status](https://img.shields.io/badge/status-v1.0.1%20stable-brightgreen)
 ![Tested on](https://img.shields.io/badge/tested%20on-OPPO%20Find%20X9%20Pro-1BA784)
 
 </div>
@@ -29,6 +29,7 @@ Routines is built around three ideas: **modes** you switch on and off, **macros*
 | 🧱 | **Resizable widget** | A home-screen widget that grows from a one-tap button to a full bottle view |
 | 💾 | **Auto-backup file** | Pick a folder and Routines keeps `routines-backup.json` up to date after every change. It survives uninstalling, so a reinstall can restore everything |
 | ⬆️ | **In-app updater** | Check for new releases and install them from About |
+| 🎨 | **Expressive theme** | Google Sans Flex type, rounder shapes and a tinted accent colour per category (water, place, network, mode, battery, sound). Colours come from your wallpaper (Material You) or a fixed Routines palette you can pick in Settings |
 | 🧩 | **Modular blocks** | Triggers, conditions and actions are plug-ins; adding one is a single new file |
 
 ## 📱 Screens
@@ -46,7 +47,7 @@ Routines is built around three ideas: **modes** you switch on and off, **macros*
   </tr>
 </table>
 
-> The images above are **rendered replicas** of the app's screens, built as HTML from the real Compose layouts with sample data (see [`docs/readme/screens`](docs/readme/screens)). They are not device screenshots, and the app itself takes its colours from your phone's wallpaper (Material You).
+> The images above are **rendered replicas** of the app's screens, built as HTML from the real Compose layouts with sample data (see [`docs/readme/screens`](docs/readme/screens)). They are not device screenshots. They show the fixed *Routines palette*; by default the app takes its colours from your phone's wallpaper (Material You), so on your phone they follow your wallpaper.
 
 ## 🧩 Blocks
 
@@ -131,6 +132,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 ## 🗺️ Roadmap
 
 - [x] **v1.0:** modes, macros, When → Do → Only if automations, Home dashboard, places with multiple areas, water tracker with bottle, widget and live notification, auto-backup, in-app updater
+- [x] **v1.0.1:** expressive theme: new font, shapes, category accents and a wallpaper / Routines palette colour option
 - [ ] **v1.1:** turn location on/off (needs a one-time `adb` grant, below), Wi-Fi, Bluetooth-device and charger triggers, and templates
 - [ ] **v1.2:** Quick Settings tile and a modes widget
 
