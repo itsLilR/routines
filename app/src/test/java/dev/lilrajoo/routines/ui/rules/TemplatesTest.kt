@@ -4,6 +4,9 @@ import dev.lilrajoo.routines.engine.BlockRegistry
 import dev.lilrajoo.routines.engine.blocks.SystemBlocksTest
 import dev.lilrajoo.routines.engine.blocks.registerDeviceBlocks
 import dev.lilrajoo.routines.engine.blocks.registerPlaceBlocks
+import dev.lilrajoo.routines.engine.blocks.registerStateConditions
+import dev.lilrajoo.routines.engine.blocks.PhoneState
+import dev.lilrajoo.routines.system.Ringer
 import dev.lilrajoo.routines.engine.blocks.registerSystemBlocks
 import dev.lilrajoo.routines.engine.blocks.registerTailscaleBlocks
 import dev.lilrajoo.routines.engine.blocks.registerTimeBlocks
@@ -18,6 +21,14 @@ class TemplatesTest {
         registerPlaceBlocks(it)
         registerTimeBlocks(it)
         registerDeviceBlocks(it)
+        registerStateConditions(it, object : PhoneState {
+            override fun batteryPct() = 50
+            override fun charging() = false
+            override fun wifiConnected() = false
+            override fun wifiName() = null
+            override fun vpnOn() = false
+            override fun ringer(): Ringer? = null
+        })
         registerSystemBlocks(it, SystemBlocksTest.FakeSystemControl())
         registerTailscaleBlocks(it, object : TailscaleController {
             override fun isInstalled() = true

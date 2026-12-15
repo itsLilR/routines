@@ -23,6 +23,9 @@ val RuleTemplates: List<RuleTemplate> = listOf(
         listOf("trigger.bluetooth_connected" to emptyMap()), listOf("action.media" to mapOf("key" to "play_pause"))),
     RuleTemplate("bedtime_dnd", "Bedtime → Do Not Disturb", "Silence notifications every night",
         listOf("trigger.time" to mapOf("time" to "22:30")), listOf("action.dnd" to mapOf("state" to "on"))),
+    RuleTemplate("weekday_morning", "Weekday morning → Do Not Disturb off", "Only on weekdays, at 07:00",
+        listOf("trigger.time" to mapOf("time" to "07:00")), listOf("action.dnd" to mapOf("state" to "off")),
+        conditions = listOf("condition.day" to mapOf("days" to "weekdays"))),
     RuleTemplate("morning_dnd", "Morning → Do Not Disturb off", "Let notifications through again",
         listOf("trigger.time" to mapOf("time" to "07:00")), listOf("action.dnd" to mapOf("state" to "off"))),
 )
