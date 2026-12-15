@@ -155,7 +155,8 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.2.1:** 6 ready-made **mode** templates (Focus, Night, Cinema, Driving, Power saver, Work)
 - [x] **v1.2.3:** Home now only shows your macros and automations. Creating and templates moved to the new **Automate** tab, which switches between Modes, Automations and Macros
 - [x] **v1.3.0:** templates are a full, searchable page; a **Quick Settings tile** (tap steps through your modes, then off) and a **Modes widget** (up to four modes, tap to switch). Add the tile from the Quick Settings edit screen
-- [x] **v1.3.3:** new app icon (a loop around a water drop) and preview images for the Water and Modes widgets in the widget picker
+- [x] **v1.3.3:** preview images for the Water and Modes widgets in the widget picker
+- [x] **v1.3.4:** new app icon (three linked nodes, matching When → Do → Only if)
 
 ## 🛠️ Building from source
 
