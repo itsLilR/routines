@@ -25,6 +25,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -58,6 +60,8 @@ fun RulesScreen(
     onOpenPlaces: () -> Unit,
     onEditRule: (Long) -> Unit,
     onEditMode: (Long) -> Unit,
+    onNewRoutineFromTemplate: (String) -> Unit,
+    onNewModeFromTemplate: (String) -> Unit,
     notify: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -68,6 +72,12 @@ fun RulesScreen(
     val places by remember { container.placeDao.observePlaces() }.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val collapsed = remember { mutableStateMapOf<String, Boolean>() }
+    var showTemplates by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (showTemplates) TemplatePicker(
+        onPickRoutine = { showTemplates = false; onNewRoutineFromTemplate(it) },
+        onPickMode = { showTemplates = false; onNewModeFromTemplate(it) },
+        onDismiss = { showTemplates = false },
+    )
 
     Scaffold(
         modifier = modifier,
@@ -75,6 +85,7 @@ fun RulesScreen(
             TopAppBar(
                 title = { Text("Routines") },
                 actions = {
+                    androidx.compose.material3.TextButton(onClick = { showTemplates = true }) { Text("Templates") }
                     IconButton(onClick = onOpenPlaces) { Icon(Icons.Filled.Place, contentDescription = "Places") }
                 },
             )
@@ -83,7 +94,7 @@ fun RulesScreen(
             ExtendedFloatingActionButton(
                 onClick = { onEditRule(0L) },
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                text = { Text("Automation") },
+                text = { Text("Routine") },
                 shape = dev.lilrajoo.routines.ui.theme.Radii.card,
             )
         },
@@ -112,7 +123,7 @@ fun RulesScreen(
             if (list != null && list.isEmpty()) {
                 item(key = "empty") {
                     Text(
-                        "No automations yet",
+                        "No routines yet",
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.padding(top = 16.dp),
                     )

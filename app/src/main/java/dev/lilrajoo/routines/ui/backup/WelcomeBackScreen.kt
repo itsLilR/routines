@@ -42,7 +42,7 @@ fun backupSummary(file: BackupFile): String {
     return listOf(
         n(macros, "macro"),
         n(file.modes.size, "mode"),
-        n(file.rules.size - macros, "automation"),
+        n(file.rules.size - macros, "routine"),
         n(file.places.size, "place"),
     ).joinToString(", ")
 }
@@ -55,7 +55,7 @@ fun RestoreConfirmDialog(file: BackupFile, onConfirm: () -> Unit, onDismiss: () 
         title = { Text("Restore from backup?") },
         text = {
             Text(
-                "The backup has ${backupSummary(file)}. Your current macros, modes, automations and places " +
+                "The backup has ${backupSummary(file)}. Your current macros, modes, routines and places " +
                     "will be replaced, and water and theme settings set from the backup.",
             )
         },
@@ -126,7 +126,7 @@ fun WelcomeBackScreen(container: AppContainer, onDone: () -> Unit, modifier: Mod
         Text("Welcome back", style = MaterialTheme.typography.headlineMedium)
         Text(
             "Used Routines before? Pick the folder that holds ${BackupManager.FILE_NAME} to bring back your " +
-                "macros, modes, automations and places.",
+                "macros, modes, routines and places.",
             style = MaterialTheme.typography.bodyLarge,
         )
         message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
