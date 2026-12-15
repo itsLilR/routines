@@ -98,6 +98,7 @@ class MainActivity : ComponentActivity() {
                     var sub by rememberSaveable { mutableStateOf(Sub.None) }
                     var editingRuleId by rememberSaveable { mutableLongStateOf(0L) }
                     var editingKind by rememberSaveable { mutableStateOf(RuleKind.AUTOMATION) }
+                    var editingTemplate by rememberSaveable { mutableStateOf<String?>(null) }
                     var editingModeId by rememberSaveable { mutableLongStateOf(0L) }
                     var aboutCheckOnOpen by rememberSaveable { mutableStateOf(false) }
 
@@ -141,8 +142,8 @@ class MainActivity : ComponentActivity() {
                     val snackbar = remember { SnackbarHostState() }
                     val uiScope = rememberCoroutineScope()
                     val notify: (String) -> Unit = { msg -> uiScope.launch { snackbar.showSnackbar(msg) } }
-                    fun editMacro(id: Long) { editingRuleId = id; editingKind = RuleKind.MACRO; sub = Sub.RuleEditor }
-                    fun editAutomation(id: Long) { editingRuleId = id; editingKind = RuleKind.AUTOMATION; sub = Sub.RuleEditor }
+                    fun editMacro(id: Long) { editingTemplate = null; editingRuleId = id; editingKind = RuleKind.MACRO; sub = Sub.RuleEditor }
+                    fun editAutomation(id: Long, template: String? = null) { editingTemplate = template; editingRuleId = id; editingKind = RuleKind.AUTOMATION; sub = Sub.RuleEditor }
 
                     // "Welcome back" once, on a fresh install, before setup: restore a backup or start fresh.
                     val welcomeDone by container.settings.welcomeDone.collectAsState<Boolean, Boolean?>(initial = null)
@@ -213,6 +214,7 @@ class MainActivity : ComponentActivity() {
                                 container,
                                 ruleId = editingRuleId,
                                 kind = editingKind,
+                                templateId = editingTemplate,
                                 onDone = { sub = Sub.None },
                                 notify = notify,
                                 modifier = modifier,
@@ -243,6 +245,7 @@ class MainActivity : ComponentActivity() {
                                         onNewMacro = { editMacro(0L) },
                                         onEditMacro = { id -> editMacro(id) },
                                         onNewAutomation = { editAutomation(0L) },
+                                        onNewFromTemplate = { t -> editAutomation(0L, t) },
                                         onEditAutomation = { id -> editAutomation(id) },
                                         notify = notify,
                                         modifier = Modifier.weight(1f),

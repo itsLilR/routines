@@ -7,6 +7,9 @@ sealed interface Event {
     data class PlaceArrived(val placeId: Long) : Event
     data class PlaceLeft(val placeId: Long) : Event
     data class TimeTick(val time: LocalTime) : Event
+    /** [name] is null when the device name can't be read (no Nearby devices permission). */
+    data class BluetoothConnected(val name: String?) : Event
+    data class BluetoothDisconnected(val name: String?) : Event
 }
 
 interface Trigger {

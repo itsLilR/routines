@@ -67,6 +67,8 @@ import kotlin.math.roundToInt
 enum class Permission(val settingsAction: String, val label: String) {
     POLICY(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS, "Needs Do Not Disturb access"),
     WRITE_SETTINGS(Settings.ACTION_MANAGE_WRITE_SETTINGS, "Needs Modify system settings"),
+    /** A normal runtime permission (Nearby devices), asked with the system dialog rather than a settings screen. */
+    NEARBY("", "Needs Nearby devices permission to read the device name"),
 }
 
 /** Which special access the block [id] needs with [config], or null. */
@@ -75,13 +77,20 @@ fun permissionFor(id: String, config: Map<String, String>): Permission? = when (
     "action.ringer" -> if (config["mode"] == "silent") Permission.POLICY else null
     "action.volume" -> if (config["stream"] == "ring" || config["stream"] == "notification") Permission.POLICY else null
     "action.brightness", "action.rotate", "action.timeout" -> Permission.WRITE_SETTINGS
+    "trigger.bluetooth_connected", "trigger.bluetooth_disconnected" -> if (config["name"].isNullOrBlank()) null else Permission.NEARBY
     else -> null
 }
 
 fun SystemControl.has(p: Permission): Boolean = when (p) {
     Permission.POLICY -> hasPolicyAccess()
     Permission.WRITE_SETTINGS -> canWriteSettings()
+    Permission.NEARBY -> true // checked with the context in [hasPermission]
 }
+
+fun hasPermission(control: SystemControl, context: Context, p: Permission): Boolean =
+    if (p == Permission.NEARBY) {
+        context.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    } else control.has(p)
 
 fun openPermissionSettings(context: Context, p: Permission) {
     val intent = Intent(p.settingsAction).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -182,7 +191,11 @@ fun BlockRow(
     val context = LocalContext.current
     val resume = rememberOnResume()
     val permission = permissionFor(block.spec.id, block.config)
-    val missing = remember(permission, resume) { permission?.takeIf { !control.has(it) } }
+    var grantedNow by remember { mutableStateOf(false) }
+    val nearbyLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { grantedNow = it }
+    val missing = remember(permission, resume, grantedNow) { permission?.takeIf { !hasPermission(control, context, it) } }
     Surface(color = container, contentColor = content, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -210,7 +223,10 @@ fun BlockRow(
             }
             if (missing != null) {
                 AssistChip(
-                    onClick = { openPermissionSettings(context, missing) },
+                    onClick = {
+                        if (missing == Permission.NEARBY) nearbyLauncher.launch(android.Manifest.permission.BLUETOOTH_CONNECT)
+                        else openPermissionSettings(context, missing)
+                    },
                     label = { Text("Grant \u2013 ${missing.label}") },
                     leadingIcon = { Icon(Icons.Filled.Warning, contentDescription = null, Modifier.size(AssistChipDefaults.IconSize)) },
                 )
