@@ -14,6 +14,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import dev.lilrajoo.routines.ui.theme.Accent
+import dev.lilrajoo.routines.ui.theme.Radii
+import dev.lilrajoo.routines.ui.theme.RoutinesAccents
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -64,22 +72,37 @@ fun WaterScreen(
             Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                "${formatLitres(state.totalMl)} / ${formatLitres(displayMaxMl(state.totalMl, state.goalMl))}",
-                style = MaterialTheme.typography.headlineMedium,
-            )
-            BottleView(
-                fraction = fillFraction(state.totalMl, displayMaxMl(state.totalMl, state.goalMl)),
-                modifier = Modifier.padding(vertical = 12.dp).height(220.dp).fillMaxWidth(0.4f),
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                state.quickAmountsMl.forEach { ml ->
-                    Button(onClick = { vm.log(ml) }) { Text("+$ml ml") }
+            val tones = RoutinesAccents[Accent.WATER]
+            Card(
+                Modifier.fillMaxWidth(),
+                shape = Radii.hero,
+                colors = CardDefaults.cardColors(containerColor = tones.container, contentColor = tones.onContainer),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        "${formatLitres(state.totalMl)} / ${formatLitres(displayMaxMl(state.totalMl, state.goalMl))}",
+                        style = MaterialTheme.typography.headlineMedium,
+                    )
+                    BottleView(
+                        fraction = fillFraction(state.totalMl, displayMaxMl(state.totalMl, state.goalMl)),
+                        modifier = Modifier.padding(vertical = 12.dp).height(220.dp).fillMaxWidth(0.4f),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                        state.quickAmountsMl.forEach { ml ->
+                            Button(
+                                onClick = { vm.log(ml) },
+                                shape = Radii.chip,
+                                colors = ButtonDefaults.buttonColors(containerColor = tones.onContainer, contentColor = tones.container),
+                            ) { Text("+$ml ml") }
+                        }
+                    }
                 }
             }
             Text(
                 "Today",
                 style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp),
             )
             if (state.drinks.isEmpty()) {

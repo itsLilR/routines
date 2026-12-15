@@ -348,7 +348,7 @@ fun GradientTile(
 ) {
     val (a, b) = gradientFor(color)
     val bg = if (on) Brush.linearGradient(listOf(a, b))
-    else Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surfaceVariant))
+    else Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.surfaceContainerHigh))
     val fg = if (on) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         modifier.height(height.dp)
@@ -382,10 +382,11 @@ fun AddTileBox(label: String, modifier: Modifier, height: Int, onClick: () -> Un
 
 @Composable
 fun AutomationCard(rule: RuleEntity, subtitle: String, onClick: () -> Unit, onToggle: (Boolean) -> Unit) {
+    val tones = RoutinesAccents[Accent.MODE]
     Card(
         onClick = onClick,
         shape = Radii.card,
-        colors = CardDefaults.cardColors(),
+        colors = CardDefaults.cardColors(containerColor = tones.container, contentColor = tones.onContainer),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -394,7 +395,7 @@ fun AutomationCard(rule: RuleEntity, subtitle: String, onClick: () -> Unit, onTo
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = tones.onContainer.copy(alpha = 0.75f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
