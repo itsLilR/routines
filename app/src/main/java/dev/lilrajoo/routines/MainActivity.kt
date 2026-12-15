@@ -40,7 +40,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import dev.lilrajoo.routines.ui.about.AboutScreen
 import dev.lilrajoo.routines.ui.settings.SettingsScreen
-import dev.lilrajoo.routines.ui.theme.ColourSource
 import dev.lilrajoo.routines.ui.theme.RoutinesTheme
 import dev.lilrajoo.routines.ui.theme.ThemeMode
 import dev.lilrajoo.routines.ui.log.LogScreen
@@ -93,13 +92,13 @@ class MainActivity : ComponentActivity() {
         val container = (application as RoutinesApp).container
         setContent {
             val themeMode by container.settings.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
-            val colourSource by container.settings.colourSource.collectAsState(initial = ColourSource.WALLPAPER)
-            RoutinesTheme(themeMode, colourSource) {
+            RoutinesTheme(themeMode) {
                 Surface(Modifier.fillMaxSize()) {
                     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
                     var sub by rememberSaveable { mutableStateOf(Sub.None) }
                     var editingRuleId by rememberSaveable { mutableLongStateOf(0L) }
                     var editingKind by rememberSaveable { mutableStateOf(RuleKind.AUTOMATION) }
+                    var editingTemplate by rememberSaveable { mutableStateOf<String?>(null) }
                     var editingModeId by rememberSaveable { mutableLongStateOf(0L) }
                     var aboutCheckOnOpen by rememberSaveable { mutableStateOf(false) }
 
@@ -143,8 +142,8 @@ class MainActivity : ComponentActivity() {
                     val snackbar = remember { SnackbarHostState() }
                     val uiScope = rememberCoroutineScope()
                     val notify: (String) -> Unit = { msg -> uiScope.launch { snackbar.showSnackbar(msg) } }
-                    fun editMacro(id: Long) { editingRuleId = id; editingKind = RuleKind.MACRO; sub = Sub.RuleEditor }
-                    fun editAutomation(id: Long) { editingRuleId = id; editingKind = RuleKind.AUTOMATION; sub = Sub.RuleEditor }
+                    fun editMacro(id: Long) { editingTemplate = null; editingRuleId = id; editingKind = RuleKind.MACRO; sub = Sub.RuleEditor }
+                    fun editAutomation(id: Long, template: String? = null) { editingTemplate = template; editingRuleId = id; editingKind = RuleKind.AUTOMATION; sub = Sub.RuleEditor }
 
                     // "Welcome back" once, on a fresh install, before setup: restore a backup or start fresh.
                     val welcomeDone by container.settings.welcomeDone.collectAsState<Boolean, Boolean?>(initial = null)
@@ -215,6 +214,7 @@ class MainActivity : ComponentActivity() {
                                 container,
                                 ruleId = editingRuleId,
                                 kind = editingKind,
+                                templateId = editingTemplate,
                                 onDone = { sub = Sub.None },
                                 notify = notify,
                                 modifier = modifier,
@@ -245,6 +245,7 @@ class MainActivity : ComponentActivity() {
                                         onNewMacro = { editMacro(0L) },
                                         onEditMacro = { id -> editMacro(id) },
                                         onNewAutomation = { editAutomation(0L) },
+                                        onNewFromTemplate = { t -> editAutomation(0L, t) },
                                         onEditAutomation = { id -> editAutomation(id) },
                                         notify = notify,
                                         modifier = Modifier.weight(1f),

@@ -52,7 +52,7 @@ fun accentsFor(primary: Color, dark: Boolean): Accents = Accents(
     },
 )
 
-val LocalAccents = staticCompositionLocalOf { accentsFor(Color(0xFF006C5B), dark = false) }
+val LocalAccents = staticCompositionLocalOf { accentsFor(Color(0xFFB3410A), dark = false) }
 
 /** Shortcut: `RoutinesAccents[Accent.WATER]`. */
 val RoutinesAccents: Accents
@@ -75,14 +75,18 @@ private val RoutinesShapes = Shapes(
     extraLarge = RoundedCornerShape(30.dp),
 )
 
-/** Material You colours from the wallpaper, or the fixed Routines palette; dark or light per [mode]. */
+/** Only Follow phone takes the wallpaper (Material You) colours; Light and Dark use the Routines palette. */
+fun usesWallpaperColours(mode: ThemeMode): Boolean = mode == ThemeMode.SYSTEM
+
+/** Follow phone = Material You wallpaper colours; Light and Dark use the fixed Routines palette. */
 @Composable
-fun RoutinesTheme(mode: ThemeMode, colours: ColourSource = ColourSource.WALLPAPER, content: @Composable () -> Unit) {
+fun RoutinesTheme(mode: ThemeMode, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val dark = isDark(mode, isSystemInDarkTheme())
-    val scheme = when (colours) {
-        ColourSource.WALLPAPER -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        ColourSource.ROUTINES -> if (dark) RoutinesDark else RoutinesLight
+    val scheme = when {
+        usesWallpaperColours(mode) -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        dark -> RoutinesDark
+        else -> RoutinesLight
     }
     val accents = remember(scheme.primary, dark) { accentsFor(scheme.primary, dark) }
     val typography = remember { routinesTypography() }

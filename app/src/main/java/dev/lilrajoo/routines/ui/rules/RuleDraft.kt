@@ -68,6 +68,7 @@ fun validateBlocks(blocks: List<BlockDraft>, refs: Refs): List<String> {
         for (param in block.spec.params) {
             param.onlyWhen?.let { (k, v) -> if (block.config[k] != v) continue }
             val value = block.config[param.key].orEmpty()
+            if (param.optional && value.isBlank()) continue
             val isRef = param.type == ParamType.PLACE || param.type == ParamType.MACRO || param.type == ParamType.MODE
             if (isRef) {
                 val known = when (param.type) {
