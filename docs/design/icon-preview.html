@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Routines icon options</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#f2f2f5;margin:24px;color:#222}
+.row{display:flex;gap:36px;flex-wrap:wrap}
+.opt{text-align:center}
+.opt h3{margin:10px 0 2px;font-size:16px}.opt p{margin:0;font-size:13px;color:#666;max-width:190px}
+.dark{background:#1b1b22;padding:20px;border-radius:16px;margin-top:28px;display:flex;gap:36px}
+.dark span{color:#ccc;font-size:12px;display:block;text-align:center;margin-top:6px}
+</style></head><body>
+<h2>Routines app icon: pick A, B or C</h2>
+<p>Glyph: Material Symbols "stacks" (Apache 2.0). The three layers fade from solid to see-through.</p>
+<svg width="0" height="0" style="position:absolute"><defs>
+ <linearGradient id="gA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3D7BFF"/><stop offset="1" stop-color="#8E44FF"/></linearGradient>
+ <linearGradient id="gB" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2F5BEA"/><stop offset="1" stop-color="#B05CFF"/></linearGradient>
+ <linearGradient id="gC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6A5CFF"/><stop offset="1" stop-color="#1E3FA8"/></linearGradient>
+ <g id="top"><path d="M480-411q-10 0-19.5-2.5T442-421L104-605q-11-6-15.5-15T84-640q0-11 4.5-20t15.5-15l338-184q9-5 18.5-7.5T480-869q10 0 19.5 2.5T518-859l338 184q11 6 15.5 15t4.5 20q0 11-4.5 20T856-605L518-421q-9 5-18.5 7.5T480-411Z"/></g>
+ <g id="mid"><path d="M480-331l314-171q2-1 19-5 17 0 28.5 11.5T853-467q0 11-5 20t-16 15L518-261q-9 5-18.5 7.5T480-251q-10 0-19.5-2.5T442-261L128-432q-11-6-16-15t-5-20q0-17 11.5-28.5T147-507q5 0 9.5 1.5t9.5 3.5l314 171Z"/></g>
+ <g id="bot"><path d="M480-171l314-171q2-1 19-5 17 0 28.5 11.5T853-307q0 11-5 20t-16 15L518-101q-9 5-18.5 7.5T480-91q-10 0-19.5-2.5T442-101L128-272q-11-6-16-15t-5-20q0-17 11.5-28.5T147-347q5 0 9.5 1.5t9.5 3.5l314 171Z"/></g>
+ <g id="glyph" fill="#fff"><use href="#bot" opacity=".45"/><use href="#mid" opacity=".7"/><use href="#top" opacity=".95"/></g>
+</defs></svg>
+
+<div class="row">
+ <div class="opt"><svg width="180" height="180" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="url(#gA)"/><svg x="24" y="24" width="60" height="60" viewBox="0 -960 960 960"><use href="#glyph"/></svg></svg>
+  <h3>A: Blue to purple</h3><p>Diagonal, bright blue top-left into violet.</p></div>
+ <div class="opt"><svg width="180" height="180" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="url(#gB)"/><svg x="24" y="24" width="60" height="60" viewBox="0 -960 960 960"><use href="#glyph"/></svg></svg>
+  <h3>B: Deep blue to lilac</h3><p>Diagonal the other way, deeper blue, softer purple.</p></div>
+ <div class="opt"><svg width="180" height="180" viewBox="0 0 108 108"><rect width="108" height="108" rx="26" fill="url(#gC)"/><svg x="24" y="24" width="60" height="60" viewBox="0 -960 960 960"><use href="#glyph"/></svg></svg>
+  <h3>C: Indigo night</h3><p>Top-to-bottom, purple-indigo into navy. Calmer.</p></div>
+</div>
+
+<div class="dark">
+ <div><svg width="64" height="64" viewBox="0 0 108 108"><circle cx="54" cy="54" r="54" fill="url(#gA)"/><svg x="24" y="24" width="60" height="60" viewBox="0 -960 960 960"><use href="#glyph"/></svg></svg><span>A round</span></div>
+ <div><svg width="64" height="64" viewBox="0 0 108 108"><circle cx="54" cy="54" r="54" fill="url(#gB)"/><svg x="24" y="24" width="60" height="60" viewBox="0 -960 960 960"><use href="#glyph"/></svg></svg><span>B round</span></div>
+ <div><svg width="64" height="64" viewBox="0 0 108 108"><circle cx="54" cy="54" r="54" fill="url(#gC)"/><svg x="24" y="24" width="60" height="60" viewBox="0 -960 960 960"><use href="#glyph"/></svg></svg><span>C round</span></div>
+</div>
+</body></html>

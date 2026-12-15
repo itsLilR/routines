@@ -4,6 +4,7 @@ import dev.lilrajoo.routines.data.AreaEntity
 import dev.lilrajoo.routines.data.ModeEntity
 import dev.lilrajoo.routines.data.PlaceEntity
 import dev.lilrajoo.routines.data.RuleEntity
+import dev.lilrajoo.routines.ui.theme.ColourSource
 import dev.lilrajoo.routines.ui.theme.ThemeMode
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -34,6 +35,8 @@ data class BackupFile(
     val areas: List<AreaEntity>,
     val water: WaterBackup,
     val theme: String,
+    /** Colour source key; absent in files from before v1.0.1, which used the wallpaper. */
+    val palette: String = ColourSource.WALLPAPER.key,
 )
 
 object BackupCodec {
@@ -78,6 +81,7 @@ object BackupCodec {
             w.windowStartMin !in 0 until day || w.windowEndMin !in 0 until day -> "reminder window is out of range"
             w.windowStartMin >= w.windowEndMin -> "reminder window must start before it ends"
             ThemeMode.entries.none { it.key == file.theme } -> "unknown theme '${file.theme}'"
+            ColourSource.entries.none { it.key == file.palette } -> "unknown colours '${file.palette}'"
             else -> null
         }
     }
