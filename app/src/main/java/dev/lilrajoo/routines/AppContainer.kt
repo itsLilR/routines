@@ -19,6 +19,7 @@ import dev.lilrajoo.routines.engine.blocks.ModeSwitcher
 import dev.lilrajoo.routines.engine.blocks.registerAppBlocks
 import dev.lilrajoo.routines.engine.blocks.registerNotifyBlock
 import dev.lilrajoo.routines.engine.blocks.registerDeviceBlocks
+import dev.lilrajoo.routines.engine.blocks.registerExtraActions
 import dev.lilrajoo.routines.engine.blocks.registerStateConditions
 import dev.lilrajoo.routines.system.AndroidPhoneState
 import dev.lilrajoo.routines.engine.blocks.registerPlaceBlocks
@@ -82,6 +83,7 @@ class AppContainer(context: Context) {
         registerNotifyBlock(it, alertNotifier)
         registerSystemBlocks(it, systemControl)
         registerAppBlocks(it)
+        registerExtraActions(it)
         // Providers are lazy: waterRepository and engine are built after the registry.
         registerRoutineBlocks(
             it,
