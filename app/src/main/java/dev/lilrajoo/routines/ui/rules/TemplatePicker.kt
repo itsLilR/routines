@@ -39,7 +39,7 @@ fun TemplatePicker(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (onPickRoutine != null) {
-                    if (several) SectionLabel("Routines")
+                    if (several) SectionLabel("Automations")
                     RuleTemplates.forEach { t -> row(t.name, t.description) { onPickRoutine(t.id) } }
                 }
                 if (onPickMode != null) {

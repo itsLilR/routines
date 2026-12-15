@@ -78,19 +78,19 @@ fun RulesScreen(
     val scope = rememberCoroutineScope()
     val collapsed = remember { mutableStateMapOf<String, Boolean>() }
     var showTemplates by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    var view by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(RoutinesView.ROUTINES) }
+    var view by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(AutomateView.AUTOMATIONS) }
     if (showTemplates) TemplatePicker(
         onDismiss = { showTemplates = false },
-        onPickRoutine = if (view == RoutinesView.ROUTINES) { id -> showTemplates = false; onNewRoutineFromTemplate(id) } else null,
-        onPickMode = if (view == RoutinesView.MODES) { id -> showTemplates = false; onNewModeFromTemplate(id) } else null,
-        onPickMacro = if (view == RoutinesView.MACROS) { id -> showTemplates = false; onNewMacroFromTemplate(id) } else null,
+        onPickRoutine = if (view == AutomateView.AUTOMATIONS) { id -> showTemplates = false; onNewRoutineFromTemplate(id) } else null,
+        onPickMode = if (view == AutomateView.MODES) { id -> showTemplates = false; onNewModeFromTemplate(id) } else null,
+        onPickMacro = if (view == AutomateView.MACROS) { id -> showTemplates = false; onNewMacroFromTemplate(id) } else null,
     )
 
     Scaffold(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text("Routines") },
+                title = { Text("Automate") },
                 actions = {
                     androidx.compose.material3.TextButton(onClick = { showTemplates = true }) { Text("Templates") }
                     IconButton(onClick = onOpenPlaces) { Icon(Icons.Filled.Place, contentDescription = "Places") }
@@ -99,7 +99,7 @@ fun RulesScreen(
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = { when (view) { RoutinesView.MODES -> onEditMode(0L); RoutinesView.ROUTINES -> onEditRule(0L); RoutinesView.MACROS -> onEditMacro(0L) } },
+                onClick = { when (view) { AutomateView.MODES -> onEditMode(0L); AutomateView.AUTOMATIONS -> onEditRule(0L); AutomateView.MACROS -> onEditMacro(0L) } },
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                 text = { Text(view.single) },
                 shape = dev.lilrajoo.routines.ui.theme.Radii.card,
@@ -113,7 +113,7 @@ fun RulesScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (view == RoutinesView.MODES) {
+            if (view == AutomateView.MODES) {
                 if (modes.isEmpty()) item(key = "modes-empty") { EmptyHint("No modes yet", "A mode changes several settings while it is on, and puts them back when it ends.") }
                 item(key = "modes") {
                     TileGrid(columns = 2, items = modes) { item, m ->
@@ -128,7 +128,7 @@ fun RulesScreen(
                     }
                 }
             }
-            if (view == RoutinesView.MACROS) {
+            if (view == AutomateView.MACROS) {
                 if (macros.isEmpty()) item(key = "macros-empty") { EmptyHint("No macros yet", "A macro is a set of actions you run with one tap.") }
                 item(key = "macros") {
                     TileGrid(columns = 3, items = macros) { item, m ->
@@ -140,9 +140,9 @@ fun RulesScreen(
                     }
                 }
             }
-            val list = if (view == RoutinesView.ROUTINES) automations else emptyList()
-            if (view == RoutinesView.ROUTINES && list != null && list.isEmpty()) {
-                item(key = "empty") { EmptyHint("No routines yet", "A routine runs actions by itself when something happens.") }
+            val list = if (view == AutomateView.AUTOMATIONS) automations else emptyList()
+            if (view == AutomateView.AUTOMATIONS && list != null && list.isEmpty()) {
+                item(key = "empty") { EmptyHint("No automations yet", "An automation runs actions by itself when something happens.") }
             }
             groupByCategory(list.orEmpty()) { it.category }.forEach { (category, rules) ->
                 val isCollapsed = collapsed[category] == true
@@ -187,19 +187,19 @@ fun RulesScreen(
 }
 
 /** The three things this tab manages; [single] is the name used on the add button. */
-enum class RoutinesView(val label: String, val single: String) {
-    MODES("Modes", "Mode"), ROUTINES("Routines", "Routine"), MACROS("Macros", "Macro")
+enum class AutomateView(val label: String, val single: String) {
+    MODES("Modes", "Mode"), AUTOMATIONS("Automations", "Automation"), MACROS("Macros", "Macro")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ViewSwitch(selected: RoutinesView, onSelect: (RoutinesView) -> Unit) {
+private fun ViewSwitch(selected: AutomateView, onSelect: (AutomateView) -> Unit) {
     androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-        RoutinesView.entries.forEachIndexed { index, v ->
+        AutomateView.entries.forEachIndexed { index, v ->
             SegmentedButton(
                 selected = v == selected,
                 onClick = { onSelect(v) },
-                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(index, RoutinesView.entries.size),
+                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(index, AutomateView.entries.size),
             ) { Text(v.label) }
         }
     }

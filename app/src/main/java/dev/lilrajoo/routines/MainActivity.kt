@@ -65,7 +65,7 @@ import dev.lilrajoo.routines.ui.water.WaterSettingsScreen
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     Home("Home", Icons.Filled.Home),
-    Routines("Routines", Icons.AutoMirrored.Filled.List),
+    Routines("Automate", Icons.AutoMirrored.Filled.List),
     Water("Water", Icons.Filled.Favorite),
     Settings("Settings", Icons.Filled.Settings),
 }
