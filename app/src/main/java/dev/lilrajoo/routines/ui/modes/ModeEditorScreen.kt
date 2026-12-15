@@ -65,6 +65,7 @@ private const val TAG = "ModeEditor"
 fun ModeEditorScreen(
     container: AppContainer,
     modeId: Long,
+    templateId: String? = null,
     onDone: () -> Unit,
     notify: (String) -> Unit = {},
     modifier: Modifier = Modifier,
@@ -78,7 +79,11 @@ fun ModeEditorScreen(
     val isActive = modeId != 0L && active?.modeId == modeId
 
     var draft by rememberSaveable(modeId, stateSaver = modeDraftSaver(registry)) {
-        mutableStateOf<ModeDraft?>(if (modeId == 0L) ModeDraft(0, "", 0, "", emptyList(), emptyList(), emptyList()) else null)
+        mutableStateOf<ModeDraft?>(
+            if (modeId == 0L) ModeTemplates.firstOrNull { it.id == templateId }?.toDraft(registry)
+                ?: ModeDraft(0, "", 0, "", emptyList(), emptyList(), emptyList())
+            else null,
+        )
     }
     var loadFailed by rememberSaveable(modeId) { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }

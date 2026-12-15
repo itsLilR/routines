@@ -14,6 +14,8 @@ import dev.lilrajoo.routines.engine.blocks.registerTailscaleBlocks
 import dev.lilrajoo.routines.engine.blocks.registerTimeBlocks
 import dev.lilrajoo.routines.notifications.AlertNotifier
 import dev.lilrajoo.routines.tailscale.TailscaleController
+import dev.lilrajoo.routines.ui.modes.ModeTemplates
+import dev.lilrajoo.routines.ui.modes.toDraft
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -65,8 +67,26 @@ class TemplatesTest {
         // Whatever validation still reports must be a place to pick or a web address to type, never a malformed preset value.
         for (t in RuleTemplates) {
             val d = t.toDraft(registry)
-            val problems = validateRule(d, Refs()).filterNot { it.startsWith("Give the automation") }
+            val problems = validateRule(d, Refs()).filterNot { it.startsWith("Give the routine") }
             assertTrue("${t.id}: $problems", problems.all { it.contains("Pick a place") || it.contains("Address") })
+        }
+    }
+
+    @Test fun modeTemplatesBuildAllTheirBlocksAndSaveCleanly() {
+        assertEquals(ModeTemplates.size, ModeTemplates.map { it.id }.toSet().size)
+        for (t in ModeTemplates) {
+            val d = t.toDraft(registry)
+            assertEquals("${t.id} changes", t.changes.size, d.changes.size)
+            assertEquals("${t.id} starts", t.starts.size, d.startTriggers.size)
+            assertEquals("${t.id} ends", t.ends.size, d.endTriggers.size)
+            assertTrue("${t.id}: ${validateMode(d, Refs())}", validateMode(d, Refs()).isEmpty())
+            d.toEntity(registry) // every preset value must be accepted by its block
+        }
+    }
+
+    @Test fun modeChangesAreAllRestorable() {
+        for (t in ModeTemplates) for ((id, _) in t.changes) {
+            assertTrue("${t.id}: $id can't be undone when the mode ends", registry.spec(id)!!.restorable)
         }
     }
 }

@@ -102,6 +102,7 @@ class MainActivity : ComponentActivity() {
                     var editingKind by rememberSaveable { mutableStateOf(RuleKind.AUTOMATION) }
                     var editingTemplate by rememberSaveable { mutableStateOf<String?>(null) }
                     var editingModeId by rememberSaveable { mutableLongStateOf(0L) }
+                    var editingModeTemplate by rememberSaveable { mutableStateOf<String?>(null) }
                     var aboutCheckOnOpen by rememberSaveable { mutableStateOf(false) }
 
                     LaunchedEffect(requestedTab) {
@@ -224,6 +225,7 @@ class MainActivity : ComponentActivity() {
                             Sub.ModeEditor -> ModeEditorScreen(
                                 container,
                                 modeId = editingModeId,
+                                templateId = editingModeTemplate,
                                 onDone = { sub = Sub.None },
                                 notify = notify,
                                 modifier = modifier,
@@ -257,7 +259,9 @@ class MainActivity : ComponentActivity() {
                                     container,
                                     onOpenPlaces = { sub = Sub.Places },
                                     onEditRule = { id -> editAutomation(id) },
-                                    onEditMode = { id -> editingModeId = id; sub = Sub.ModeEditor },
+                                    onEditMode = { id -> editingModeTemplate = null; editingModeId = id; sub = Sub.ModeEditor },
+                                    onNewRoutineFromTemplate = { t -> editAutomation(0L, t) },
+                                    onNewModeFromTemplate = { t -> editingModeTemplate = t; editingModeId = 0L; sub = Sub.ModeEditor },
                                     notify = notify,
                                     modifier = modifier,
                                 )
