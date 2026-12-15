@@ -49,6 +49,7 @@ class RoutinesApp : Application() {
             } catch (e: Exception) {
                 Log.e("RoutinesApp", "Scheduling widget midnight refresh failed", e)
             }
+            dev.lilrajoo.routines.modes.startModeSurfaceRefresh(this@RoutinesApp, container)
             try {
                 container.modeManager.seedSleepIfEmpty()
             } catch (e: CancellationException) {
