@@ -84,6 +84,7 @@ fun RulesScreen(
                 onClick = { onEditRule(0L) },
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                 text = { Text("Automation") },
+                shape = dev.lilrajoo.routines.ui.theme.Radii.card,
             )
         },
     ) { padding ->
@@ -127,7 +128,8 @@ fun RulesScreen(
                         Text(
                             category.uppercase(),
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.weight(1f).padding(start = 4.dp),
                         )
                         Icon(
