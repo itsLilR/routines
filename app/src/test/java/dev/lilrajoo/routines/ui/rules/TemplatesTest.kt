@@ -103,4 +103,22 @@ class TemplatesTest {
             assertTrue("${t.id} needs a colour and icon", d.color != 0 && d.icon.isNotEmpty())
         }
     }
+
+    @Test fun searchMatchesNameAndDescriptionWithAllWords() {
+        val items = templatesOf(TemplateKind.AUTOMATION)
+        assertEquals(items.size, filterTemplates(items, "  ").size)
+        assertTrue(filterTemplates(items, "vpn").isNotEmpty())
+        assertTrue("case is ignored", filterTemplates(items, "VPN").size == filterTemplates(items, "vpn").size)
+        // Every word must match somewhere in the name or description.
+        val both = filterTemplates(items, "charging unplug")
+        assertTrue(both.all { "charging" in (it.name + it.description).lowercase() && "unplug" in (it.name + it.description).lowercase() })
+        assertEquals(1, both.size)
+        assertTrue(filterTemplates(items, "zzzz").isEmpty())
+    }
+
+    @Test fun everyKindListsAllItsTemplates() {
+        assertEquals(RuleTemplates.size, templatesOf(TemplateKind.AUTOMATION).size)
+        assertEquals(ModeTemplates.size, templatesOf(TemplateKind.MODE).size)
+        assertEquals(MacroTemplates.size, templatesOf(TemplateKind.MACRO).size)
+    }
 }
