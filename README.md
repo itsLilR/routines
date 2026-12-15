@@ -155,7 +155,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.2.1:** 6 ready-made **mode** templates (Focus, Night, Cinema, Driving, Power saver, Work)
 - [x] **v1.2.3:** Home now only shows your macros and automations. Creating and templates moved to the new **Automate** tab, which switches between Modes, Automations and Macros
 - [x] **v1.3.0:** templates are a full, searchable page; a **Quick Settings tile** (tap steps through your modes, then off) and a **Modes widget** (up to four modes, tap to switch). Add the tile from the Quick Settings edit screen
-- [x] **v1.3.1 (experimental):** **Sony earbuds** control: an Earbuds widget with Noise cancelling / Transparency / Off, an "Earbuds listening mode" action for modes and automations, and a test row in Settings. Talks to the earbuds over Bluetooth the way Sony's own app does, using the protocol documented by the [Gadgetbridge](https://gadgetbridge.org/gadgets/headphones/sony) project. Not yet confirmed on the WF-1000XM6; close the Sony app first because the earbuds accept one connection at a time
+- [x] **v1.3.1 (experimental):** **Sony earbuds** control: an Earbuds widget with three icon buttons (noise cancelling, transparency, off), an "Earbuds listening mode" action for modes and automations, and a test row in Settings. Talks to the earbuds over Bluetooth the way Sony's own app does, using the protocol documented by the [Gadgetbridge](https://gadgetbridge.org/gadgets/headphones/sony) project. Not yet confirmed on the WF-1000XM6; close the Sony app first because the earbuds accept one connection at a time
 
 ## 🛠️ Building from source
 

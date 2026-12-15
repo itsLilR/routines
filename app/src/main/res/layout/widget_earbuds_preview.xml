@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static picker preview for the earbuds widget (API 31+); the live widget is drawn by Glance. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_preview_bg"
+    android:orientation="horizontal"
+    android:padding="10dp">
+
+    <ImageView
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="@drawable/widget_chip_on"
+        android:contentDescription="@null"
+        android:padding="14dp"
+        android:src="@drawable/ic_earbud_anc"
+        android:tint="#FFFFFFFF" />
+
+    <ImageView
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1"
+        android:background="@drawable/widget_chip_off"
+        android:contentDescription="@null"
+        android:padding="14dp"
+        android:src="@drawable/ic_earbud_ambient"
+        android:tint="#FF53443D" />
+
+    <ImageView
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1"
+        android:background="@drawable/widget_chip_off"
+        android:contentDescription="@null"
+        android:padding="14dp"
+        android:src="@drawable/ic_earbud_off"
+        android:tint="#FF53443D" />
+</LinearLayout>

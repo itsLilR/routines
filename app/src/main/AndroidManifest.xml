@@ -89,6 +89,7 @@
         <receiver
             android:name=".widget.ModesWidgetReceiver"
             android:exported="true"
+            android:icon="@drawable/ic_widget_modes"
             android:label="@string/modes_widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -101,6 +102,7 @@
         <receiver
             android:name=".widget.EarbudsWidgetReceiver"
             android:exported="true"
+            android:icon="@drawable/ic_earbud_anc"
             android:label="@string/earbuds_widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

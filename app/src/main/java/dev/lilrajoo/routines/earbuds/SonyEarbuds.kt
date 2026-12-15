@@ -33,7 +33,8 @@ object SonyEarbuds {
         } catch (e: CancellationException) {
             throw e
         } catch (e: SecurityException) {
-            EarbudResult.Failed("Allow Nearby devices for Routines first.")
+            Log.w(TAG, "Bluetooth permission problem", e)
+            EarbudResult.Failed("Android blocked Bluetooth access (${e.message}). Allow Nearby devices for Routines in the app settings.")
         } catch (e: IOException) {
             Log.w(TAG, "Bluetooth connection failed", e)
             EarbudResult.Failed("Couldn't reach the earbuds. Are they in your ears and connected? If the Sony app is open, close it.")

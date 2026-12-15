@@ -9,7 +9,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
+import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.layout.size
+import android.content.Intent
+import dev.lilrajoo.routines.MainActivity
+import dev.lilrajoo.routines.R
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
@@ -53,34 +62,52 @@ class EarbudsWidget : GlanceAppWidget() {
 
     @Composable
     private fun Content(state: EarbudState) {
+        val context = LocalContext.current
+        val allowed = SonyEarbuds.hasPermission(context)
+        val message = if (allowed) state.message else "Tap to allow Nearby devices"
         Column(GlanceModifier.fillMaxSize().background(ColorProvider(Color(0xFFFFF8F5))).cornerRadius(24.dp).padding(10.dp)) {
             Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
                 EarbudMode.entries.forEachIndexed { i, mode ->
                     if (i > 0) Spacer(GlanceModifier.width(8.dp))
-                    Chip(mode, mode == state.mode, GlanceModifier.defaultWeight())
+                    Chip(mode, mode == state.mode, allowed, GlanceModifier.defaultWeight())
                 }
             }
-            if (state.message != null) {
-                Text(state.message, maxLines = 2, style = TextStyle(color = ColorProvider(Color(0xFF93000A)), fontSize = 11.sp))
+            if (message != null) {
+                Text(message, maxLines = 2, style = TextStyle(color = ColorProvider(Color(0xFF93000A)), fontSize = 11.sp))
             }
         }
     }
 
     @Composable
-    private fun Chip(mode: EarbudMode, on: Boolean, modifier: GlanceModifier) {
+    private fun Chip(mode: EarbudMode, on: Boolean, allowed: Boolean, modifier: GlanceModifier) {
+        val context = LocalContext.current
         val bg = if (on) Color(0xFF3949AB) else Color(0xFFE8DED8)
         val fg = if (on) Color.White else Color(0xFF53443D)
+        // Without the permission a tap opens the app at the place that asks for it; a widget can't show that dialog itself.
+        val tap = if (allowed) actionRunCallback<SetEarbudModeAction>(actionParametersOf(MODE_KEY to mode.name))
+        else actionStartActivity(Intent(context, MainActivity::class.java).putExtra("open", "earbuds").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         Box(
-            modifier.fillMaxSize().background(ColorProvider(bg)).cornerRadius(20.dp)
-                .clickable(actionRunCallback<SetEarbudModeAction>(actionParametersOf(MODE_KEY to mode.name))),
+            modifier.fillMaxSize().background(ColorProvider(bg)).cornerRadius(20.dp).clickable(tap),
             contentAlignment = Alignment.Center,
         ) {
-            Text(mode.label, maxLines = 2, style = TextStyle(color = ColorProvider(fg), fontSize = 13.sp, fontWeight = FontWeight.Medium))
+            Image(
+                provider = ImageProvider(iconFor(mode)),
+                contentDescription = mode.label,
+                colorFilter = ColorFilter.tint(ColorProvider(fg)),
+                modifier = GlanceModifier.size(28.dp),
+            )
         }
     }
 
     companion object {
         val MODE_KEY = ActionParameters.Key<String>("earbud_mode")
+
+        /** The icon for each mode: headphones, an ear, and crossed-out headphones. */
+        fun iconFor(mode: EarbudMode): Int = when (mode) {
+            EarbudMode.NOISE_CANCELLING -> R.drawable.ic_earbud_anc
+            EarbudMode.AMBIENT -> R.drawable.ic_earbud_ambient
+            EarbudMode.OFF -> R.drawable.ic_earbud_off
+        }
     }
 }
 

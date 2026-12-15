@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.glance.appwidget.updateAll
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -328,7 +329,10 @@ private fun EarbudsSection() {
     var granted by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(dev.lilrajoo.routines.earbuds.SonyEarbuds.hasPermission(context)) }
     var busy by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var status by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        granted = it
+        scope.launch { try { dev.lilrajoo.routines.widget.EarbudsWidget().updateAll(context) } catch (_: Exception) {} }
+    }
     SectionTitle("Earbuds (Sony)")
     Text(
         "Switch noise cancelling, transparency or off. Needs Nearby devices, and works while the Sony app is closed. Add the Earbuds widget to your home screen for one-tap buttons.",

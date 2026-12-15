@@ -117,6 +117,10 @@ class MainActivity : ComponentActivity() {
                     }
 
                     LaunchedEffect(requestedOpen) {
+                        if (requestedOpen == "earbuds") {
+                            tab = Tab.Settings
+                            sub = Sub.None
+                        }
                         if (requestedOpen == "about") {
                             aboutCheckOnOpen = true
                             tab = Tab.Settings
