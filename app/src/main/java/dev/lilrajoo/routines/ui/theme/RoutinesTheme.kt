@@ -52,7 +52,7 @@ fun accentsFor(primary: Color, dark: Boolean): Accents = Accents(
     },
 )
 
-val LocalAccents = staticCompositionLocalOf { accentsFor(Color(0xFF006C5B), dark = false) }
+val LocalAccents = staticCompositionLocalOf { accentsFor(Color(0xFFB3410A), dark = false) }
 
 /** Shortcut: `RoutinesAccents[Accent.WATER]`. */
 val RoutinesAccents: Accents

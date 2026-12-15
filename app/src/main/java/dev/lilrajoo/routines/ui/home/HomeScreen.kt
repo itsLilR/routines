@@ -39,6 +39,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -57,6 +58,7 @@ import dev.lilrajoo.routines.system.Ringer
 import dev.lilrajoo.routines.ui.automations.afterRulesChanged
 import dev.lilrajoo.routines.ui.blocks.gradientFor
 import dev.lilrajoo.routines.ui.blocks.iconFor
+import dev.lilrajoo.routines.ui.rules.RuleTemplates
 import dev.lilrajoo.routines.ui.theme.Accent
 import dev.lilrajoo.routines.ui.theme.Radii
 import dev.lilrajoo.routines.ui.theme.RoutinesAccents
@@ -137,6 +139,7 @@ fun HomeScreen(
     onNewMacro: () -> Unit,
     onEditMacro: (Long) -> Unit,
     onNewAutomation: () -> Unit,
+    onNewFromTemplate: (String) -> Unit,
     onEditAutomation: (Long) -> Unit,
     notify: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -151,6 +154,7 @@ fun HomeScreen(
         }
     }.collectAsState(initial = null)
     val scope = rememberCoroutineScope()
+    var showTemplates by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
 
     Scaffold(modifier = modifier, topBar = { TopAppBar(title = { Text("Home") }) }) { padding ->
         Column(
@@ -196,13 +200,36 @@ fun HomeScreen(
                     onClick = { onEditAutomation(rule.id) },
                     onToggle = { on -> scope.launch { setRuleEnabled(context, container, rule, on, notify) } })
             }
-            TextButton(onClick = onNewAutomation) {
-                Icon(Icons.Filled.Add, contentDescription = null)
-                Text("Automation", Modifier.padding(start = 4.dp))
+            Row {
+                TextButton(onClick = onNewAutomation) {
+                    Icon(Icons.Filled.Add, contentDescription = null)
+                    Text("Automation", Modifier.padding(start = 4.dp))
+                }
+                TextButton(onClick = { showTemplates = true }) { Text("Templates") }
             }
+            if (showTemplates) TemplatePicker(onPick = { showTemplates = false; onNewFromTemplate(it) }, onDismiss = { showTemplates = false })
             Spacer(Modifier.height(16.dp))
         }
     }
+}
+
+@Composable
+private fun TemplatePicker(onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Start from a template") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                RuleTemplates.forEach { t ->
+                    Column(Modifier.fillMaxWidth().clickable { onPick(t.id) }.padding(vertical = 8.dp)) {
+                        Text(t.name, style = MaterialTheme.typography.titleSmall)
+                        Text(t.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 @Composable

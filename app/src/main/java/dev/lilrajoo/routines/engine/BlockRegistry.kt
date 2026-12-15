@@ -13,6 +13,8 @@ data class ParamSpec(
     val max: Int? = null,
     /** Only used when another param of the same block has this value, as (key, value). */
     val onlyWhen: Pair<String, String>? = null,
+    /** A blank value is fine, e.g. "any network". */
+    val optional: Boolean = false,
 )
 
 data class BlockSpec(
