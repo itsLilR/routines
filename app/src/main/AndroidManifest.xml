@@ -87,6 +87,29 @@
         </receiver>
 
         <receiver
+            android:name=".widget.ModesWidgetReceiver"
+            android:exported="true"
+            android:label="@string/modes_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/modes_widget_info" />
+        </receiver>
+
+        <service
+            android:name=".modes.ModeTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_modes"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <receiver
             android:name=".widget.WidgetRefreshReceiver"
             android:exported="false" />
 
