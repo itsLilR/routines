@@ -75,6 +75,14 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
         decodeInsideAreas(prefs[insideAreasKey])
     }
 
+    private val lastBatteryKey = intPreferencesKey("last_battery_pct")
+
+    suspend fun lastBatteryPct(): Int? = dataStore.data.first()[lastBatteryKey]
+
+    suspend fun setLastBatteryPct(pct: Int) {
+        dataStore.edit { it[lastBatteryKey] = pct }
+    }
+
     val lastWaterEventMillis: Flow<Long?> = dataStore.data.map { it[lastWaterEventKey] }
 
     /** The user ticked that ColorOS auto-launch and background activity are allowed (cannot be detected). */
