@@ -89,11 +89,11 @@ class BackupCodecTest {
     }
 
     @Test
-    fun `old backup without palette loads with the wallpaper palette`() {
+    fun `old backup without palette loads with the default theme`() {
         val old = BackupCodec.encode(sample).lines().filterNot { it.contains("\"palette\"") }.joinToString("\n")
             .replace("\"theme\": \"dark\",", "\"theme\": \"dark\"")
         val decoded = BackupCodec.decode(old)
         assertTrue(decoded.exceptionOrNull()?.message, decoded.isSuccess)
-        assertEquals("wallpaper", decoded.getOrThrow().palette)
+        assertEquals("default", decoded.getOrThrow().palette)
     }
 }

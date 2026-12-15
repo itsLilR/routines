@@ -4,6 +4,10 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,7 +49,9 @@ import dev.lilrajoo.routines.ui.blocks.Permission
 import dev.lilrajoo.routines.ui.blocks.has
 import dev.lilrajoo.routines.ui.blocks.openPermissionSettings
 import dev.lilrajoo.routines.ui.blocks.rememberOnResume
+import dev.lilrajoo.routines.ui.theme.AppTheme
 import dev.lilrajoo.routines.ui.theme.ThemeMode
+import dev.lilrajoo.routines.ui.theme.swatchesFor
 import java.text.DateFormat
 import java.util.Date
 import kotlin.coroutines.cancellation.CancellationException
@@ -143,6 +149,28 @@ fun SettingsScreen(
                 ) {
                     RadioButton(selected = option == mode, onClick = null)
                     Text(option.label, modifier = Modifier.padding(start = 12.dp))
+                }
+            }
+
+            SectionTitle("Colour theme")
+            val appTheme by container.settings.appTheme.collectAsState(initial = AppTheme.DEFAULT)
+            AppTheme.entries.forEach { option ->
+                Row(
+                    Modifier.fillMaxWidth()
+                        .selectable(selected = option == appTheme, onClick = { scope.launch { container.settings.setAppTheme(option) } })
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = option == appTheme, onClick = null)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(option.label)
+                        if (option == AppTheme.DEFAULT) {
+                            Text("Sunset and Midnight; wallpaper colours on Follow phone", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    swatchesFor(option).forEach { c ->
+                        Box(Modifier.padding(start = 4.dp).size(20.dp).background(c, CircleShape))
+                    }
                 }
             }
 

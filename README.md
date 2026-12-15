@@ -29,7 +29,7 @@ Routines is built around three ideas: **modes** you switch on and off, **macros*
 | 🧱 | **Resizable widget** | A home-screen widget that grows from a one-tap button to a full bottle view |
 | 💾 | **Auto-backup file** | Pick a folder and Routines keeps `routines-backup.json` up to date after every change. It survives uninstalling, so a reinstall can restore everything |
 | ⬆️ | **In-app updater** | Check for new releases and install them from About |
-| 🎨 | **Expressive theme** | Google Sans Flex type, rounder shapes and a tinted accent colour per category (water, place, network, mode, battery, sound). **Follow phone** uses your wallpaper colours (Material You); **Light** (*Sunset*, burnt orange on warm cream) and **Dark** (*Midnight*, soft periwinkle on deep navy) use our own palettes |
+| 🎨 | **Expressive theme** | Google Sans Flex type, rounder shapes and a tinted accent colour per category (water, place, network, mode, battery, sound). Pick a **colour theme** in Settings: Routines (default), Green Apple, Lavender, Nord, Strawberry, Tidal Wave or Monochrome, each with a light and a dark version. **Follow phone** uses your wallpaper colours (Material You); **Light** (*Sunset*, burnt orange on warm cream) and **Dark** (*Midnight*, soft periwinkle on deep navy) use our own palettes |
 | 🧩 | **Modular blocks** | Triggers, conditions and actions are plug-ins; adding one is a single new file |
 
 ## 📱 Screens
@@ -48,6 +48,12 @@ Routines is built around three ideas: **modes** you switch on and off, **macros*
 </table>
 
 > The images above are **rendered replicas** of the app's screens, built as HTML from the real Compose layouts with sample data (see [`docs/readme/screens`](docs/readme/screens)). They are not device screenshots. They show the Light (*Sunset*) theme. With the theme set to **Follow phone**, the app takes its colours from your wallpaper (Material You) instead.
+
+## 🎨 Colour themes
+
+<img src="docs/readme/themes.png" width="760" alt="Colour themes in light and dark">
+
+> Rendered replicas of the Home screen. The default *Routines* theme is Sunset (light) and Midnight (dark); on **Follow phone** it uses your wallpaper colours instead.
 
 ## 🧩 Blocks
 
