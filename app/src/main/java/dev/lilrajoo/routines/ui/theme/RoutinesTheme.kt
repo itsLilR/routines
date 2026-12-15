@@ -78,12 +78,15 @@ private val RoutinesShapes = Shapes(
 /** Only Follow phone takes the wallpaper (Material You) colours; Light and Dark use the Routines palette. */
 fun usesWallpaperColours(mode: ThemeMode): Boolean = mode == ThemeMode.SYSTEM
 
-/** Follow phone = Material You wallpaper colours; Light and Dark use the fixed Routines palette. */
+/**
+ * The default [AppTheme] uses Material You on Follow phone and Sunset / Midnight on Light / Dark; any other
+ * theme gives its own light and dark palette in every mode.
+ */
 @Composable
-fun RoutinesTheme(mode: ThemeMode, content: @Composable () -> Unit) {
+fun RoutinesTheme(mode: ThemeMode, theme: AppTheme = AppTheme.DEFAULT, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val dark = isDark(mode, isSystemInDarkTheme())
-    val scheme = when {
+    val scheme = schemeFor(theme, dark) ?: when {
         usesWallpaperColours(mode) -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         dark -> RoutinesDark
         else -> RoutinesLight

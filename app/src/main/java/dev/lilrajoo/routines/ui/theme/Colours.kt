@@ -5,16 +5,6 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-/** Where the app's colour scheme comes from. */
-enum class ColourSource(val key: String, val label: String) {
-    WALLPAPER("wallpaper", "Wallpaper (Material You)"),
-    ROUTINES("routines", "Routines palette");
-
-    companion object {
-        fun fromKey(key: String?): ColourSource = entries.firstOrNull { it.key == key } ?: WALLPAPER
-    }
-}
-
 /** Light: Sunset. Burnt-orange primary, amber secondary, rose tertiary, warm cream surfaces. */
 val RoutinesLight: ColorScheme = lightColorScheme(
     primary = Color(0xFFB3410A), onPrimary = Color(0xFFFFFFFF),
