@@ -49,6 +49,8 @@ import dev.lilrajoo.routines.ui.places.PlacesScreen
 import dev.lilrajoo.routines.engine.RuleKind
 import dev.lilrajoo.routines.ui.automations.AutomationEditorScreen
 import dev.lilrajoo.routines.ui.modes.ModeEditorScreen
+import dev.lilrajoo.routines.ui.rules.TemplateKind
+import dev.lilrajoo.routines.ui.rules.TemplatesScreen
 import dev.lilrajoo.routines.ui.rules.RulesScreen
 import dev.lilrajoo.routines.ui.home.HomeScreen
 import dev.lilrajoo.routines.ui.backup.WelcomeBackScreen
@@ -71,7 +73,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
 }
 
 /** A screen opened from a tab; system back returns to that tab. */
-private enum class Sub { None, Places, RuleEditor, ModeEditor, WaterSettings, Log, About }
+private enum class Sub { None, Places, RuleEditor, ModeEditor, Templates, WaterSettings, Log, About }
 
 private const val EXTRA_TAB = "tab"
 private const val EXTRA_OPEN = "open"
@@ -103,6 +105,7 @@ class MainActivity : ComponentActivity() {
                     var editingTemplate by rememberSaveable { mutableStateOf<String?>(null) }
                     var editingModeId by rememberSaveable { mutableLongStateOf(0L) }
                     var editingModeTemplate by rememberSaveable { mutableStateOf<String?>(null) }
+                    var templatesKind by rememberSaveable { mutableStateOf(TemplateKind.AUTOMATION) }
                     var aboutCheckOnOpen by rememberSaveable { mutableStateOf(false) }
 
                     LaunchedEffect(requestedTab) {
@@ -230,6 +233,18 @@ class MainActivity : ComponentActivity() {
                                 notify = notify,
                                 modifier = modifier,
                             )
+                            Sub.Templates -> TemplatesScreen(
+                                kind = templatesKind,
+                                onPick = { id ->
+                                    when (templatesKind) {
+                                        TemplateKind.AUTOMATION -> editAutomation(0L, id)
+                                        TemplateKind.MACRO -> editMacro(0L, id)
+                                        TemplateKind.MODE -> { editingModeTemplate = id; editingModeId = 0L; sub = Sub.ModeEditor }
+                                    }
+                                },
+                                onBack = { sub = Sub.None },
+                                modifier = modifier,
+                            )
                             Sub.WaterSettings -> WaterSettingsScreen(container, onBack = { sub = Sub.None }, modifier = modifier)
                             Sub.Log -> LogScreen(container, onBack = { sub = Sub.None }, modifier = modifier)
                             Sub.About -> AboutScreen(
@@ -257,10 +272,8 @@ class MainActivity : ComponentActivity() {
                                     onOpenPlaces = { sub = Sub.Places },
                                     onEditRule = { id -> editAutomation(id) },
                                     onEditMacro = { id -> editMacro(id) },
-                                    onNewMacroFromTemplate = { t -> editMacro(0L, t) },
                                     onEditMode = { id -> editingModeTemplate = null; editingModeId = id; sub = Sub.ModeEditor },
-                                    onNewRoutineFromTemplate = { t -> editAutomation(0L, t) },
-                                    onNewModeFromTemplate = { t -> editingModeTemplate = t; editingModeId = 0L; sub = Sub.ModeEditor },
+                                    onOpenTemplates = { kind -> templatesKind = kind; sub = Sub.Templates },
                                     notify = notify,
                                     modifier = modifier,
                                 )

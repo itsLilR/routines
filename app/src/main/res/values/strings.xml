@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_label">Water</string>
+    <string name="modes_widget_label">Modes</string>
+    <string name="modes_widget_description">Switch your modes on and off</string>
+    <string name="tile_label">Modes</string>
     <string name="widget_description">Log water and see today\'s progress</string>
     <string name="drank_button">Drank 250 ml</string>
 </resources>

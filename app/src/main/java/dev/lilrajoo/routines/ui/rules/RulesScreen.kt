@@ -63,9 +63,7 @@ fun RulesScreen(
     onEditRule: (Long) -> Unit,
     onEditMode: (Long) -> Unit,
     onEditMacro: (Long) -> Unit,
-    onNewMacroFromTemplate: (String) -> Unit,
-    onNewRoutineFromTemplate: (String) -> Unit,
-    onNewModeFromTemplate: (String) -> Unit,
+    onOpenTemplates: (TemplateKind) -> Unit,
     notify: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -77,14 +75,7 @@ fun RulesScreen(
     val places by remember { container.placeDao.observePlaces() }.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val collapsed = remember { mutableStateMapOf<String, Boolean>() }
-    var showTemplates by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var view by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(AutomateView.AUTOMATIONS) }
-    if (showTemplates) TemplatePicker(
-        onDismiss = { showTemplates = false },
-        onPickRoutine = if (view == AutomateView.AUTOMATIONS) { id -> showTemplates = false; onNewRoutineFromTemplate(id) } else null,
-        onPickMode = if (view == AutomateView.MODES) { id -> showTemplates = false; onNewModeFromTemplate(id) } else null,
-        onPickMacro = if (view == AutomateView.MACROS) { id -> showTemplates = false; onNewMacroFromTemplate(id) } else null,
-    )
 
     Scaffold(
         modifier = modifier,
@@ -92,7 +83,9 @@ fun RulesScreen(
             TopAppBar(
                 title = { Text("Automate") },
                 actions = {
-                    androidx.compose.material3.TextButton(onClick = { showTemplates = true }) { Text("Templates") }
+                    androidx.compose.material3.TextButton(onClick = {
+                        onOpenTemplates(when (view) { AutomateView.MODES -> TemplateKind.MODE; AutomateView.AUTOMATIONS -> TemplateKind.AUTOMATION; AutomateView.MACROS -> TemplateKind.MACRO })
+                    }) { Text("Templates") }
                     IconButton(onClick = onOpenPlaces) { Icon(Icons.Filled.Place, contentDescription = "Places") }
                 },
             )
@@ -199,6 +192,7 @@ private fun ViewSwitch(selected: AutomateView, onSelect: (AutomateView) -> Unit)
             SegmentedButton(
                 selected = v == selected,
                 onClick = { onSelect(v) },
+                icon = {},
                 shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(index, AutomateView.entries.size),
             ) { Text(v.label) }
         }
