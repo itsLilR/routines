@@ -29,49 +29,52 @@ class WaterSchedulerTest {
     }
 
     @Test
-    fun `drink at 09-50 gives reminder 45 to 90 minutes later`() {
-        for (seed in 0 until 200) assertInRange(at(10, 35), at(11, 20), next(at(9, 50), at(9, 50), seed))
-    }
-
-    @Test
-    fun `ignored reminder at 10-20 gives the next 45 to 90 minutes later`() {
-        for (seed in 0 until 200) assertInRange(at(11, 5), at(11, 50), next(at(10, 20), at(10, 20), seed))
-    }
-
-    @Test
-    fun `no events yet at 08-00 waits for the window then up to 45 minutes`() {
-        for (seed in 0 until 200) assertInRange(at(9, 0), at(9, 45), next(at(8, 0), null, seed))
-    }
-
-    @Test
-    fun `no events yet inside the window starts from now`() {
-        for (seed in 0 until 200) assertInRange(at(13, 0), at(13, 45), next(at(13, 0), null, seed))
-    }
-
-    @Test
-    fun `drink at 21-40 goes to tomorrow morning`() {
-        val tomorrow = day.plusDays(1)
-        for (seed in 0 until 200) assertInRange(at(9, 0, tomorrow), at(9, 45, tomorrow), next(at(21, 40), at(21, 40), seed))
-    }
-
-    @Test
-    fun `an old drink is measured from now not from the drink`() {
-        for (seed in 0 until 200) assertInRange(at(11, 30), at(12, 15), next(at(11, 30), at(9, 50), seed))
-    }
-
-    @Test
-    fun `never closer than 45 minutes to the last event`() {
-        for (seed in 0 until 500) {
-            val last = at(14, 0)
-            val r = next(at(14, 5), last, seed)
-            assertFalse("$r too soon", r.isBefore(last.plusMinutes(45)))
+    fun `drink at 09-50 gives reminder in 10-35 to 10-59`() {
+        for (seed in 0 until 200) {
+            val r = next(at(9, 50), at(9, 50), seed)
+            assertInRange(at(10, 35), at(10, 59).withSecond(59), r)
         }
     }
 
     @Test
-    fun `the extra really is random`() {
-        val times = (0 until 50).map { next(at(10, 0), at(10, 0), it) }.toSet()
-        assertTrue(times.size > 20)
+    fun `drink at 09-10 gives reminder in 10-00 to 10-59`() {
+        for (seed in 0 until 200) {
+            val r = next(at(9, 10), at(9, 10), seed)
+            assertInRange(at(10, 0), at(10, 59).withSecond(59), r)
+        }
+    }
+
+    @Test
+    fun `ignored reminder at 10-20 gives next in 11-05 to 11-59`() {
+        for (seed in 0 until 200) {
+            val r = next(at(10, 20), at(10, 20), seed)
+            assertInRange(at(11, 5), at(11, 59).withSecond(59), r)
+        }
+    }
+
+    @Test
+    fun `no events today at 08-00 gives first reminder in 09-00 to 09-59`() {
+        for (seed in 0 until 200) {
+            val r = next(at(8, 0), null, seed)
+            assertInRange(at(9, 0), at(9, 59).withSecond(59), r)
+        }
+    }
+
+    @Test
+    fun `drink at 21-40 gives reminder next day 09-00 to 09-59`() {
+        val tomorrow = day.plusDays(1)
+        for (seed in 0 until 200) {
+            val r = next(at(21, 40), at(21, 40), seed)
+            assertInRange(at(9, 0, tomorrow), at(9, 59, tomorrow).withSecond(59), r)
+        }
+    }
+
+    @Test
+    fun `drink at 09-50 recomputed at 11-30 gives reminder in 11-30 to 11-59`() {
+        for (seed in 0 until 200) {
+            val r = next(at(11, 30), at(9, 50), seed)
+            assertInRange(at(11, 30), at(11, 59).withSecond(59), r)
+        }
     }
 
     @Test

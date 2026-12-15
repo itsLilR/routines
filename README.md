@@ -89,9 +89,9 @@ Actions that change a setting (ringer, Do Not Disturb, volume, brightness, rotat
 
 ## 💧 Water reminders
 
-- Never sooner than **45 minutes** after your last drink or reminder, plus a **random extra** of up to 45 minutes
-- Nothing outside your reminder window; the first one of the day comes after it opens
-- Missed one? The next is timed from that reminder, so it never nags
+- One reminder per clock hour, at a **random minute**
+- Never sooner than **45 minutes** after your last drink
+- Missed one? It waits for the **next hour** without nagging
 - Only active where and when you choose (for example at Work or School)
 - The notification's **Drank** button logs the amount in one tap
 - In the app and widget, choose from your quick amounts (default **250 ml** and **500 ml**); add your own in Water settings
