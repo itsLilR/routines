@@ -74,6 +74,12 @@ Everything an automation, macro or mode does is a block. The lists below are wha
 |---|---|
 | **Is at place** | You are at a place |
 | **Between times** | It is between two times of day |
+| **Day of week** | It is a weekday, a weekend or a chosen day |
+| **Battery level** | The battery is below or above a percentage |
+| **Charging** | The phone is (or is not) charging |
+| **Wi-Fi** | You are (or are not) on Wi-Fi, optionally a named network |
+| **VPN** | A VPN is on or off |
+| **Ringer mode** | The ringer is ring, vibrate or silent |
 
 ### Actions (Do)
 
@@ -141,6 +147,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.0:** modes, macros, When → Do → Only if automations, Home dashboard, places with multiple areas, water tracker with bottle, widget and live notification, auto-backup, in-app updater
 - [x] **v1.0.1:** expressive theme: new font, shapes and category accents; Light is Sunset, Dark is Midnight, Follow phone uses Material You
 - [x] **v1.1:** Bluetooth-device triggers and one-tap automation templates. Anything that needs an `adb` grant (turning location on/off) or that Android can't deliver reliably to a background app (Wi-Fi and charger triggers) is left out on purpose
+- [x] **v1.1.2:** more *Only if* conditions: day of week, battery level, charging, Wi-Fi, VPN and ringer mode (checked when the automation runs, which Android allows reliably)
 - [ ] **v1.2:** Quick Settings tile and a modes widget
 
 ## 🛠️ Building from source
