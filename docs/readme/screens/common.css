@@ -101,3 +101,14 @@ svg.i.s{width:20px;height:20px}
 .radio.on::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--pri)}
 .grant{background:#E9DEF8;color:#1D192B;border-radius:20px;height:40px;padding:0 16px;display:grid;place-items:center;font-size:14px;font-weight:500}
 .granted{color:var(--pri);font-size:14px;font-weight:500}
+/* dark: body.dark, Routines dark palette */
+body.dark{--bg:#0B1412;--surf:#15201F;--card:#1D2A2A;--on:#DDE5E1;--mute:#BEC9C4;--line:#3F4945;--outline:#88938F;--pri:#6EE0C2;--onpri:#00382D;--pric:#005144;--onpric:#8FF8DC;--secc:#4434AB;--onsecc:#E4DFFF;--terc:#1D4AAE;--onterc:#DAE2FF}
+body.dark .nav .pill{}
+body.dark .tbtn,body.dark .grant{background:#4434AB;color:#E4DFFF}
+body.dark .sw{background:var(--pri)}
+body.dark .a-water{--ac:#1e433b;--on-ac:#baf3e6;--st:#6ce5cb}
+body.dark .a-place{--ac:#47371a;--on-ac:#f9e1b4;--st:#f2be5f}
+body.dark .a-network{--ac:#1c3544;--on-ac:#b8ddf5;--st:#67b7e9}
+body.dark .a-mode{--ac:#271f42;--on-ac:#c7bcf1;--st:#8870e1}
+body.dark .a-battery{--ac:#223f2d;--on-ac:#c0edd1;--st:#79d89d}
+body.dark .a-sound{--ac:#431e3a;--on-ac:#f3bae4;--st:#e56cc7}
