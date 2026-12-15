@@ -1,11 +1,21 @@
 package dev.lilrajoo.routines.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 
 /** Stored theme choice; [SYSTEM] follows the phone's dark/light setting. */
 enum class ThemeMode(val key: String, val label: String) {
@@ -25,13 +35,58 @@ fun isDark(mode: ThemeMode, systemDark: Boolean): Boolean = when (mode) {
     ThemeMode.DARK -> true
 }
 
-/** Material You colours from the phone's wallpaper palette, dark or light per [mode]. */
+/** Compose colours for one accent. */
+@Immutable
+data class AccentColours(val container: Color, val onContainer: Color, val strong: Color, val hero: Color)
+
+/** The category accents for the current theme. */
+@Immutable
+class Accents(private val map: Map<Accent, AccentColours>) {
+    operator fun get(accent: Accent): AccentColours = map.getValue(accent)
+}
+
+fun accentsFor(primary: Color, dark: Boolean): Accents = Accents(
+    Accent.entries.associateWith { a ->
+        val t = accentTones(a, primary.toArgb(), dark)
+        AccentColours(Color(t.container), Color(t.onContainer), Color(t.strong), Color(t.hero))
+    },
+)
+
+val LocalAccents = staticCompositionLocalOf { accentsFor(Color(0xFF006C5B), dark = false) }
+
+/** Shortcut: `RoutinesAccents[Accent.WATER]`. */
+val RoutinesAccents: Accents
+    @Composable @ReadOnlyComposable get() = LocalAccents.current
+
+/** Chips 20dp, cards 22dp, tiles 24dp, hero 30dp. */
+object Radii {
+    val chip = RoundedCornerShape(20.dp)
+    val card = RoundedCornerShape(22.dp)
+    val tile = RoundedCornerShape(24.dp)
+    val hero = RoundedCornerShape(30.dp)
+    val icon = RoundedCornerShape(12.dp)
+}
+
+private val RoutinesShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(30.dp),
+)
+
+/** Material You colours from the wallpaper, or the fixed Routines palette; dark or light per [mode]. */
 @Composable
-fun RoutinesTheme(mode: ThemeMode, content: @Composable () -> Unit) {
+fun RoutinesTheme(mode: ThemeMode, colours: ColourSource = ColourSource.WALLPAPER, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val dark = isDark(mode, isSystemInDarkTheme())
-    MaterialTheme(
-        colorScheme = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context),
-        content = content,
-    )
+    val scheme = when (colours) {
+        ColourSource.WALLPAPER -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        ColourSource.ROUTINES -> if (dark) RoutinesDark else RoutinesLight
+    }
+    val accents = remember(scheme.primary, dark) { accentsFor(scheme.primary, dark) }
+    val typography = remember { routinesTypography() }
+    CompositionLocalProvider(LocalAccents provides accents) {
+        MaterialTheme(colorScheme = scheme, typography = typography, shapes = RoutinesShapes, content = content)
+    }
 }

@@ -38,6 +38,8 @@ data class LiveStatus(
     val waterGoalMl: Int,
     /** False when network state can't be watched; Wi-Fi and VPN are then unknown. */
     val networkKnown: Boolean = true,
+    /** On Wi-Fi; [wifiName] is null when Android hides the name. */
+    val wifiConnected: Boolean = false,
 )
 
 /** The first place (in [places] order) the user is inside of, i.e. with a non-empty set of areas; else null. */
@@ -84,9 +86,12 @@ private fun networkFlow(context: Context): Flow<Net> = callbackFlow {
     val caps = mutableMapOf<Network, NetworkCapabilities>()
     fun emit() {
         val all = synchronized(caps) { caps.values.toList() }
-        val wifi = all.firstOrNull { it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) }
-        val ssid = (wifi?.transportInfo as? WifiInfo)?.ssid
-        trySend(Net(wifi != null, cleanSsid(ssid), all.any { it.hasTransport(NetworkCapabilities.TRANSPORT_VPN) }))
+        // A VPN (e.g. Tailscale) also reports TRANSPORT_WIFI for its underlying network but carries
+        // VpnTransportInfo, so only a non-VPN network's WifiInfo has the SSID.
+        val wifiNets = all.filter { it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && !it.hasTransport(NetworkCapabilities.TRANSPORT_VPN) }
+        val wifi = wifiNets.firstOrNull { it.transportInfo is WifiInfo } ?: wifiNets.firstOrNull()
+        val ssid = wifiNets.firstNotNullOfOrNull { cleanSsid((it.transportInfo as? WifiInfo)?.ssid) }
+        trySend(Net(wifi != null, ssid, all.any { it.hasTransport(NetworkCapabilities.TRANSPORT_VPN) }))
     }
     // Location info is needed for the SSID; the app holds location permission.
     val callback = object : ConnectivityManager.NetworkCallback(FLAG_INCLUDE_LOCATION_INFO) {
@@ -132,7 +137,8 @@ fun liveStatusFlow(context: Context, container: AppContainer): Flow<LiveStatus> 
     val device = combine(batteryFlow(app), networkFlow(app), locationFlow(app), ringerFlow(app, container)) { b, n, loc, r ->
         LiveStatus(
             batteryPct = b.pct, charging = b.charging,
-            wifiName = if (n.wifi) n.ssid ?: "Wi-Fi" else null,
+            wifiName = if (n.wifi) n.ssid else null,
+            wifiConnected = n.wifi,
             placeName = null, locationOn = loc, vpnOn = n.vpn, ringer = r,
             waterMl = 0, waterGoalMl = 0, networkKnown = n.known,
         )
