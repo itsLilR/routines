@@ -64,7 +64,7 @@ object SonyEarbuds {
     /** Tries the newer service id first (or the only one the device advertises), then the other. */
     @SuppressLint("MissingPermission")
     private fun connect(adapter: BluetoothAdapter, device: BluetoothDevice): BluetoothSocket {
-        adapter.cancelDiscovery()
+        // No cancelDiscovery() here: it needs the Bluetooth scan permission, and we never start a scan.
         val advertised = device.uuids?.map { it.uuid }.orEmpty()
         val candidates = listOf(UUID_V2, UUID_V1).let { all ->
             val known = all.filter { it in advertised }
