@@ -126,7 +126,7 @@ suspend fun setRuleEnabled(context: Context, container: AppContainer, rule: Rule
         throw e
     } catch (e: Exception) {
         Log.e(TAG, "Changing the rule failed", e)
-        notify("Could not update the automation")
+        notify("Could not update the routine")
         return
     }
     afterRulesChanged(context.applicationContext, container, notify)
@@ -186,11 +186,11 @@ fun HomeScreen(
                 }
             }
 
-            SectionLabel("Automations")
+            SectionLabel("Routines")
             if (automations.isEmpty()) {
-                Text("No automations yet", style = MaterialTheme.typography.titleMedium)
+                Text("No routines yet", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "An automation runs actions by itself when something happens.",
+                    "A routine runs actions by itself when something happens.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -203,33 +203,14 @@ fun HomeScreen(
             Row {
                 TextButton(onClick = onNewAutomation) {
                     Icon(Icons.Filled.Add, contentDescription = null)
-                    Text("Automation", Modifier.padding(start = 4.dp))
+                    Text("Routine", Modifier.padding(start = 4.dp))
                 }
                 TextButton(onClick = { showTemplates = true }) { Text("Templates") }
             }
-            if (showTemplates) TemplatePicker(onPick = { showTemplates = false; onNewFromTemplate(it) }, onDismiss = { showTemplates = false })
+            if (showTemplates) dev.lilrajoo.routines.ui.rules.TemplatePicker(onPickRoutine = { showTemplates = false; onNewFromTemplate(it) }, onDismiss = { showTemplates = false })
             Spacer(Modifier.height(16.dp))
         }
     }
-}
-
-@Composable
-private fun TemplatePicker(onPick: (String) -> Unit, onDismiss: () -> Unit) {
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Start from a template") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                RuleTemplates.forEach { t ->
-                    Column(Modifier.fillMaxWidth().clickable { onPick(t.id) }.padding(vertical = 8.dp)) {
-                        Text(t.name, style = MaterialTheme.typography.titleSmall)
-                        Text(t.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
 }
 
 @Composable
