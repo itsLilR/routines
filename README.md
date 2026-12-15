@@ -86,9 +86,9 @@ Everything an automation, macro or mode does is a block. The lists below are wha
 | Group | Actions |
 |---|---|
 | **Connectivity** | Switch Tailscale on, off or toggle |
-| **Sound** | Set ringer mode (ring, vibrate, silent) · Do Not Disturb on/off · Set volume (media, ring, alarm, notification) · Media control (play/pause, next, previous) |
+| **Sound** | Set ringer mode (ring, vibrate, silent) · Do Not Disturb on/off · Set volume (media, ring, alarm, notification) · Media control (play/pause, next, previous) · Play a sound (notification, alarm, ringtone) |
 | **Screen** | Set brightness (auto or a level) · Auto-rotate on/off · Screen timeout · Flashlight on/off/toggle |
-| **Apps & info** | Send notification · Open an app · Open a link · Speak text · Copy to clipboard · Vibrate · Log water |
+| **Apps & info** | Send notification · Open an app · Open a link · Speak text · Copy to clipboard · Vibrate · Show a message · Send a web request (https, GET or POST, for smart-home or webhook links) · Log water |
 | **Routines** | Wait · Run a macro · Start or end a mode |
 
 Actions that change a setting (ringer, Do Not Disturb, volume, brightness, rotation, timeout, flashlight) are undone automatically when a **mode** switches off.
@@ -148,6 +148,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.0.1:** expressive theme: new font, shapes and category accents; Light is Sunset, Dark is Midnight, Follow phone uses Material You
 - [x] **v1.1:** Bluetooth-device triggers and one-tap automation templates. Anything that needs an `adb` grant (turning location on/off) or that Android can't deliver reliably to a background app (Wi-Fi and charger triggers) is left out on purpose
 - [x] **v1.1.2:** more *Only if* conditions: day of week, battery level, charging, Wi-Fi, VPN and ringer mode (checked when the automation runs, which Android allows reliably)
+- [x] **v1.1.3:** new actions (play a sound, show a message, send a web request) and 14 ready-made automation templates
 - [ ] **v1.2:** Quick Settings tile and a modes widget
 
 ## 🛠️ Building from source
