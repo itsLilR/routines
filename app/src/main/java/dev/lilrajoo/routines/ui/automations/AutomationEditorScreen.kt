@@ -117,7 +117,7 @@ fun AutomationEditorScreen(
     }
 
     val isMacro = (draft?.kind ?: kind) == RuleKind.MACRO
-    val noun = if (isMacro) "macro" else "automation"
+    val noun = if (isMacro) "macro" else "routine"
 
     fun save(d: RuleDraft) {
         busy = true

@@ -133,7 +133,7 @@ fun SettingsScreen(
                 )
                 lastError?.let { InfoRow("Last error", it, error = true) }
             }
-            NavRow("Restore from file", "Macros, modes, automations, places, water settings") {
+            NavRow("Restore from file", "Macros, modes, routines, places, water settings") {
                 pickFile.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
             }
             NavRow("Export a copy", "Save a backup file anywhere you like") { export.launch(BackupManager.FILE_NAME) }
@@ -209,7 +209,7 @@ fun SettingsScreen(
                 text = {
                     Text(
                         "This folder already has a backup (${dev.lilrajoo.routines.ui.backup.backupSummary(p.file)}). " +
-                            "Restore it, replacing your current macros, modes, automations and places? If you keep your " +
+                            "Restore it, replacing your current macros, modes, routines and places? If you keep your " +
                             "current data instead, the backup there is overwritten with it on the next change.",
                     )
                 },

@@ -2,7 +2,7 @@
 
 # 💧 Routines
 
-**A modular automation app for Android: modes, one-tap macros, location-aware automations, Tailscale switching, and a smart water tracker.**
+**A modular routine app for Android: modes, one-tap macros, location-aware routines, Tailscale switching, and a smart water tracker.**
 
 ![Platform](https://img.shields.io/badge/platform-Android%2014%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
@@ -15,13 +15,13 @@
 
 ## ✨ What it does
 
-Routines is built around three ideas: **modes** you switch on and off, **macros** you run with one tap, and **automations** that run by themselves. An automation reads like a sentence: **When** something happens, **Do** these actions, **Only if** some conditions hold. Every piece is a small plug-in block, so new abilities are added without touching the rest of the app.
+Routines is built around three ideas: **modes** you switch on and off, **macros** you run with one tap, and **routines** that run by themselves. A routine reads like a sentence: **When** something happens, **Do** these actions, **Only if** some conditions hold. Every piece is a small plug-in block, so new abilities are added without touching the rest of the app.
 
 | | Feature | Example |
 |---|---|---|
 | 🌙 | **Modes** | **Sleep** goes silent and dims the screen. Switch it off and everything it changed is put back as it was. Modes can also switch on and off by themselves at set times |
 | ▶️ | **Macros** | A coloured tile on Home that runs a list of actions with one tap: *Tailscale on*, *Silent* |
-| 🤖 | **Automations: When → Do → Only if** | *Arrive home → Tailscale on*. Several triggers can start one automation, actions run in order, and conditions are optional |
+| 🤖 | **Routines: When → Do → Only if** | *Arrive home → Tailscale on*. Several triggers can start one routine, actions run in order, and conditions are optional |
 | 🏠 | **Home dashboard** | A live "Right now" view: active mode, battery, Wi-Fi, place, location, VPN, ringer, and today's water |
 | 📍 | **Places with multiple areas** | "Work" can cover three office sites; "Home" has its own area. Pick areas on a map |
 | 💧 | **Water tracker** | A bottle that fills through the day, quick-add buttons (250 / 500 ml, or your own sizes), swipe to undo |
@@ -36,9 +36,9 @@ Routines is built around three ideas: **modes** you switch on and off, **macros*
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme/home.png" width="240" alt="Home dashboard"><br><sub><b>Home</b><br>Right now, macros, automations</sub></td>
-    <td align="center"><img src="docs/readme/routines.png" width="240" alt="Routines list with mode tiles"><br><sub><b>Routines</b><br>Modes and grouped automations</sub></td>
-    <td align="center"><img src="docs/readme/automation-editor.png" width="240" alt="Automation editor"><br><sub><b>Automation editor</b><br>① When · ② Do · ③ Only if</sub></td>
+    <td align="center"><img src="docs/readme/home.png" width="240" alt="Home dashboard"><br><sub><b>Home</b><br>Right now, macros, routines</sub></td>
+    <td align="center"><img src="docs/readme/routines.png" width="240" alt="Routines list with mode tiles"><br><sub><b>Routines</b><br>Modes and grouped routines</sub></td>
+    <td align="center"><img src="docs/readme/automation-editor.png" width="240" alt="Routine editor"><br><sub><b>Routine editor</b><br>① When · ② Do · ③ Only if</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/readme/picker.png" width="240" alt="Action picker"><br><sub><b>Block picker</b><br>Searchable, grouped actions</sub></td>
@@ -57,7 +57,7 @@ Routines is built around three ideas: **modes** you switch on and off, **macros*
 
 ## 🧩 Blocks
 
-Everything an automation, macro or mode does is a block. The lists below are what the current version ships with.
+Everything a routine, macro or mode does is a block. The lists below are what the current version ships with.
 
 ### Triggers (When)
 
@@ -145,13 +145,15 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 
 ## 🗺️ Roadmap
 
-- [x] **v1.0:** modes, macros, When → Do → Only if automations, Home dashboard, places with multiple areas, water tracker with bottle, widget and live notification, auto-backup, in-app updater
+- [x] **v1.0:** modes, macros, When → Do → Only if routines, Home dashboard, places with multiple areas, water tracker with bottle, widget and live notification, auto-backup, in-app updater
 - [x] **v1.0.1:** expressive theme: new font, shapes and category accents; Light is Sunset, Dark is Midnight, Follow phone uses Material You
-- [x] **v1.1:** Bluetooth-device triggers and one-tap automation templates. Anything that needs an `adb` grant (turning location on/off) or that Android can't deliver reliably to a background app (Wi-Fi and charger triggers) is left out on purpose
-- [x] **v1.1.2:** more *Only if* conditions: day of week, battery level, charging, Wi-Fi, VPN and ringer mode (checked when the automation runs, which Android allows reliably)
-- [x] **v1.1.3:** new actions (play a sound, show a message, send a web request) and 13 ready-made automation templates
+- [x] **v1.1:** Bluetooth-device triggers and one-tap routine templates. Anything that needs an `adb` grant (turning location on/off) or that Android can't deliver reliably to a background app (Wi-Fi and charger triggers) is left out on purpose
+- [x] **v1.1.2:** more *Only if* conditions: day of week, battery level, charging, Wi-Fi, VPN and ringer mode (checked when the routine runs, which Android allows reliably)
+- [x] **v1.1.3:** new actions (play a sound, show a message, send a web request) and 13 ready-made routine templates
 - [x] **v1.1.4:** battery-level triggers and a low-battery power-saving template pair (VPN off, dimmer screen, back to normal once recharged). Turning location or Battery Saver on and off needs an `adb` grant, so those are not included
-- [ ] **v1.2:** Quick Settings tile and a modes widget
+- [x] **v1.2.0:** more *Only if* conditions, new actions, battery-level triggers and 16 routine templates
+- [x] **v1.2.1:** "automations" are now called **routines** everywhere, plus 6 ready-made **mode** templates (Focus, Night, Cinema, Driving, Power saver, Work). Templates are in the Routines tab
+- [ ] **v1.3:** Quick Settings tile and a modes widget
 
 ## 🛠️ Building from source
 
