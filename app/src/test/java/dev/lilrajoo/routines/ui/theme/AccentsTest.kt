@@ -56,9 +56,16 @@ class AccentsTest {
         for (i in hues.indices) for (j in i + 1 until hues.size) assertTrue(hueDistance(hues[i], hues[j]) > 20f)
     }
 
-    @Test fun `palette key round trips and defaults to wallpaper`() {
-        assertEquals(ColourSource.WALLPAPER, ColourSource.fromKey(null))
-        assertEquals(ColourSource.WALLPAPER, ColourSource.fromKey("x"))
-        ColourSource.entries.forEach { assertEquals(it, ColourSource.fromKey(it.key)) }
+    @Test fun `theme key round trips and defaults to Routines`() {
+        assertEquals(AppTheme.DEFAULT, AppTheme.fromKey(null))
+        assertEquals(AppTheme.DEFAULT, AppTheme.fromKey("x"))
+        assertEquals(AppTheme.DEFAULT, AppTheme.fromKey("wallpaper"))
+        AppTheme.entries.forEach { assertEquals(it, AppTheme.fromKey(it.key)) }
+    }
+
+    @Test fun `keys from older backups are still accepted`() {
+        assertTrue(AppTheme.isKnownKey("wallpaper"))
+        assertTrue(AppTheme.isKnownKey("routines"))
+        assertTrue(!AppTheme.isKnownKey("neon"))
     }
 }

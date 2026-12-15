@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import dev.lilrajoo.routines.ui.about.AboutScreen
 import dev.lilrajoo.routines.ui.settings.SettingsScreen
+import dev.lilrajoo.routines.ui.theme.AppTheme
 import dev.lilrajoo.routines.ui.theme.RoutinesTheme
 import dev.lilrajoo.routines.ui.theme.ThemeMode
 import dev.lilrajoo.routines.ui.log.LogScreen
@@ -92,7 +93,8 @@ class MainActivity : ComponentActivity() {
         val container = (application as RoutinesApp).container
         setContent {
             val themeMode by container.settings.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
-            RoutinesTheme(themeMode) {
+            val appTheme by container.settings.appTheme.collectAsState(initial = AppTheme.DEFAULT)
+            RoutinesTheme(themeMode, appTheme) {
                 Surface(Modifier.fillMaxSize()) {
                     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
                     var sub by rememberSaveable { mutableStateOf(Sub.None) }
