@@ -3,6 +3,7 @@
     android:description="@string/widget_description"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:previewLayout="@layout/widget_water_preview"
+    android:previewImage="@drawable/widget_preview_water"
     android:minWidth="110dp"
     android:minHeight="110dp"
     android:minResizeWidth="40dp"

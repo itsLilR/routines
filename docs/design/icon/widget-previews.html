@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><body style="margin:0;background:transparent;font-family:Roboto,Arial,sans-serif">
+<div id="water" style="width:300px;height:300px;box-sizing:border-box;padding:18px;background:#fff8f5;border-radius:36px;display:flex;flex-direction:column;justify-content:space-between">
+  <div style="display:flex;align-items:center;gap:14px">
+    <svg width="64" height="110" viewBox="0 0 64 110"><path d="M22,6h20v14c0,6 14,12 14,28v52a8,8 0 0 1-8,8H16a8,8 0 0 1-8-8V48c0-16 14-22 14-28z" fill="#e3f2fb" stroke="#1E9BE0" stroke-width="3"/><path d="M10,62h44v38a8,8 0 0 1-8,8H18a8,8 0 0 1-8-8z" fill="#1E9BE0"/></svg>
+    <div><div style="font-size:34px;font-weight:700;color:#201a17">1.2 L</div><div style="font-size:18px;color:#7a6a63">of 2.5 L</div></div>
+  </div>
+  <div style="display:flex;gap:10px"><div style="flex:1;background:#d4efff;color:#0b4f6c;border-radius:20px;padding:12px 0;text-align:center;font-size:18px;font-weight:600">+250</div><div style="flex:1;background:#d4efff;color:#0b4f6c;border-radius:20px;padding:12px 0;text-align:center;font-size:18px;font-weight:600">+500</div></div>
+</div>
+<div id="modes" style="width:450px;height:300px;box-sizing:border-box;padding:18px;background:#fff8f5;border-radius:36px;display:grid;grid-template-columns:1fr 1fr;gap:14px">
+  <div style="background:#5C6BC0;color:#fff;border-radius:30px;padding:0 22px;display:flex;flex-direction:column;justify-content:center"><b style="font-size:26px;font-weight:500">Sleep</b><span style="font-size:19px">On</span></div>
+  <div style="background:#E8DED8;color:#53443D;border-radius:30px;padding:0 22px;display:flex;flex-direction:column;justify-content:center"><b style="font-size:26px;font-weight:500">Work</b><span style="font-size:19px">Off</span></div>
+  <div style="background:#E8DED8;color:#53443D;border-radius:30px;padding:0 22px;display:flex;flex-direction:column;justify-content:center"><b style="font-size:26px;font-weight:500">Focus</b><span style="font-size:19px">Off</span></div>
+  <div style="background:#E8DED8;color:#53443D;border-radius:30px;padding:0 22px;display:flex;flex-direction:column;justify-content:center"><b style="font-size:26px;font-weight:500">Cinema</b><span style="font-size:19px">Off</span></div>
+</div>
+<script>const w=location.hash.slice(1);for(const id of ["water","modes"])if(id!==w)document.getElementById(id).style.display="none";</script></body></html>
