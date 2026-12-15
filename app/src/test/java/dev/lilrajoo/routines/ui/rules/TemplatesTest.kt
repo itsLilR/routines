@@ -69,7 +69,7 @@ class TemplatesTest {
         // Whatever validation still reports must be a place to pick or a web address to type, never a malformed preset value.
         for (t in RuleTemplates) {
             val d = t.toDraft(registry)
-            val problems = validateRule(d, Refs()).filterNot { it.startsWith("Give the routine") }
+            val problems = validateRule(d, Refs()).filterNot { it.startsWith("Give the automation") }
             assertTrue("${t.id}: $problems", problems.all { it.contains("Pick a place") || it.contains("Address") })
         }
     }

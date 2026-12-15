@@ -132,14 +132,14 @@ fun registerRoutineBlocks(
         BlockSpec(
             "action.wait", Kind.ACTION, "Wait",
             listOf(ParamSpec("seconds", "Seconds", ParamType.NUMBER, min = 1, max = 3600)),
-            group = "Routines", description = "Pause before the next action", icon = "hourglass_empty",
+            group = "Flow", description = "Pause before the next action", icon = "hourglass_empty",
         ),
     ) { WaitAction(it) }
     reg(
         BlockSpec(
             "action.run_macro", Kind.ACTION, "Run a macro",
             listOf(ParamSpec("macro", "Macro", ParamType.MACRO)),
-            group = "Routines", description = "Run one of your macros", icon = "play_circle",
+            group = "Flow", description = "Run one of your macros", icon = "play_circle",
         ),
     ) { RunMacroAction(it, macros) }
     reg(
@@ -149,7 +149,7 @@ fun registerRoutineBlocks(
                 ParamSpec("state", "Action", ParamType.CHOICE, listOf("start", "end")),
                 ParamSpec("mode", "Mode", ParamType.MODE, onlyWhen = "state" to "start"),
             ),
-            group = "Routines", description = "Switch a mode on, or end the active one", icon = "tune",
+            group = "Flow", description = "Switch a mode on, or end the active one", icon = "tune",
         ),
     ) { ModeAction(it, modes) }
     reg(
