@@ -11,6 +11,9 @@ data class RuleTemplate(
     val triggers: List<Pair<String, Map<String, String>>>,
     val actions: List<Pair<String, Map<String, String>>>,
     val conditions: List<Pair<String, Map<String, String>>> = emptyList(),
+    val kind: RuleKind = RuleKind.AUTOMATION,
+    val color: Int = 0,
+    val icon: String = "",
 )
 
 /** Starting points. Anything left blank (a place, a network name) is for the user to fill in before saving. */
@@ -79,5 +82,28 @@ val RuleTemplates: List<RuleTemplate> = listOf(
 fun RuleTemplate.toDraft(registry: BlockRegistry): RuleDraft {
     fun blocks(list: List<Pair<String, Map<String, String>>>) =
         list.mapNotNull { (id, config) -> registry.spec(id)?.let { BlockDraft(it, config) } }
-    return RuleDraft(0, name, true, blocks(triggers), blocks(conditions), blocks(actions), kind = RuleKind.AUTOMATION)
+    return RuleDraft(0, name, true, blocks(triggers), blocks(conditions), blocks(actions), kind = kind, color = color, icon = icon)
 }
+
+private fun macro(id: String, name: String, description: String, color: Int, icon: String, vararg actions: Pair<String, Map<String, String>>) =
+    RuleTemplate(id, name, description, emptyList(), actions.toList(), kind = RuleKind.MACRO, color = color, icon = icon)
+
+/** One-tap macros. Colours are the first colour of a palette gradient, icons are palette icon keys. */
+val MacroTemplates: List<RuleTemplate> = listOf(
+    macro("macro_silent_hour", "Silent for an hour", "Silent now, ringer back on after an hour", 0xFF78909C.toInt(), "bedtime",
+        "action.ringer" to mapOf("mode" to "silent"), "action.wait" to mapOf("seconds" to "3600"), "action.ringer" to mapOf("mode" to "ring")),
+    macro("macro_focus_25", "Focus 25", "Do Not Disturb for 25 minutes, then a sound", 0xFF26A69A.toInt(), "work",
+        "action.dnd" to mapOf("state" to "on"), "action.wait" to mapOf("seconds" to "1500"),
+        "action.dnd" to mapOf("state" to "off"), "action.play_sound" to mapOf("sound" to "notification")),
+    macro("macro_vpn_on", "VPN on", "Switch Tailscale on", 0xFF43A047.toInt(), "star", "action.tailscale" to mapOf("state" to "on")),
+    macro("macro_vpn_off", "VPN off", "Switch Tailscale off", 0xFFEF5350.toInt(), "star", "action.tailscale" to mapOf("state" to "off")),
+    macro("macro_movie", "Movie mode", "Dim screen, media volume 60%, Do Not Disturb on", 0xFFAB47BC.toInt(), "play",
+        "action.brightness" to mapOf("mode" to "level", "percent" to "15"),
+        "action.volume" to mapOf("stream" to "media", "percent" to "60"), "action.dnd" to mapOf("state" to "on")),
+    macro("macro_leaving", "Leaving the house", "VPN on, ringer on, and a reminder message", 0xFFFFA726.toInt(), "home",
+        "action.tailscale" to mapOf("state" to "on"), "action.ringer" to mapOf("mode" to "ring"),
+        "action.toast" to mapOf("text" to "Keys, wallet, phone")),
+    macro("macro_water_500", "Drank 500 ml", "Log 500 ml of water and show a message", 0xFF29B6F6.toInt(), "favorite",
+        "action.log_water" to mapOf("ml" to "500"), "action.toast" to mapOf("text" to "Logged 500 ml")),
+    macro("macro_torch", "Flashlight", "Toggle the flashlight", 0xFFFFA726.toInt(), "star", "action.torch" to mapOf("state" to "toggle")),
+)

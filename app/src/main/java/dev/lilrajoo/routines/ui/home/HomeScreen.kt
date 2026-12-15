@@ -136,10 +136,7 @@ suspend fun setRuleEnabled(context: Context, container: AppContainer, rule: Rule
 @Composable
 fun HomeScreen(
     container: AppContainer,
-    onNewMacro: () -> Unit,
     onEditMacro: (Long) -> Unit,
-    onNewAutomation: () -> Unit,
-    onNewFromTemplate: (String) -> Unit,
     onEditAutomation: (Long) -> Unit,
     notify: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -154,7 +151,6 @@ fun HomeScreen(
         }
     }.collectAsState(initial = null)
     val scope = rememberCoroutineScope()
-    var showTemplates by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
 
     Scaffold(modifier = modifier, topBar = { TopAppBar(title = { Text("Home") }) }) { padding ->
         Column(
@@ -171,18 +167,16 @@ fun HomeScreen(
             if (macros.isEmpty()) {
                 Text("No macros yet", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "A macro is a set of actions you run with one tap, e.g. turn your VPN on, or go silent for an hour.",
+                    "A macro is a set of actions you run with one tap. Create one in the Routines tab.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            TileGrid(columns = 3, items = macros.map { it as Any } + AddTile) { item, m ->
+            TileGrid(columns = 3, items = macros) { item, m ->
                 if (item is RuleEntity) {
                     GradientTile(item.name, null, item.color, item.icon, true, m, height = 78,
                         onClick = { runMacro(context, container, item, notify) },
                         onLongClick = { onEditMacro(item.id) })
-                } else {
-                    AddTileBox("New macro", m, height = 78, onClick = onNewMacro)
                 }
             }
 
@@ -190,7 +184,7 @@ fun HomeScreen(
             if (automations.isEmpty()) {
                 Text("No routines yet", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "A routine runs actions by itself when something happens.",
+                    "A routine runs actions by itself when something happens. Create one in the Routines tab.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -200,14 +194,6 @@ fun HomeScreen(
                     onClick = { onEditAutomation(rule.id) },
                     onToggle = { on -> scope.launch { setRuleEnabled(context, container, rule, on, notify) } })
             }
-            Row {
-                TextButton(onClick = onNewAutomation) {
-                    Icon(Icons.Filled.Add, contentDescription = null)
-                    Text("Routine", Modifier.padding(start = 4.dp))
-                }
-                TextButton(onClick = { showTemplates = true }) { Text("Templates") }
-            }
-            if (showTemplates) dev.lilrajoo.routines.ui.rules.TemplatePicker(onPickRoutine = { showTemplates = false; onNewFromTemplate(it) }, onDismiss = { showTemplates = false })
             Spacer(Modifier.height(16.dp))
         }
     }
