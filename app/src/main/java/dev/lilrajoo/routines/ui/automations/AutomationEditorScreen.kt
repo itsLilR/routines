@@ -46,6 +46,7 @@ import dev.lilrajoo.routines.ui.blocks.refs
 import dev.lilrajoo.routines.ui.blocks.rememberParamOptions
 import dev.lilrajoo.routines.ui.blocks.ruleDraftSaver
 import dev.lilrajoo.routines.ui.rules.RuleDraft
+import dev.lilrajoo.routines.ui.rules.MacroTemplates
 import dev.lilrajoo.routines.ui.rules.RuleTemplates
 import dev.lilrajoo.routines.ui.rules.toDraft
 import dev.lilrajoo.routines.ui.rules.toEntity
@@ -94,7 +95,7 @@ fun AutomationEditorScreen(
 
     var draft by rememberSaveable(ruleId, templateId, stateSaver = ruleDraftSaver(registry)) {
         mutableStateOf<RuleDraft?>(
-            if (ruleId == 0L) RuleTemplates.firstOrNull { it.id == templateId }?.toDraft(registry) ?: RuleDraft.empty(kind) else null,
+            if (ruleId == 0L) (RuleTemplates + MacroTemplates).firstOrNull { it.id == templateId }?.toDraft(registry) ?: RuleDraft.empty(kind) else null,
         )
     }
     var loadFailed by rememberSaveable(ruleId) { mutableStateOf(false) }

@@ -2,6 +2,7 @@ package dev.lilrajoo.routines.ui.rules
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -60,6 +62,8 @@ fun RulesScreen(
     onOpenPlaces: () -> Unit,
     onEditRule: (Long) -> Unit,
     onEditMode: (Long) -> Unit,
+    onEditMacro: (Long) -> Unit,
+    onNewMacroFromTemplate: (String) -> Unit,
     onNewRoutineFromTemplate: (String) -> Unit,
     onNewModeFromTemplate: (String) -> Unit,
     notify: (String) -> Unit,
@@ -67,16 +71,19 @@ fun RulesScreen(
 ) {
     val context = LocalContext.current.applicationContext
     val automations by remember { container.ruleDao.observeByKind(RuleKind.AUTOMATION.name) }.collectAsState(initial = null)
+    val macros by remember { container.ruleDao.observeByKind(RuleKind.MACRO.name) }.collectAsState(initial = emptyList())
     val modes by remember { container.modeDao.observeModes() }.collectAsState(initial = emptyList())
     val active by container.modeManager.active.collectAsState(initial = null)
     val places by remember { container.placeDao.observePlaces() }.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val collapsed = remember { mutableStateMapOf<String, Boolean>() }
     var showTemplates by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var view by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(RoutinesView.ROUTINES) }
     if (showTemplates) TemplatePicker(
-        onPickRoutine = { showTemplates = false; onNewRoutineFromTemplate(it) },
-        onPickMode = { showTemplates = false; onNewModeFromTemplate(it) },
         onDismiss = { showTemplates = false },
+        onPickRoutine = if (view == RoutinesView.ROUTINES) { id -> showTemplates = false; onNewRoutineFromTemplate(id) } else null,
+        onPickMode = if (view == RoutinesView.MODES) { id -> showTemplates = false; onNewModeFromTemplate(id) } else null,
+        onPickMacro = if (view == RoutinesView.MACROS) { id -> showTemplates = false; onNewMacroFromTemplate(id) } else null,
     )
 
     Scaffold(
@@ -92,42 +99,50 @@ fun RulesScreen(
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = { onEditRule(0L) },
+                onClick = { when (view) { RoutinesView.MODES -> onEditMode(0L); RoutinesView.ROUTINES -> onEditRule(0L); RoutinesView.MACROS -> onEditMacro(0L) } },
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                text = { Text("Routine") },
+                text = { Text(view.single) },
                 shape = dev.lilrajoo.routines.ui.theme.Radii.card,
             )
         },
     ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+        ViewSwitch(view) { view = it }
         LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
+            Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item(key = "modes-label") { SectionLabel("Modes") }
-            item(key = "modes") {
-                TileGrid(columns = 2, items = modes + AddTile) { item, m ->
-                    if (item is ModeEntity) {
-                        val on = active?.modeId == item.id
-                        GradientTile(
-                            item.name, if (on) "On" else "Off", item.color, item.icon, on, m, height = 92,
-                            onClick = { toggleMode(container, item.id, notify) },
-                            onLongClick = { onEditMode(item.id) },
-                        )
-                    } else {
-                        AddTileBox("New mode", m, height = 92) { onEditMode(0L) }
+            if (view == RoutinesView.MODES) {
+                if (modes.isEmpty()) item(key = "modes-empty") { EmptyHint("No modes yet", "A mode changes several settings while it is on, and puts them back when it ends.") }
+                item(key = "modes") {
+                    TileGrid(columns = 2, items = modes) { item, m ->
+                        if (item is ModeEntity) {
+                            val on = active?.modeId == item.id
+                            GradientTile(
+                                item.name, if (on) "On" else "Off", item.color, item.icon, on, m, height = 92,
+                                onClick = { toggleMode(container, item.id, notify) },
+                                onLongClick = { onEditMode(item.id) },
+                            )
+                        }
                     }
                 }
             }
-            val list = automations
-            if (list != null && list.isEmpty()) {
-                item(key = "empty") {
-                    Text(
-                        "No routines yet",
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(top = 16.dp),
-                    )
+            if (view == RoutinesView.MACROS) {
+                if (macros.isEmpty()) item(key = "macros-empty") { EmptyHint("No macros yet", "A macro is a set of actions you run with one tap.") }
+                item(key = "macros") {
+                    TileGrid(columns = 3, items = macros) { item, m ->
+                        if (item is dev.lilrajoo.routines.data.RuleEntity) {
+                            GradientTile(item.name, null, item.color, item.icon, true, m, height = 78,
+                                onClick = { dev.lilrajoo.routines.ui.home.runMacro(context, container, item, notify) },
+                                onLongClick = { onEditMacro(item.id) })
+                        }
+                    }
                 }
+            }
+            val list = if (view == RoutinesView.ROUTINES) automations else emptyList()
+            if (view == RoutinesView.ROUTINES && list != null && list.isEmpty()) {
+                item(key = "empty") { EmptyHint("No routines yet", "A routine runs actions by itself when something happens.") }
             }
             groupByCategory(list.orEmpty()) { it.category }.forEach { (category, rules) ->
                 val isCollapsed = collapsed[category] == true
@@ -167,5 +182,33 @@ fun RulesScreen(
                 }
             }
         }
+        }
+    }
+}
+
+/** The three things this tab manages; [single] is the name used on the add button. */
+enum class RoutinesView(val label: String, val single: String) {
+    MODES("Modes", "Mode"), ROUTINES("Routines", "Routine"), MACROS("Macros", "Macro")
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ViewSwitch(selected: RoutinesView, onSelect: (RoutinesView) -> Unit) {
+    androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        RoutinesView.entries.forEachIndexed { index, v ->
+            SegmentedButton(
+                selected = v == selected,
+                onClick = { onSelect(v) },
+                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(index, RoutinesView.entries.size),
+            ) { Text(v.label) }
+        }
+    }
+}
+
+@Composable
+private fun EmptyHint(title: String, text: String) {
+    androidx.compose.foundation.layout.Column(Modifier.padding(top = 16.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
