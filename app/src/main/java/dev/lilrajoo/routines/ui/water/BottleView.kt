@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -46,7 +47,8 @@ fun BottleView(fraction: Float, modifier: Modifier = Modifier) {
         animationSpec = infiniteRepeatable(tween(2800, easing = LinearEasing), RepeatMode.Restart),
         label = "wavePhase",
     )
-    val water = MaterialTheme.colorScheme.primary
+    // Always water-blue, whatever the colour theme; a touch lighter on dark surfaces.
+    val water = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFF4FC3F7) else Color(0xFF1E9BE0)
     val outline = MaterialTheme.colorScheme.outline
 
     val cap = MaterialTheme.colorScheme.secondary
