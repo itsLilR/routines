@@ -46,6 +46,7 @@ import dev.lilrajoo.routines.ui.blocks.refs
 import dev.lilrajoo.routines.ui.blocks.rememberParamOptions
 import dev.lilrajoo.routines.ui.blocks.ruleDraftSaver
 import dev.lilrajoo.routines.ui.rules.RuleDraft
+import dev.lilrajoo.routines.ui.rules.RuleTemplates
 import dev.lilrajoo.routines.ui.rules.toDraft
 import dev.lilrajoo.routines.ui.rules.toEntity
 import dev.lilrajoo.routines.ui.rules.validateRule
@@ -80,6 +81,7 @@ fun AutomationEditorScreen(
     container: AppContainer,
     ruleId: Long,
     kind: RuleKind,
+    templateId: String? = null,
     onDone: () -> Unit,
     notify: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -90,8 +92,10 @@ fun AutomationEditorScreen(
     val options = rememberParamOptions(container)
     val refs = remember(options) { options.refs() }
 
-    var draft by rememberSaveable(ruleId, stateSaver = ruleDraftSaver(registry)) {
-        mutableStateOf<RuleDraft?>(if (ruleId == 0L) RuleDraft.empty(kind) else null)
+    var draft by rememberSaveable(ruleId, templateId, stateSaver = ruleDraftSaver(registry)) {
+        mutableStateOf<RuleDraft?>(
+            if (ruleId == 0L) RuleTemplates.firstOrNull { it.id == templateId }?.toDraft(registry) ?: RuleDraft.empty(kind) else null,
+        )
     }
     var loadFailed by rememberSaveable(ruleId) { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }

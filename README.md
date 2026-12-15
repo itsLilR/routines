@@ -29,7 +29,7 @@ Routines is built around three ideas: **modes** you switch on and off, **macros*
 | 🧱 | **Resizable widget** | A home-screen widget that grows from a one-tap button to a full bottle view |
 | 💾 | **Auto-backup file** | Pick a folder and Routines keeps `routines-backup.json` up to date after every change. It survives uninstalling, so a reinstall can restore everything |
 | ⬆️ | **In-app updater** | Check for new releases and install them from About |
-| 🎨 | **Expressive theme** | Google Sans Flex type, rounder shapes and a tinted accent colour per category (water, place, network, mode, battery, sound). Colours come from your wallpaper (Material You) or a fixed Routines palette you can pick in Settings |
+| 🎨 | **Expressive theme** | Google Sans Flex type, rounder shapes and a tinted accent colour per category (water, place, network, mode, battery, sound). **Follow phone** uses your wallpaper colours (Material You); **Light** (*Sunset*, burnt orange on warm cream) and **Dark** (*Midnight*, soft periwinkle on deep navy) use our own palettes |
 | 🧩 | **Modular blocks** | Triggers, conditions and actions are plug-ins; adding one is a single new file |
 
 ## 📱 Screens
@@ -47,11 +47,11 @@ Routines is built around three ideas: **modes** you switch on and off, **macros*
   </tr>
 </table>
 
-> The images above are **rendered replicas** of the app's screens, built as HTML from the real Compose layouts with sample data (see [`docs/readme/screens`](docs/readme/screens)). They are not device screenshots. They show the fixed *Routines palette*; by default the app takes its colours from your phone's wallpaper (Material You), so on your phone they follow your wallpaper.
+> The images above are **rendered replicas** of the app's screens, built as HTML from the real Compose layouts with sample data (see [`docs/readme/screens`](docs/readme/screens)). They are not device screenshots. They show the Light (*Sunset*) theme. With the theme set to **Follow phone**, the app takes its colours from your wallpaper (Material You) instead.
 
 ## 🧩 Blocks
 
-Everything an automation, macro or mode does is a block. The lists below are what v1.0 ships with.
+Everything an automation, macro or mode does is a block. The lists below are what the current version ships with.
 
 ### Triggers (When)
 
@@ -60,6 +60,7 @@ Everything an automation, macro or mode does is a block. The lists below are wha
 | **Arrive at place** | You arrive at one of your places |
 | **Leave place** | You leave a place |
 | **At time** | A set time of day is reached |
+| **Bluetooth connected / disconnected** | A Bluetooth device (any, or one you name) connects or disconnects |
 
 ### Conditions (Only if)
 
@@ -132,15 +133,9 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 ## 🗺️ Roadmap
 
 - [x] **v1.0:** modes, macros, When → Do → Only if automations, Home dashboard, places with multiple areas, water tracker with bottle, widget and live notification, auto-backup, in-app updater
-- [x] **v1.0.1:** expressive theme: new font, shapes, category accents and a wallpaper / Routines palette colour option
-- [ ] **v1.1:** turn location on/off (needs a one-time `adb` grant, below), Wi-Fi, Bluetooth-device and charger triggers, and templates
+- [x] **v1.0.1:** expressive theme: new font, shapes and category accents; Light is Sunset, Dark is Midnight, Follow phone uses Material You
+- [x] **v1.1:** Bluetooth-device triggers and one-tap automation templates. Anything that needs an `adb` grant (turning location on/off) or that Android can't deliver reliably to a background app (Wi-Fi and charger triggers) is left out on purpose
 - [ ] **v1.2:** Quick Settings tile and a modes widget
-
-The v1.1 location switch needs a permission Android only lets you grant over USB debugging, once:
-
-```
-adb shell pm grant dev.lilrajoo.routines android.permission.WRITE_SECURE_SETTINGS
-```
 
 ## 🛠️ Building from source
 
