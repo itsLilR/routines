@@ -145,7 +145,7 @@ class MainActivity : ComponentActivity() {
                     val snackbar = remember { SnackbarHostState() }
                     val uiScope = rememberCoroutineScope()
                     val notify: (String) -> Unit = { msg -> uiScope.launch { snackbar.showSnackbar(msg) } }
-                    fun editMacro(id: Long) { editingTemplate = null; editingRuleId = id; editingKind = RuleKind.MACRO; sub = Sub.RuleEditor }
+                    fun editMacro(id: Long, template: String? = null) { editingTemplate = template; editingRuleId = id; editingKind = RuleKind.MACRO; sub = Sub.RuleEditor }
                     fun editAutomation(id: Long, template: String? = null) { editingTemplate = template; editingRuleId = id; editingKind = RuleKind.AUTOMATION; sub = Sub.RuleEditor }
 
                     // "Welcome back" once, on a fresh install, before setup: restore a backup or start fresh.
@@ -246,10 +246,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                     HomeScreen(
                                         container,
-                                        onNewMacro = { editMacro(0L) },
                                         onEditMacro = { id -> editMacro(id) },
-                                        onNewAutomation = { editAutomation(0L) },
-                                        onNewFromTemplate = { t -> editAutomation(0L, t) },
                                         onEditAutomation = { id -> editAutomation(id) },
                                         notify = notify,
                                         modifier = Modifier.weight(1f),
@@ -259,6 +256,8 @@ class MainActivity : ComponentActivity() {
                                     container,
                                     onOpenPlaces = { sub = Sub.Places },
                                     onEditRule = { id -> editAutomation(id) },
+                                    onEditMacro = { id -> editMacro(id) },
+                                    onNewMacroFromTemplate = { t -> editMacro(0L, t) },
                                     onEditMode = { id -> editingModeTemplate = null; editingModeId = id; sub = Sub.ModeEditor },
                                     onNewRoutineFromTemplate = { t -> editAutomation(0L, t) },
                                     onNewModeFromTemplate = { t -> editingModeTemplate = t; editingModeId = 0L; sub = Sub.ModeEditor },

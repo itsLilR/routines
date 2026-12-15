@@ -37,7 +37,7 @@ Routines is built around three ideas: **modes** you switch on and off, **macros*
 <table>
   <tr>
     <td align="center"><img src="docs/readme/home.png" width="240" alt="Home dashboard"><br><sub><b>Home</b><br>Right now, macros, routines</sub></td>
-    <td align="center"><img src="docs/readme/routines.png" width="240" alt="Routines list with mode tiles"><br><sub><b>Routines</b><br>Modes and grouped routines</sub></td>
+    <td align="center"><img src="docs/readme/routines.png" width="240" alt="Routines tab with Modes, Routines and Macros views"><br><sub><b>Routines</b><br>Modes · Routines · Macros, each with its own + and Templates</sub></td>
     <td align="center"><img src="docs/readme/automation-editor.png" width="240" alt="Routine editor"><br><sub><b>Routine editor</b><br>① When · ② Do · ③ Only if</sub></td>
   </tr>
   <tr>
@@ -153,6 +153,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.1.4:** battery-level triggers and a low-battery power-saving template pair (VPN off, dimmer screen, back to normal once recharged). Turning location or Battery Saver on and off needs an `adb` grant, so those are not included
 - [x] **v1.2.0:** more *Only if* conditions, new actions, battery-level triggers and 16 routine templates
 - [x] **v1.2.1:** "automations" are now called **routines** everywhere, plus 6 ready-made **mode** templates (Focus, Night, Cinema, Driving, Power saver, Work). Templates are in the Routines tab
+- [x] **v1.2.3:** Home now only shows your macros and routines. Creating and templates moved to the Routines tab, which switches between Modes, Routines and Macros
 - [ ] **v1.3:** Quick Settings tile and a modes widget
 
 ## 🛠️ Building from source
