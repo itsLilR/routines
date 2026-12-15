@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,6 +57,9 @@ import dev.lilrajoo.routines.system.Ringer
 import dev.lilrajoo.routines.ui.automations.afterRulesChanged
 import dev.lilrajoo.routines.ui.blocks.gradientFor
 import dev.lilrajoo.routines.ui.blocks.iconFor
+import dev.lilrajoo.routines.ui.theme.Accent
+import dev.lilrajoo.routines.ui.theme.Radii
+import dev.lilrajoo.routines.ui.theme.RoutinesAccents
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -206,6 +210,7 @@ fun SectionLabel(text: String) {
     Text(
         text.uppercase(),
         style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(top = 12.dp, bottom = 2.dp, start = 4.dp),
     )
@@ -215,7 +220,7 @@ fun SectionLabel(text: String) {
 private fun ActiveModeCard(mode: ModeEntity, since: Long, onTurnOff: () -> Unit) {
     val (a, b) = gradientFor(mode.color)
     Row(
-        Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(a, b)), RoundedCornerShape(20.dp)).padding(14.dp),
+        Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(a, b)), Radii.hero).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(iconFor(mode.icon), contentDescription = null, tint = Color.White)
@@ -236,43 +241,53 @@ private fun StatusGrid(s: LiveStatus) {
         null -> "Unknown"
     }
     val cells = listOf(
-        "Battery" to (s.batteryPct?.let { "$it%" + if (s.charging) " · charging" else "" } ?: "Unknown"),
-        "Wi-Fi" to if (!s.networkKnown) "Unavailable" else (s.wifiName ?: "Not connected"),
-        "Place" to (s.placeName?.let { "At $it" } ?: "Not at a place"),
-        "Location" to if (s.locationOn) "On" else "Off",
-        "VPN" to if (!s.networkKnown) "Unavailable" else if (s.vpnOn) "Connected" else "Off",
-        "Ringer" to ringer,
+        Triple("Battery", s.batteryPct?.let { "$it%" + if (s.charging) " · charging" else "" } ?: "Unknown", Accent.BATTERY),
+        Triple("Wi-Fi", if (!s.networkKnown) "Unavailable" else (s.wifiName ?: "Not connected"), Accent.NETWORK),
+        Triple("Place", s.placeName?.let { "At $it" } ?: "Not at a place", Accent.PLACE),
+        Triple("Location", if (s.locationOn) "On" else "Off", Accent.PLACE),
+        Triple("VPN", if (!s.networkKnown) "Unavailable" else if (s.vpnOn) "Connected" else "Off", Accent.NETWORK),
+        Triple("Ringer", ringer, Accent.SOUND),
     )
     cells.chunked(2).forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { (label, value) ->
-                InfoCard(label, value, Modifier.weight(1f)) {
+            row.forEach { (label, value, accent) ->
+                InfoCard(label, value, accent, Modifier.weight(1f)) {
                     if (label == "Battery" && s.batteryPct != null) {
-                        LinearProgressIndicator(progress = { s.batteryPct / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                        AccentProgress(s.batteryPct / 100f, accent)
                     }
                 }
             }
         }
     }
-    InfoCard("Water today", "${s.waterMl} / ${s.waterGoalMl} ml", Modifier.fillMaxWidth()) {
+    InfoCard("Water today", "${s.waterMl} / ${s.waterGoalMl} ml", Accent.WATER, Modifier.fillMaxWidth()) {
         if (s.waterGoalMl > 0) {
-            LinearProgressIndicator(
-                progress = { (s.waterMl.toFloat() / s.waterGoalMl).coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-            )
+            AccentProgress((s.waterMl.toFloat() / s.waterGoalMl).coerceIn(0f, 1f), Accent.WATER)
         }
     }
 }
 
 @Composable
-private fun InfoCard(label: String, value: String, modifier: Modifier, extra: @Composable () -> Unit = {}) {
-    Card(modifier, shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun InfoCard(label: String, value: String, accent: Accent, modifier: Modifier, extra: @Composable () -> Unit = {}) {
+    val tones = RoutinesAccents[accent]
+    Card(modifier, shape = Radii.card, colors = CardDefaults.cardColors(containerColor = tones.container, contentColor = tones.onContainer)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = tones.onContainer.copy(alpha = 0.75f))
+            Text(value, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             extra()
         }
     }
+}
+
+@Composable
+private fun AccentProgress(fraction: Float, accent: Accent) {
+    val tones = RoutinesAccents[accent]
+    LinearProgressIndicator(
+        progress = { fraction },
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(6.dp),
+        color = tones.strong,
+        trackColor = tones.onContainer.copy(alpha = 0.15f),
+        strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
+    )
 }
 
 /** Marker for the dashed "＋ New …" tile at the end of a grid. */
@@ -310,7 +325,7 @@ fun GradientTile(
     val fg = if (on) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         modifier.height(height.dp)
-            .background(bg, RoundedCornerShape(20.dp))
+            .background(bg, Radii.tile)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = "Edit")
             .padding(12.dp),
         verticalArrangement = Arrangement.SpaceBetween,
@@ -327,7 +342,7 @@ fun GradientTile(
 fun AddTileBox(label: String, modifier: Modifier, height: Int, onClick: () -> Unit) {
     Box(
         modifier.height(height.dp)
-            .border(1.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
+            .border(1.5.dp, MaterialTheme.colorScheme.outlineVariant, Radii.tile)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -342,7 +357,7 @@ fun AddTileBox(label: String, modifier: Modifier, height: Int, onClick: () -> Un
 fun AutomationCard(rule: RuleEntity, subtitle: String, onClick: () -> Unit, onToggle: (Boolean) -> Unit) {
     Card(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
+        shape = Radii.card,
         colors = CardDefaults.cardColors(),
         modifier = Modifier.fillMaxWidth(),
     ) {
