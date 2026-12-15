@@ -6,6 +6,7 @@ import dev.lilrajoo.routines.engine.blocks.registerDeviceBlocks
 import dev.lilrajoo.routines.engine.blocks.registerNotifyBlock
 import dev.lilrajoo.routines.engine.blocks.registerExtraActions
 import dev.lilrajoo.routines.engine.blocks.registerPlaceBlocks
+import dev.lilrajoo.routines.engine.blocks.registerRoutineBlocks
 import dev.lilrajoo.routines.engine.blocks.registerStateConditions
 import dev.lilrajoo.routines.engine.blocks.PhoneState
 import dev.lilrajoo.routines.system.Ringer
@@ -31,6 +32,7 @@ class TemplatesTest {
         registerPlaceBlocks(it)
         registerTimeBlocks(it)
         registerDeviceBlocks(it)
+        registerRoutineBlocks(it, { _ -> }, { error("unused") }, { error("unused") })
         registerExtraActions(it) { _, _, _ -> 200 }
         registerStateConditions(it, object : PhoneState {
             override fun batteryPct() = 50
@@ -87,6 +89,18 @@ class TemplatesTest {
     @Test fun modeChangesAreAllRestorable() {
         for (t in ModeTemplates) for ((id, _) in t.changes) {
             assertTrue("${t.id}: $id can't be undone when the mode ends", registry.spec(id)!!.restorable)
+        }
+    }
+
+    @Test fun macroTemplatesAreValidMacrosWithUniqueIds() {
+        val all = (RuleTemplates + MacroTemplates).map { it.id }
+        assertEquals(all.size, all.toSet().size)
+        for (t in MacroTemplates) {
+            val d = t.toDraft(registry)
+            assertEquals("${t.id} kind", dev.lilrajoo.routines.engine.RuleKind.MACRO, d.kind)
+            assertEquals("${t.id} actions", t.actions.size, d.actions.size)
+            assertTrue("${t.id}: ${validateRule(d, Refs())}", validateRule(d, Refs()).isEmpty())
+            assertTrue("${t.id} needs a colour and icon", d.color != 0 && d.icon.isNotEmpty())
         }
     }
 }

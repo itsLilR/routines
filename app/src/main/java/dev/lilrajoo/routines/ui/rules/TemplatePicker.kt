@@ -17,9 +17,15 @@ import androidx.compose.ui.unit.dp
 import dev.lilrajoo.routines.ui.home.SectionLabel
 import dev.lilrajoo.routines.ui.modes.ModeTemplates
 
-/** Lists the routine templates, and the mode templates too when [onPickMode] is given. */
+/** Lists the templates for each kind that has a pick callback; section headings show only when more than one kind is listed. */
 @Composable
-fun TemplatePicker(onPickRoutine: (String) -> Unit, onDismiss: () -> Unit, onPickMode: ((String) -> Unit)? = null) {
+fun TemplatePicker(
+    onDismiss: () -> Unit,
+    onPickRoutine: ((String) -> Unit)? = null,
+    onPickMode: ((String) -> Unit)? = null,
+    onPickMacro: ((String) -> Unit)? = null,
+) {
+    val several = listOfNotNull(onPickRoutine, onPickMode, onPickMacro).size > 1
     @Composable
     fun row(name: String, description: String, onClick: () -> Unit) {
         Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp)) {
@@ -32,11 +38,17 @@ fun TemplatePicker(onPickRoutine: (String) -> Unit, onDismiss: () -> Unit, onPic
         title = { Text("Start from a template") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (onPickMode != null) SectionLabel("Routines")
-                RuleTemplates.forEach { t -> row(t.name, t.description) { onPickRoutine(t.id) } }
+                if (onPickRoutine != null) {
+                    if (several) SectionLabel("Routines")
+                    RuleTemplates.forEach { t -> row(t.name, t.description) { onPickRoutine(t.id) } }
+                }
                 if (onPickMode != null) {
-                    SectionLabel("Modes")
+                    if (several) SectionLabel("Modes")
                     ModeTemplates.forEach { t -> row(t.name, t.description) { onPickMode(t.id) } }
+                }
+                if (onPickMacro != null) {
+                    if (several) SectionLabel("Macros")
+                    MacroTemplates.forEach { t -> row(t.name, t.description) { onPickMacro(t.id) } }
                 }
             }
         },
