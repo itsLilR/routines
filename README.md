@@ -155,7 +155,6 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.2.1:** 6 ready-made **mode** templates (Focus, Night, Cinema, Driving, Power saver, Work)
 - [x] **v1.2.3:** Home now only shows your macros and automations. Creating and templates moved to the new **Automate** tab, which switches between Modes, Automations and Macros
 - [x] **v1.3.0:** templates are a full, searchable page; a **Quick Settings tile** (tap steps through your modes, then off) and a **Modes widget** (up to four modes, tap to switch). Add the tile from the Quick Settings edit screen
-- [ ] **v1.3:** Quick Settings tile and a modes widget
 
 ## 🛠️ Building from source
 
