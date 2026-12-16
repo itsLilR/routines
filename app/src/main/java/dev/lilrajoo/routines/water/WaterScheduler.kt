@@ -8,56 +8,42 @@ import kotlin.random.Random
 
 /** Decides when the next "drink water" reminder fires. Pure; no Android imports. */
 object WaterScheduler {
-    private const val MAX_BLOCKS = 48
+    const val DEFAULT_MIN_GAP_MIN = 45
+    const val DEFAULT_EXTRA_MIN = 30
 
     /**
-     * One reminder per clock-hour block, at a random second inside the block, at least [minGap]
-     * after [lastEvent] (a drink or a reminder) and never before [now]. A block outside
-     * [windowStart, windowEnd) is skipped; past [windowEnd] the search jumps to [windowStart] the next day.
+     * At least [minGap] after [lastEvent] (a drink or a reminder) and never before [now], plus a random
+     * 0..[maxExtra] on top so the time is hard to predict. Outside [windowStart, windowEnd) the time moves
+     * to the next window start, with the random extra added again.
      */
     fun nextReminder(
         now: ZonedDateTime,
         lastEvent: ZonedDateTime?,
         windowStart: LocalTime,
         windowEnd: LocalTime,
-        minGap: Duration = Duration.ofMinutes(45),
+        minGap: Duration = Duration.ofMinutes(DEFAULT_MIN_GAP_MIN.toLong()),
+        maxExtra: Duration = Duration.ofMinutes(DEFAULT_EXTRA_MIN.toLong()),
         random: Random,
     ): ZonedDateTime {
         require(windowStart < windowEnd) { "windowStart must be before windowEnd" }
         val zone = now.zone
         val last = lastEvent?.withZoneSameInstant(zone)
-        val currentHour = now.truncatedTo(ChronoUnit.HOURS)
+        var base = now
+        if (last != null) base = maxOf(base, last.plus(minGap))
+        var candidate = base.truncatedTo(ChronoUnit.SECONDS).plusSeconds(1).plusSeconds(extra(maxExtra, random))
 
-        var block = if (last == null || last.isBefore(currentHour)) {
-            currentHour
-        } else {
-            last.truncatedTo(ChronoUnit.HOURS).plusHours(1)
-        }
+        val date = candidate.toLocalDate()
+        val time = candidate.toLocalTime()
+        if (time >= windowStart && time < windowEnd) return candidate
 
-        repeat(MAX_BLOCKS) {
-            val blockEnd = block.plusHours(1)
-            val time = block.toLocalTime()
-            if (time >= windowStart && time < windowEnd) {
-                var earliest = maxOf(block, now)
-                if (last != null) earliest = maxOf(earliest, last.plus(minGap))
-                if (earliest.nano > 0) earliest = earliest.truncatedTo(ChronoUnit.SECONDS).plusSeconds(1)
-                if (earliest.isBefore(blockEnd)) {
-                    val seconds = Duration.between(earliest, blockEnd).seconds
-                    return earliest.plusSeconds(random.nextLong(seconds))
-                }
-            }
-            block = nextBlock(block, windowStart, windowEnd)
-        }
-        error("No reminder slot found within $MAX_BLOCKS blocks")
+        val startDate = if (time < windowStart) date else date.plusDays(1)
+        candidate = ZonedDateTime.of(startDate, windowStart, zone).plusSeconds(extra(maxExtra, random))
+        val lastAllowed = ZonedDateTime.of(startDate, windowEnd, zone).minusSeconds(1)
+        return if (candidate.isAfter(lastAllowed)) lastAllowed else candidate
     }
 
-    private fun nextBlock(block: ZonedDateTime, windowStart: LocalTime, windowEnd: LocalTime): ZonedDateTime {
-        val next = block.plusHours(1)
-        val crossedMidnight = next.toLocalDate() != block.toLocalDate()
-        return if (!crossedMidnight && next.toLocalTime() >= windowEnd) {
-            ZonedDateTime.of(next.toLocalDate().plusDays(1), windowStart, next.zone)
-        } else {
-            next
-        }
+    private fun extra(maxExtra: Duration, random: Random): Long {
+        val s = maxExtra.seconds
+        return if (s <= 0) 0 else random.nextLong(s + 1)
     }
 }
