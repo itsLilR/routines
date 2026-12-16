@@ -96,8 +96,8 @@ Actions that change a setting (ringer, Do Not Disturb, volume, brightness, rotat
 
 ## 💧 Water reminders
 
-- One reminder per clock hour, at a **random minute**
-- Never sooner than **45 minutes** after your last drink
+- Never sooner than a **minimum gap** after your last drink or reminder (default 45 minutes)
+- Plus a **random extra** on top (default up to 30 minutes), so it is hard to predict. Both are sliders under Water settings → Reminder timing
 - Missed one? It waits for the **next hour** without nagging
 - Only active where and when you choose (for example at Work or School)
 - The notification's **Drank** button logs the amount in one tap
@@ -157,6 +157,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.3.0:** templates are a full, searchable page; a **Quick Settings tile** (tap steps through your modes, then off) and a **Modes widget** (up to four modes, tap to switch). Add the tile from the Quick Settings edit screen
 - [x] **v1.3.3:** preview images for the Water and Modes widgets in the widget picker
 - [x] **v1.3.4:** new app icon (three linked nodes, matching When → Do → Only if)
+- [x] **v1.3.5:** water reminder timing is a setting: minimum gap plus a random extra
 
 ## 🛠️ Building from source
 

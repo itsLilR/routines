@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -74,6 +75,7 @@ fun WaterSettingsScreen(container: AppContainer, onBack: () -> Unit, modifier: M
             GoalSection(container)
             QuickAmountsSection(container)
             WindowSection(container)
+            TimingSection(container)
             PlacesSection(container)
             LiveCardSection(container)
             TodaySection(container)
@@ -207,6 +209,53 @@ private fun WindowSection(container: AppContainer) {
         if (error) {
             Text("The end must be later than the start.", color = MaterialTheme.colorScheme.error)
         }
+    }
+}
+
+@Composable
+private fun TimingSection(container: AppContainer) {
+    val context = LocalContext.current
+    val savedGap by container.settings.reminderMinGapMin.collectAsState(initial = 45)
+    val savedExtra by container.settings.reminderExtraMin.collectAsState(initial = 30)
+    var gap by remember(savedGap) { mutableStateOf(savedGap.toFloat()) }
+    var extra by remember(savedExtra) { mutableStateOf(savedExtra.toFloat()) }
+
+    fun save() {
+        val g = gap.toInt()
+        val e = extra.toInt()
+        container.appScope.launch {
+            try {
+                container.settings.setReminderTiming(g, e)
+                WaterReminders.scheduleNext(context)
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (ex: Exception) {
+                Log.e("WaterSettings", "Saving the reminder timing failed", ex)
+            }
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SectionTitle("Reminder timing")
+        Text("Minimum time between reminders: ${timingLabel(gap.toInt())}")
+        Slider(value = gap, onValueChange = { gap = Math.round(it / 5f) * 5f }, onValueChangeFinished = { save() }, valueRange = 15f..240f)
+        Text("Random extra on top: up to ${timingLabel(extra.toInt())}")
+        Slider(value = extra, onValueChange = { extra = Math.round(it / 5f) * 5f }, onValueChangeFinished = { save() }, valueRange = 0f..120f)
+        Text(
+            "Next reminder comes ${timingLabel(gap.toInt())} to ${timingLabel(gap.toInt() + extra.toInt())} after your last drink or reminder.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+/** 45 -> "45 min", 90 -> "1 h 30 min", 120 -> "2 h". */
+fun timingLabel(minutes: Int): String {
+    val h = minutes / 60
+    val m = minutes % 60
+    return when {
+        h == 0 -> "$m min"
+        m == 0 -> "$h h"
+        else -> "$h h $m min"
     }
 }
 
