@@ -35,6 +35,8 @@ object WaterReminders {
             lastEvent = last,
             windowStart = settings.windowStart.first(),
             windowEnd = settings.windowEnd.first(),
+            minGap = java.time.Duration.ofMinutes(settings.reminderMinGapMin.first().toLong()),
+            maxExtra = java.time.Duration.ofMinutes(settings.reminderExtraMin.first().toLong()),
             random = Random.Default,
         )
         val trigger = next.toInstant().toEpochMilli()

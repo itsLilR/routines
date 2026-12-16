@@ -31,6 +31,8 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
     private val quickAmountsKey = stringPreferencesKey("quick_amounts_ml")
     private val windowStartKey = intPreferencesKey("window_start_min")
     private val windowEndKey = intPreferencesKey("window_end_min")
+    private val reminderGapKey = intPreferencesKey("reminder_min_gap_min")
+    private val reminderExtraKey = intPreferencesKey("reminder_extra_min")
     private val waterPlacesKey = stringSetPreferencesKey("water_place_ids")
     private val insideAreasKey = stringPreferencesKey("inside_place_areas")
     private val lastWaterEventKey = longPreferencesKey("last_water_event_millis")
@@ -52,6 +54,23 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
         MapSerializer(Long.serializer(), SetSerializer(Long.serializer()))
 
     val goalMl: Flow<Int> = dataStore.data.map { it[goalKey] ?: DEFAULT_GOAL_ML }
+
+    /** Minimum minutes between water reminders. */
+    val reminderMinGapMin: Flow<Int> = dataStore.data.map {
+        (it[reminderGapKey] ?: dev.lilrajoo.routines.water.WaterScheduler.DEFAULT_MIN_GAP_MIN).coerceIn(15, 240)
+    }
+
+    /** Up to this many random minutes are added on top of the minimum gap. */
+    val reminderExtraMin: Flow<Int> = dataStore.data.map {
+        (it[reminderExtraKey] ?: dev.lilrajoo.routines.water.WaterScheduler.DEFAULT_EXTRA_MIN).coerceIn(0, 120)
+    }
+
+    suspend fun setReminderTiming(minGapMin: Int, extraMin: Int) {
+        dataStore.edit {
+            it[reminderGapKey] = minGapMin.coerceIn(15, 240)
+            it[reminderExtraKey] = extraMin.coerceIn(0, 120)
+        }
+    }
 
     val quickAmountsMl: Flow<List<Int>> = dataStore.data.map { prefs ->
         decodeQuickAmounts(prefs[quickAmountsKey])
