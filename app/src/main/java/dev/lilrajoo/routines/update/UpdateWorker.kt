@@ -84,7 +84,20 @@ private fun postNotification(context: Context, info: UpdateInfo): Boolean {
     val notification = Notification.Builder(context, NotificationChannels.UPDATES)
         .setSmallIcon(android.R.drawable.stat_sys_download_done)
         .setContentTitle("Routines v${info.version} is available")
+        .setContentText("Tap to update, or see what's new")
         .setContentIntent(pending)
+        .addAction(
+            Notification.Action.Builder(
+                null,
+                "See changelog",
+                PendingIntent.getActivity(
+                    context,
+                    UpdateScheduler.notificationId() + 1,
+                    Intent(Intent.ACTION_VIEW, android.net.Uri.parse(changelogUrl(info))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                ),
+            ).build(),
+        )
         .setAutoCancel(true)
         .build()
     context.getSystemService(NotificationManager::class.java).notify(UpdateScheduler.notificationId(), notification)

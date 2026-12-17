@@ -151,7 +151,7 @@ Tap an amount to log it instantly. Tap anywhere else to open the water screen.
 1. Open the [**latest release**](../../releases/latest) on your phone
 2. Download the `.apk` and open it
 3. Allow installs from your browser if Android asks
-4. To update, use **Settings → About → Check for updates** (or turn on *Check automatically*) and tap **Download & install**. You can also repeat the steps above. Your data is kept either way, because every release is signed with the same key
+4. To update, use **Settings → About → Check for updates** (or turn on *Check automatically*) and tap **Download & install**. The update notification and dialog have a **See changelog** link to that version's release notes. You can also repeat the steps above. Your data is kept either way, because every release is signed with the same key
 
 Because the auto-backup file lives in a folder you choose, a fresh install can offer to **restore from it** on first launch.
 
@@ -193,6 +193,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.3.11:** run macros from the home screen: pinned shortcuts, app-icon shortcuts and a Macros widget
 - [x] **v1.3.12:** Run now in the automation editor, and the Log says why an automation was skipped
 - [x] **v1.3.13:** animations: bottle and totals, growing chart bars, list changes, pressed tiles, screen transitions
+- [x] **v1.3.14:** See changelog link in the update notification and update dialog
 
 ## 🛠️ Building from source
 

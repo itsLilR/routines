@@ -130,4 +130,20 @@ class UpdateLogicTest {
         assertEquals(CheckResult.NoApk, evaluateRelease(json, "0.4.0"))
         assertEquals(CheckResult.UpToDate, evaluateRelease(json, "9.0.0"))
     }
+
+    private fun info(url: String) = UpdateInfo("v1.3.11", "1.3.11", "", url, "https://github.com/x.apk", 1)
+
+    @Test
+    fun `changelog link uses the release page`() {
+        val url = "https://github.com/lilrajoo/routines/releases/tag/v1.3.11"
+        org.junit.Assert.assertEquals(url, changelogUrl(info(url)))
+    }
+
+    @Test
+    fun `changelog link falls back to the tag page for anything else`() {
+        val fallback = "https://github.com/lilrajoo/routines/releases/tag/v1.3.11"
+        for (bad in listOf("", "http://github.com/lilrajoo/routines/releases/tag/v1.3.11", "https://evil.example/releases", "https://github.com/someone/else/releases/1", "not a url")) {
+            org.junit.Assert.assertEquals(bad, fallback, changelogUrl(info(bad)))
+        }
+    }
 }

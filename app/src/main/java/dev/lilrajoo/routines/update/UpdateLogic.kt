@@ -39,6 +39,17 @@ private val APK_NAME = Regex("^routines-v.+\\.apk$")
 
 private val ALLOWED_HOSTS = setOf("github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com")
 
+/**
+ * The release page with that version's changelog: the release's own GitHub link when it is a plain https
+ * github.com page of this repo, otherwise the page built from the tag.
+ */
+fun changelogUrl(info: UpdateInfo): String {
+    val fallback = "https://github.com/lilrajoo/routines/releases/tag/${info.tag}"
+    val uri = try { URI(info.htmlUrl) } catch (e: Exception) { return fallback }
+    val ok = uri.scheme == "https" && uri.host == "github.com" && (uri.path ?: "").startsWith("/lilrajoo/routines/releases/")
+    return if (ok) info.htmlUrl else fallback
+}
+
 private fun parseVersion(raw: String): List<Int>? {
     val parts = raw.trim().removePrefix("v").split(".")
     if (parts.size != 3) return null
