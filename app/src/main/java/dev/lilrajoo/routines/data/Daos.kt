@@ -100,6 +100,9 @@ interface DrinkDao {
 
     @Query("DELETE FROM drinks WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Query("UPDATE drinks SET ml = :ml, timestampMillis = :timestampMillis WHERE id = :id")
+    suspend fun update(id: Long, ml: Int, timestampMillis: Long)
 }
 
 @Dao

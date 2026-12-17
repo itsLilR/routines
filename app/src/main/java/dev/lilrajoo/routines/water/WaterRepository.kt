@@ -30,6 +30,33 @@ class WaterRepository(
         return id
     }
 
+    /**
+     * Logs a drink you forgot, at an earlier time. It moves the reminder clock only when it is newer than the
+     * last drink or reminder, and it does not clear a showing reminder.
+     */
+    suspend fun logDrinkAt(ml: Int, at: ZonedDateTime): Long {
+        val millis = at.toInstant().toEpochMilli()
+        require(millis <= clock().toInstant().toEpochMilli()) { "a drink cannot be in the future" }
+        val id = dao.insert(DrinkEntity(timestampMillis = millis, ml = ml))
+        moveLastEventTo(millis)
+        onChanged()
+        return id
+    }
+
+    /** Changes a logged drink's amount or time. */
+    suspend fun edit(id: Long, ml: Int, at: ZonedDateTime) {
+        val millis = at.toInstant().toEpochMilli()
+        require(millis <= clock().toInstant().toEpochMilli()) { "a drink cannot be in the future" }
+        dao.update(id, ml, millis)
+        moveLastEventTo(millis)
+        onChanged()
+    }
+
+    private suspend fun moveLastEventTo(millis: Long) {
+        val last = state.lastWaterEvent()
+        if (last == null || millis > last) state.setLastWaterEvent(millis)
+    }
+
     /** Re-queries at each local midnight, so a long-lived collector never keeps showing yesterday. */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun todayDrinks(): Flow<List<DrinkEntity>> = dayBounds().flatMapLatest { (start, end) ->
