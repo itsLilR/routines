@@ -36,9 +36,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.lilrajoo.routines.AppContainer
+import dev.lilrajoo.routines.engine.AndroidBlockContext
 import dev.lilrajoo.routines.engine.Kind
 import dev.lilrajoo.routines.engine.RuleKind
 import dev.lilrajoo.routines.engine.TimeTriggerScheduler
+import dev.lilrajoo.routines.engine.unmetText
 import dev.lilrajoo.routines.ui.blocks.BlockSection
 import dev.lilrajoo.routines.ui.blocks.ColorPicker
 import dev.lilrajoo.routines.ui.blocks.IconPicker
@@ -102,6 +104,9 @@ fun AutomationEditorScreen(
     var busy by remember { mutableStateOf(false) }
     var error by rememberSaveable(ruleId) { mutableStateOf<String?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    // The saved version, to tell when "Run now" would not include the user's edits. Null until loaded.
+    var saved by remember(ruleId) { mutableStateOf<RuleDraft?>(null) }
+    var unmet by remember { mutableStateOf<List<String>?>(null) }
 
     LaunchedEffect(ruleId) {
         if (draft == null) {
@@ -113,7 +118,7 @@ fun AutomationEditorScreen(
                 Log.e(TAG, "Loading the rule failed", e)
                 null
             }
-            if (loaded == null) loadFailed = true else draft = loaded
+            if (loaded == null) loadFailed = true else { draft = loaded; saved = loaded }
         }
     }
 
@@ -139,6 +144,39 @@ fun AutomationEditorScreen(
                 error = SAVE_FAILED
                 busy = false
             }
+        }
+    }
+
+    /** Runs the saved automation's actions now, ignoring its triggers; reports through [notify]. */
+    fun runNow(name: String) {
+        container.appScope.launch {
+            val ok = try {
+                container.engine.run(ruleId, AndroidBlockContext(context, container.settings), cause = "Run now")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Run now failed", e)
+                false
+            }
+            notify(if (ok) "Ran $name" else "$name had problems \u2014 see Log")
+        }
+    }
+
+    fun requestRunNow(d: RuleDraft) {
+        if (saved != null && saved != d) {
+            notify("Save first \u2014 Run now uses the saved version")
+            return
+        }
+        scope.launch {
+            val failed = try {
+                container.engine.unmetConditions(ruleId, AndroidBlockContext(context, container.settings))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Checking conditions failed", e)
+                emptyList()
+            }
+            if (failed.isEmpty()) runNow(d.name) else unmet = failed
         }
     }
 
@@ -183,6 +221,9 @@ fun AutomationEditorScreen(
                         IconButton(enabled = !busy, onClick = { confirmDelete = true }) {
                             Icon(Icons.Filled.Delete, contentDescription = "Delete $noun")
                         }
+                    }
+                    if (ruleId != 0L && current != null && !isMacro) {
+                        TextButton(enabled = !busy, onClick = { requestRunNow(current) }) { Text("Run now") }
                     }
                     TextButton(
                         enabled = current != null && problems.isEmpty() && !busy,
@@ -258,6 +299,17 @@ fun AutomationEditorScreen(
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Spacer(Modifier.height(24.dp))
         }
+    }
+
+    unmet?.let { failed ->
+        val name = draft?.name.orEmpty()
+        AlertDialog(
+            onDismissRequest = { unmet = null },
+            title = { Text("Run now?") },
+            text = { Text(unmetText(failed) + ". Run its actions anyway?") },
+            confirmButton = { TextButton(onClick = { unmet = null; runNow(name) }) { Text("Run anyway") } },
+            dismissButton = { TextButton(onClick = { unmet = null }) { Text("Cancel") } },
+        )
     }
 
     if (confirmDelete) {

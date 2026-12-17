@@ -14,6 +14,7 @@ import dev.lilrajoo.routines.data.toRule
 import dev.lilrajoo.routines.engine.AndroidBlockContext
 import dev.lilrajoo.routines.engine.BlockRegistry
 import dev.lilrajoo.routines.engine.RuleEngine
+import dev.lilrajoo.routines.engine.describeBlock
 import dev.lilrajoo.routines.engine.blocks.MacroRunner
 import dev.lilrajoo.routines.engine.blocks.ModeSwitcher
 import dev.lilrajoo.routines.engine.blocks.registerAppBlocks
@@ -158,6 +159,7 @@ class AppContainer(context: Context) {
         },
         setLastRun = { id, millis, ok -> ruleDao.setLastRun(id, millis, ok) },
         storedIds = { ruleDao.all().map { it.id }.toSet() },
+        describe = { id, config -> registry.spec(id)?.let { describeBlock(it, config) } },
         log = { ruleName, result ->
             logDao.insert(
                 LogEntity(
