@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -150,6 +151,20 @@ fun SettingsScreen(
                     RadioButton(selected = option == mode, onClick = null)
                     Text(option.label, modifier = Modifier.padding(start = 12.dp))
                 }
+            }
+
+            val pureBlack by container.settings.pureBlack.collectAsState(initial = false)
+            Row(
+                Modifier.fillMaxWidth()
+                    .toggleable(value = pureBlack, onValueChange = { on -> scope.launch { container.settings.setPureBlack(on) } })
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Pure black (AMOLED)")
+                    Text("Dark theme on true black, easier on OLED screens and battery", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                androidx.compose.material3.Switch(checked = pureBlack, onCheckedChange = null)
             }
 
             SectionTitle("Colour theme")

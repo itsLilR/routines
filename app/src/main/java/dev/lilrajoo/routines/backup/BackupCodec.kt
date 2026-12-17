@@ -44,6 +44,8 @@ data class BackupFile(
     val theme: String,
     /** Colour source key; absent in files from before v1.0.1, which used the wallpaper. */
     val palette: String = AppTheme.DEFAULT.key,
+    /** Pure black dark theme; absent in files from before v2.0.0. */
+    val pureBlack: Boolean = false,
 )
 
 object BackupCodec {
