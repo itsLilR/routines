@@ -148,6 +148,12 @@ Tap an amount to log it instantly. Tap anywhere else to open the water screen.
 - **App-icon shortcuts:** long-press the app icon to run your first four macros.
 - **Macros widget:** add it from the widget picker; up to four macros as chips, tap one to run it.
 
+### 🆕 What's new after an update
+
+The first time you open the app after updating, a sheet shows that version's release notes, with a link to the full changelog. It shows once per version.
+
+<img src="docs/readme/whats-new.png" width="240" alt="What's new sheet">
+
 ## 📲 Install / update
 
 1. Open the [**latest release**](../../releases/latest) on your phone
@@ -200,6 +206,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.4.0:** best-streak record: tap the flame to see your current and best streak
 - [x] **v1.4.1:** going back from templates (or an editor) returns to Modes or Macros, whichever you came from
 - [x] **v1.4.2:** opening the app checks for an update (at most every 10 minutes) and offers it in a bar at the bottom
+- [x] **v1.5.0:** What's new sheet after each update, with the release notes and a changelog link
 
 ## 🛠️ Building from source
 
