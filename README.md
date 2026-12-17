@@ -113,6 +113,8 @@ Forgot to log one? Tap **Add earlier drink** to log it at any time in the last 7
 
 Every day you reach your water goal adds to your **streak**: a small flame and the day count in the top bar of Home and Water. The flame is grey while today is still open (the streak is safe until midnight) and lights up once you hit the goal. The first time you open the app each day, and again when you reach the goal, the flame flares up with sparks and the number rolls up, right in the top bar.
 
+Drinks logged from the widget or the reminder's **Drank** button count too; you never need to open the app to keep a streak going.
+
 Tap the flame to see your **best streak** ever (with a "New record!" note while you're on it). Each day is judged against the goal you had that day, so raising your goal never breaks a streak you already earned.
 
 <img src="docs/readme/streak.png" width="240" alt="Streak chip and celebration">
@@ -214,6 +216,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.5.1:** What's new is now a centred popup with OK
 - [x] **v1.6.0:** streak restores: save a streak after one missed day, 3 per month
 - [x] **v1.6.1:** battery: place arrive/leave checks are batched (up to 2 min late), and the battery-level check skips writing when nothing changed
+- [x] **v1.6.2:** the streak flame moves to the new day at midnight even if the app stays open
 
 ## 🛠️ Building from source
 
