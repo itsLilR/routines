@@ -23,6 +23,13 @@ data class WaterBackup(
     val windowEndMin: Int,
     val placeIds: List<Long>,
     val liveCard: Boolean,
+    // Added in v1.6.3; older files fall back to the defaults.
+    val reminderMinGapMin: Int = dev.lilrajoo.routines.water.WaterScheduler.DEFAULT_MIN_GAP_MIN,
+    val reminderExtraMin: Int = dev.lilrajoo.routines.water.WaterScheduler.DEFAULT_EXTRA_MIN,
+    /** [dev.lilrajoo.routines.water.GoalHistory] encoded; empty when never changed. */
+    val goalHistory: String = "",
+    /** [dev.lilrajoo.routines.water.StreakRestores] encoded. */
+    val streakRestores: String = "",
 )
 
 /** Rules, modes, places and areas keep their ids so ids stored inside block configs stay valid. The Log and the active mode are not included. */
@@ -80,6 +87,7 @@ object BackupCodec {
             w.quickAmountsMl.isEmpty() || w.quickAmountsMl.any { it <= 0 } -> "water quick amounts are invalid"
             w.windowStartMin !in 0 until day || w.windowEndMin !in 0 until day -> "reminder window is out of range"
             w.windowStartMin >= w.windowEndMin -> "reminder window must start before it ends"
+            w.reminderMinGapMin !in 15..240 || w.reminderExtraMin !in 0..120 -> "reminder timing is out of range"
             ThemeMode.entries.none { it.key == file.theme } -> "unknown theme '${file.theme}'"
             !AppTheme.isKnownKey(file.palette) -> "unknown colours '${file.palette}'"
             else -> null

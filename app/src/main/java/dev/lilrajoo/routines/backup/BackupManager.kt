@@ -222,6 +222,9 @@ class BackupManager(private val container: AppContainer, context: Context) {
         val s = container.settings
         val w = file.water
         s.setGoalMl(w.goalMl)
+        s.setReminderTiming(w.reminderMinGapMin, w.reminderExtraMin)
+        // After setGoalMl, so the restored history replaces the change it just recorded.
+        s.restoreStreakState(w.goalHistory, w.streakRestores)
         s.setQuickAmountsMl(w.quickAmountsMl)
         s.setWindow(
             LocalTime.of(w.windowStartMin / 60, w.windowStartMin % 60),
