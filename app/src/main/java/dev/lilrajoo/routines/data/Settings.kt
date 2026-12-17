@@ -161,6 +161,14 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
         dev.lilrajoo.routines.water.StreakRestores.decode(it[streakRestoresKey])
     }.distinctUntilChanged()
 
+    /** Puts back the goal history and used restores from a backup; blank values leave the current ones. */
+    suspend fun restoreStreakState(goalHistory: String, streakRestores: String) {
+        dataStore.edit {
+            if (goalHistory.isNotBlank()) it[goalHistoryKey] = goalHistory
+            if (streakRestores.isNotBlank()) it[streakRestoresKey] = streakRestores
+        }
+    }
+
     /** Saves [day] with one of this month's restores; does nothing when none are left. */
     suspend fun useStreakRestore(day: java.time.LocalDate, today: java.time.LocalDate = java.time.LocalDate.now()) {
         dataStore.edit {
@@ -200,6 +208,10 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
             windowEndMin = timeToMinutes(window.second),
             placeIds = decodePlaceIds(prefs[waterPlacesKey]).sorted(),
             liveCard = prefs[liveCardKey] ?: false,
+            reminderMinGapMin = (prefs[reminderGapKey] ?: dev.lilrajoo.routines.water.WaterScheduler.DEFAULT_MIN_GAP_MIN).coerceIn(15, 240),
+            reminderExtraMin = (prefs[reminderExtraKey] ?: dev.lilrajoo.routines.water.WaterScheduler.DEFAULT_EXTRA_MIN).coerceIn(0, 120),
+            goalHistory = prefs[goalHistoryKey].orEmpty(),
+            streakRestores = prefs[streakRestoresKey].orEmpty(),
         ).let { water ->
             Triple(
                 water,
