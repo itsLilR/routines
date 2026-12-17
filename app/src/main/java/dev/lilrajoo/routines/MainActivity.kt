@@ -4,6 +4,11 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.lifecycle.repeatOnLifecycle
+import dev.lilrajoo.routines.update.CheckResult
+import dev.lilrajoo.routines.update.UpdateClient
+import dev.lilrajoo.routines.update.openCheckDue
+import kotlinx.coroutines.flow.first
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
@@ -88,6 +93,10 @@ private enum class Tab(val label: String, val icon: ImageVector) {
 
 /** A screen opened from a tab; system back returns to that tab. */
 private enum class Sub { None, Places, RuleEditor, ModeEditor, Templates, WaterSettings, Log, About }
+
+/** When the app last looked for an update on coming to the front, and the tags already offered this run. */
+private var lastOpenUpdateCheck = 0L
+private val openUpdateOffered = mutableSetOf<String>()
 
 private const val EXTRA_TAB = "tab"
 private const val EXTRA_OPEN = "open"
@@ -209,6 +218,29 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.safeDrawingPadding(),
                         )
                         return@Surface
+                    }
+
+                    // Each time the app comes to the front (at most every 10 minutes), look for an update.
+                    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+                    LaunchedEffect(lifecycleOwner) {
+                        lifecycleOwner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                            val now = System.currentTimeMillis()
+                            if (!container.settings.autoUpdateCheck.first() || !openCheckDue(lastOpenUpdateCheck, now)) return@repeatOnLifecycle
+                            lastOpenUpdateCheck = now
+                            val result = UpdateClient.check(BuildConfig.VERSION_NAME)
+                            if (result is CheckResult.Available && openUpdateOffered.add(result.info.tag)) {
+                                val tap = snackbar.showSnackbar(
+                                    "Update ${result.info.tag} is available",
+                                    actionLabel = "View",
+                                    duration = androidx.compose.material3.SnackbarDuration.Long,
+                                )
+                                if (tap == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+                                    aboutCheckOnOpen = true
+                                    tab = Tab.Settings
+                                    sub = Sub.About
+                                }
+                            }
+                        }
                     }
 
                     Scaffold(
