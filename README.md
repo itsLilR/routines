@@ -167,7 +167,7 @@ The first time you open the app after updating, a popup in the middle of the scr
 3. Allow installs from your browser if Android asks
 4. To update, use **Settings → About → Check for updates** (with *Check automatically* on, the app also looks each time you open it and offers the update in a bar at the bottom) and tap **Download & install**. The update notification and dialog have a **See changelog** link to that version's release notes. You can also repeat the steps above. Your data is kept either way, because every release is signed with the same key
 
-Because the auto-backup file lives in a folder you choose, a fresh install can offer to **restore from it** on first launch.
+Because the auto-backup file lives in a folder you choose, a fresh install can offer to **restore from it** on first launch. The file holds your automations, macros, modes, places, water settings (goal and its history, quick amounts, reminder window and timing, streak restores used) and theme. Drink history and the Log are not included.
 
 > **OPPO / ColorOS users:** ColorOS stops background apps aggressively. On first launch, Routines walks you through location *Allow all the time*, exact alarms, notifications, and battery/auto-start exemptions. Without them, reminders and location rules can stop silently.
 
@@ -217,6 +217,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.6.0:** streak restores: save a streak after one missed day, 3 per month
 - [x] **v1.6.1:** battery: place arrive/leave checks are batched (up to 2 min late), and the battery-level check skips writing when nothing changed
 - [x] **v1.6.2:** the streak flame moves to the new day at midnight even if the app stays open
+- [x] **v1.6.3:** backups now include reminder timing, goal history and used streak restores
 
 ## 🛠️ Building from source
 
