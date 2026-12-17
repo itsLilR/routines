@@ -8,6 +8,7 @@ import kotlinx.serialization.descriptors.elementNames
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import kotlinx.serialization.json.jsonObject
 import org.junit.Test
 
 class BackupCodecTest {
@@ -26,6 +27,7 @@ class BackupCodecTest {
         water = WaterBackup(
             goalMl = 3000, quickAmountsMl = listOf(200, 400), windowStartMin = 480, windowEndMin = 1260,
             placeIds = listOf(2L), liveCard = true,
+            reminderMinGapMin = 60, reminderExtraMin = 10, goalHistory = "0:2000,20000:3000", streakRestores = "20001:20002",
         ),
         theme = "dark",
         palette = "routines",
@@ -95,5 +97,24 @@ class BackupCodecTest {
         val decoded = BackupCodec.decode(old)
         assertTrue(decoded.exceptionOrNull()?.message, decoded.isSuccess)
         assertEquals("default", decoded.getOrThrow().palette)
+    }
+
+    @Test
+    fun `file from before reminder timing and streak state loads with defaults`() {
+        val full = kotlinx.serialization.json.Json.parseToJsonElement(BackupCodec.encode(sample)).jsonObject
+        val water = kotlinx.serialization.json.JsonObject(full.getValue("water").jsonObject.filterKeys { it !in setOf("reminderMinGapMin", "reminderExtraMin", "goalHistory", "streakRestores") })
+        val old = kotlinx.serialization.json.JsonObject(full + ("water" to water)).toString()
+        assertFalse(old.contains("reminderMinGapMin"))
+        val w = BackupCodec.decode(old).getOrThrow().water
+        assertEquals(45, w.reminderMinGapMin)
+        assertEquals(30, w.reminderExtraMin)
+        assertEquals("", w.goalHistory)
+        assertEquals("", w.streakRestores)
+    }
+
+    @Test
+    fun `reminder timing out of range is refused`() {
+        assertEquals("reminder timing is out of range", BackupCodec.validate(sample.copy(water = sample.water.copy(reminderMinGapMin = 5))))
+        assertEquals("reminder timing is out of range", BackupCodec.validate(sample.copy(water = sample.water.copy(reminderExtraMin = 500))))
     }
 }
