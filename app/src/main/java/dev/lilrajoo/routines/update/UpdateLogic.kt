@@ -120,3 +120,7 @@ fun isAllowedDownloadUrl(url: String): Boolean {
     }
     return uri.scheme == "https" && uri.userInfo == null && uri.host?.lowercase() in ALLOWED_HOSTS
 }
+
+/** Opening the app looks for an update at most once every [gapMillis], so switching apps doesn't spam GitHub. */
+fun openCheckDue(lastMillis: Long, now: Long, gapMillis: Long = 10 * 60_000L): Boolean =
+    lastMillis == 0L || now - lastMillis >= gapMillis || now < lastMillis

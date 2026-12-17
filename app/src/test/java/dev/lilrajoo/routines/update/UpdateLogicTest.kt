@@ -146,4 +146,12 @@ class UpdateLogicTest {
             org.junit.Assert.assertEquals(bad, fallback, changelogUrl(info(bad)))
         }
     }
+
+    @Test
+    fun `open check runs first time, then at most every 10 minutes`() {
+        assertTrue(openCheckDue(0L, 1_000L))
+        assertFalse(openCheckDue(1_000L, 1_000L + 9 * 60_000L))
+        assertTrue(openCheckDue(1_000L, 1_000L + 10 * 60_000L))
+        assertTrue(openCheckDue(5_000_000L, 1_000L)) // clock moved back
+    }
 }
