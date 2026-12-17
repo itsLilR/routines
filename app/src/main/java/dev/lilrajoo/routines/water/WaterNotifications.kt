@@ -16,7 +16,6 @@ import dev.lilrajoo.routines.RoutinesApp
 import dev.lilrajoo.routines.notifications.NotificationChannels
 import dev.lilrajoo.routines.notifications.ensureWater
 import java.time.ZonedDateTime
-import java.util.Locale
 import kotlinx.coroutines.flow.first
 
 object WaterNotifications {
@@ -47,7 +46,13 @@ object WaterNotifications {
             Intent(context, DrankReceiver::class.java).putExtra(EXTRA_ML, DRANK_ML),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val body = "${litres(total)} of ${litres(goal)} today"
+        val body = reminderBody(
+            total,
+            goal,
+            java.time.LocalTime.now(),
+            container.settings.windowStart.first(),
+            container.settings.windowEnd.first(),
+        )
         val tap = PendingIntent.getActivity(
             context,
             2,
@@ -115,5 +120,4 @@ object WaterNotifications {
         context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
     }
 
-    internal fun litres(ml: Int): String = String.format(Locale.US, "%.1f L", ml / 1000.0)
 }

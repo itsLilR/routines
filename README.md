@@ -130,6 +130,7 @@ Tap the flame to see your **best streak** ever (with a "New record!" note while 
 - Missed one? The next one simply comes one gap later, without nagging
 - Only active where and when you choose (for example at Work or School)
 - The notification's **Drank** button logs the amount in one tap
+- Falling behind late in the day? In the second half of your window, if you're more than a glass behind an even pace, the reminder says what's left and by when, e.g. *750 ml to go by 22:00*
 - In the app and widget, choose from your quick amounts (default **250 ml** and **500 ml**); add your own in Water settings
 - Defaults: **2.5 L** goal and a **09:00–22:00** window, all editable
 - Water settings also has a test notification and a reset for today
@@ -221,6 +222,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.6.2:** the streak flame moves to the new day at midnight even if the app stays open
 - [x] **v1.6.3:** backups now include reminder timing, goal history and used streak restores
 - [x] **v1.7.0:** water widget shows your streak next to the goal
+- [x] **v1.7.1:** reminders say how much is left (and by when) when you fall behind late in the day
 
 ## 🛠️ Building from source
 
