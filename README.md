@@ -150,9 +150,9 @@ Tap an amount to log it instantly. Tap anywhere else to open the water screen.
 
 ### 🆕 What's new after an update
 
-The first time you open the app after updating, a sheet shows that version's release notes, with a link to the full changelog. It shows once per version.
+The first time you open the app after updating, a popup in the middle of the screen shows that version's release notes, with a link to the full changelog. Tap **OK** to close it. It shows once per version.
 
-<img src="docs/readme/whats-new.png" width="240" alt="What's new sheet">
+<img src="docs/readme/whats-new.png" width="240" alt="What's new popup">
 
 ## 📲 Install / update
 
@@ -207,6 +207,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.4.1:** going back from templates (or an editor) returns to Modes or Macros, whichever you came from
 - [x] **v1.4.2:** opening the app checks for an update (at most every 10 minutes) and offers it in a bar at the bottom
 - [x] **v1.5.0:** What's new sheet after each update, with the release notes and a changelog link
+- [x] **v1.5.1:** What's new is now a centred popup with OK
 
 ## 🛠️ Building from source
 

@@ -9,7 +9,7 @@ import dev.lilrajoo.routines.update.CheckResult
 import dev.lilrajoo.routines.update.UpdateClient
 import dev.lilrajoo.routines.update.openCheckDue
 import dev.lilrajoo.routines.update.shouldShowWhatsNew
-import dev.lilrajoo.routines.ui.about.WhatsNewSheet
+import dev.lilrajoo.routines.ui.about.WhatsNewDialog
 import kotlinx.coroutines.flow.first
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
@@ -236,7 +236,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     if (whatsNewOpen) {
-                        WhatsNewSheet(BuildConfig.VERSION_NAME, whatsNewNotes) {
+                        WhatsNewDialog(BuildConfig.VERSION_NAME, whatsNewNotes) {
                             whatsNewOpen = false
                             container.appScope.launch { container.settings.setLastSeenVersion(BuildConfig.VERSION_NAME) }
                         }
