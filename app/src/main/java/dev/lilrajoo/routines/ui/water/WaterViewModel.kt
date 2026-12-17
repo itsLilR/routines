@@ -34,6 +34,8 @@ data class WaterHistory(
     val month: YearMonth = YearMonth.now(),
     val canGoForward: Boolean = false,
     val goalMl: Int = 2500,
+    /** Every drink in the charts' range, for the day details under the chart. */
+    val drinks: List<DrinkEntity> = emptyList(),
 )
 
 class WaterViewModel(private val container: AppContainer) : ViewModel() {
@@ -64,6 +66,7 @@ class WaterViewModel(private val container: AppContainer) : ViewModel() {
                     month = m,
                     canGoForward = m < YearMonth.from(today),
                     goalMl = goal,
+                    drinks = list,
                 )
             }
         }

@@ -28,7 +28,7 @@ function chart(bars){const top=Math.max(GOAL,...bars.map(b=>b.ml||0));
  <div class="sm">Dashed line: daily goal 2.5 L</div>`}
 const d=[['Fri',2100],['Sat',1750],['Sun',2600],['Mon',2250],['Tue',3000],['Wed',1500],['Today',1250]];
 const avg=Math.round(d.reduce((a,x)=>a+x[1],0)/7);
-document.getElementById('daily').innerHTML=`<div class="seg"><div class="on">Last 7 days</div><div>Weekly average</div></div><div style="font-size:14px;margin-bottom:10px">Average ${L(avg)} a day</div>`+chart(d.map((x,i)=>({l:x[0],ml:x[1],hi:i==6})));
+document.getElementById('daily').innerHTML=`<div class="seg"><div class="on">Last 7 days</div><div>Weekly average</div></div><div style="font-size:14px;margin-bottom:10px">Average ${L(avg)} a day</div>`+chart(d.map((x,i)=>({l:x[0],ml:x[1],hi:i==6||i==5})))+`<div style="display:flex;align-items:center;margin-top:12px;font-size:14px;font-weight:600"><span style="flex:1">Wed 16 Dec · 1.5 L</span><span style="color:var(--on-ac);font-weight:500">Add drink</span></div>`+[['500 ml','17:20'],['500 ml','12:05'],['500 ml','08:40']].map(r=>`<div style="display:flex;padding:8px 4px;font-size:14px"><span style="flex:1">${r[0]}</span><span>${r[1]}</span></div>`).join('');
 const w=[['1–6',2050],['7–13',2300],['14–20',2150],['21–27',null],['28–31',null]];
 document.getElementById('weekly').innerHTML=`<div class="seg"><div>Last 7 days</div><div class="on">Weekly average</div></div><div class="mn"><span style="flex:0">‹</span><span>December 2026</span><span style="flex:0;opacity:.3">›</span></div>`+chart(w.map(x=>({l:x[0],ml:x[1]})))+`<div class="sm">Average a day for each week (Monday to Sunday).</div>`;
 </script></body></html>
