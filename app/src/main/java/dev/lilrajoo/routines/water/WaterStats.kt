@@ -1,0 +1,59 @@
+package dev.lilrajoo.routines.water
+
+import dev.lilrajoo.routines.data.DrinkEntity
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+
+/** Total drunk on one day. */
+data class DayTotal(val date: LocalDate, val ml: Int)
+
+/** Average per day for one Monday-to-Sunday week, clipped to the month. Null when no day has started yet. */
+data class WeekAverage(val start: LocalDate, val end: LocalDate, val avgMl: Int?)
+
+/** Pure: no Android imports, so it is unit tested. */
+object WaterStats {
+    /** Totals per day for the [days] days ending with [today], oldest first; days with no drinks are 0. */
+    fun dailyTotals(drinks: List<DrinkEntity>, today: LocalDate, zone: ZoneId, days: Int = 7): List<DayTotal> {
+        val byDay = totalsByDay(drinks, zone)
+        return (days - 1 downTo 0).map { back ->
+            val d = today.minusDays(back.toLong())
+            DayTotal(d, byDay[d] ?: 0)
+        }
+    }
+
+    /**
+     * Monday-to-Sunday weeks of [month] (the first and last are clipped to the month). Each average counts
+     * only days up to [today], so the current week is not dragged down by days that have not happened.
+     */
+    fun weeklyAverages(drinks: List<DrinkEntity>, month: YearMonth, today: LocalDate, zone: ZoneId): List<WeekAverage> {
+        val byDay = totalsByDay(drinks, zone)
+        val weeks = mutableListOf<WeekAverage>()
+        var start = month.atDay(1)
+        val last = month.atEndOfMonth()
+        while (!start.isAfter(last)) {
+            var end = start
+            while (end.dayOfWeek != DayOfWeek.SUNDAY && end.isBefore(last)) end = end.plusDays(1)
+            val counted = generateSequence(start) { it.plusDays(1) }
+                .takeWhile { !it.isAfter(end) && !it.isAfter(today) }
+                .toList()
+            val avg = if (counted.isEmpty()) null else counted.sumOf { byDay[it] ?: 0 } / counted.size
+            weeks += WeekAverage(start, end, avg)
+            start = end.plusDays(1)
+        }
+        return weeks
+    }
+
+    /** Start (inclusive) and end (exclusive) epoch millis covering both charts' data. */
+    fun rangeMillis(today: LocalDate, month: YearMonth, zone: ZoneId): Pair<Long, Long> {
+        val from = minOf(today.minusDays(6), month.atDay(1))
+        val to = maxOf(today, month.atEndOfMonth()).plusDays(1)
+        return from.atStartOfDay(zone).toInstant().toEpochMilli() to to.atStartOfDay(zone).toInstant().toEpochMilli()
+    }
+
+    private fun totalsByDay(drinks: List<DrinkEntity>, zone: ZoneId): Map<LocalDate, Int> =
+        drinks.groupBy { Instant.ofEpochMilli(it.timestampMillis).atZone(zone).toLocalDate() }
+            .mapValues { (_, list) -> list.sumOf { it.ml } }
+}
