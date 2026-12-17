@@ -29,6 +29,7 @@ interface WaterState {
 class Settings(private val dataStore: DataStore<Preferences>) : WaterState, ModeSeedFlag {
 
     private val goalKey = intPreferencesKey("goal_ml")
+    private val goalHistoryKey = stringPreferencesKey("goal_history")
     private val quickAmountsKey = stringPreferencesKey("quick_amounts_ml")
     private val windowStartKey = intPreferencesKey("window_start_min")
     private val windowEndKey = intPreferencesKey("window_end_min")
@@ -55,6 +56,11 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
         MapSerializer(Long.serializer(), SetSerializer(Long.serializer()))
 
     val goalMl: Flow<Int> = dataStore.data.map { it[goalKey] ?: DEFAULT_GOAL_ML }
+
+    /** Which goal applied on which day, so past days keep the goal they had. */
+    val goalHistory: Flow<dev.lilrajoo.routines.water.GoalHistory> = dataStore.data.map {
+        dev.lilrajoo.routines.water.GoalHistory.decode(it[goalHistoryKey], it[goalKey] ?: DEFAULT_GOAL_ML)
+    }.distinctUntilChanged()
 
     /** Minimum minutes between water reminders. */
     val reminderMinGapMin: Flow<Int> = dataStore.data.map {
@@ -213,8 +219,13 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
         dataStore.edit { it[setupCompleteKey] = value }
     }
 
-    suspend fun setGoalMl(value: Int) {
-        dataStore.edit { it[goalKey] = value }
+    /** Sets the goal from today on; earlier days keep the goal they had. */
+    suspend fun setGoalMl(value: Int, today: java.time.LocalDate = java.time.LocalDate.now()) {
+        dataStore.edit {
+            val history = dev.lilrajoo.routines.water.GoalHistory.decode(it[goalHistoryKey], it[goalKey] ?: DEFAULT_GOAL_ML)
+            it[goalHistoryKey] = history.withGoal(value, today).encode()
+            it[goalKey] = value
+        }
     }
 
     suspend fun setQuickAmountsMl(value: List<Int>) {
