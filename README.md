@@ -109,7 +109,7 @@ Forgot to log one? Tap **Add earlier drink** to log it at any time in the last 7
 
 ## 🔥 Streaks
 
-Every day you reach your goal adds to your **streak**, shown as a flame on the Water screen. The flame is grey while today is still open (the streak is safe until midnight) and lights up once you hit the goal. The first time you open the app after reaching it, a full-screen moment plays: the flame pops in, sparks burst out and the count rolls up.
+Every day you reach your water goal adds to your **streak**: a small flame and the day count in the top bar of Home and Water. The flame is grey while today is still open (the streak is safe until midnight) and lights up once you hit the goal. The first time you open the app each day, and again when you reach the goal, the flame flares up with sparks and the number rolls up, right in the top bar.
 
 <img src="docs/readme/streak.png" width="240" alt="Streak chip and celebration">
 
@@ -181,6 +181,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.3.7:** add a drink you forgot (any time in the last 7 days) and edit or delete a logged drink
 - [x] **v1.3.8:** water streaks with an animated flame and a celebration when you hit your goal
 - [x] **v1.3.9:** tap a chart bar to see, edit or add that day's drinks; tap a week to list its days
+- [x] **v1.3.10:** streak moved to a small flame and count in the top bar, with an inline flare animation on the first open of each day (no pop-up)
 
 ## 🛠️ Building from source
 
