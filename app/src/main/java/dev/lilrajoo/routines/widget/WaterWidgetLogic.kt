@@ -165,3 +165,9 @@ private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
 fun lastDrinkLabel(lastMillis: Long?, zone: ZoneId = ZoneId.systemDefault()): String =
     if (lastMillis == null) "no drinks yet"
     else "last " + timeFormat.format(Instant.ofEpochMilli(lastMillis).atZone(zone))
+
+/** Flame emoji and day count for a running streak, or null when there is none. */
+fun streakCaption(days: Int): String? = if (days > 0) "\uD83D\uDD25 $days" else null
+
+/** Caption parts joined with a middle dot, skipping empty ones. */
+fun captionLine(vararg parts: String?): String = parts.filterNot { it.isNullOrEmpty() }.joinToString(" \u00B7 ")

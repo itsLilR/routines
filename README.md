@@ -146,7 +146,9 @@ Resize it on your home screen; the layout adapts:
  └────────────┘      └────────────────┘      └──────────────────────────────┘
 ```
 
-Tap an amount to log it instantly. Tap anywhere else to open the water screen.
+Tap an amount to log it instantly. Tap anywhere else to open the water screen. When the widget has room, it also shows your streak (🔥 and the day count) next to the goal, and it updates as soon as you log a drink, so the streak keeps going without opening the app.
+
+<img src="docs/readme/water-widget.png" width="320" alt="Water widget with streak">
 
 ### ⚡ Macros outside the app
 
@@ -218,6 +220,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.6.1:** battery: place arrive/leave checks are batched (up to 2 min late), and the battery-level check skips writing when nothing changed
 - [x] **v1.6.2:** the streak flame moves to the new day at midnight even if the app stays open
 - [x] **v1.6.3:** backups now include reminder timing, goal history and used streak restores
+- [x] **v1.7.0:** water widget shows your streak next to the goal
 
 ## 🛠️ Building from source
 

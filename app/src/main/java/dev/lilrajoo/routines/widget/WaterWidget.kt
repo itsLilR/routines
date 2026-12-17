@@ -51,6 +51,7 @@ import dev.lilrajoo.routines.RoutinesApp
 import dev.lilrajoo.routines.ui.water.displayMaxMl
 import dev.lilrajoo.routines.ui.water.fillFraction
 import dev.lilrajoo.routines.ui.water.formatLitres
+import dev.lilrajoo.routines.ui.water.streakFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -61,6 +62,7 @@ private data class WidgetData(
     val goalMl: Int,
     val quickAmounts: List<Int>,
     val lastDrinkMillis: Long?,
+    val streakDays: Int = 0,
     val failed: Boolean = false,
 )
 
@@ -76,6 +78,7 @@ class WaterWidget : GlanceAppWidget() {
                 goalMl = container.settings.goalMl.first(),
                 quickAmounts = container.settings.quickAmountsMl.first(),
                 lastDrinkMillis = drinks.maxOfOrNull { it.timestampMillis },
+                streakDays = streakFlow(container).first().days,
             )
         } catch (e: kotlin.coroutines.cancellation.CancellationException) {
             throw e
@@ -101,12 +104,14 @@ class WaterWidget : GlanceAppWidget() {
                 container.waterRepository.todayDrinks(),
                 container.settings.goalMl,
                 container.settings.quickAmountsMl,
-            ) { drinks, goal, quick ->
+                streakFlow(container),
+            ) { drinks, goal, quick, streak ->
                 WidgetData(
                     totalMl = drinks.sumOf { it.ml },
                     goalMl = goal,
                     quickAmounts = quick,
                     lastDrinkMillis = drinks.maxOfOrNull { it.timestampMillis },
+                    streakDays = streak.days,
                 )
             }.catch { e ->
                 if (e is kotlin.coroutines.cancellation.CancellationException) throw e
@@ -126,7 +131,8 @@ class WaterWidget : GlanceAppWidget() {
         val maxMl = displayMaxMl(data.totalMl, data.goalMl)
         val fraction = fillFraction(data.totalMl, maxMl)
         val total = if (data.failed) "\u2014" else formatLitres(data.totalMl)
-        val goal = if (data.failed) "" else "of ${formatLitres(maxMl)}"
+        val streak = if (data.failed) null else streakCaption(data.streakDays)
+        val goal = if (data.failed) "" else captionLine("of ${formatLitres(maxMl)}", streak)
         val progress = if (data.failed) "\u2014" else "${formatLitres(data.totalMl)} / ${formatLitres(maxMl)}"
         val open = layout.tapAmount?.let { actionRunCallback<LogDrinkAction>(LogDrinkAction.paramsFor(it)) }
             ?: actionStartActivity(
@@ -217,7 +223,7 @@ class WaterWidget : GlanceAppWidget() {
                         ) { ButtonRow(layout.buttons, layout.buttonHeight, layout.compact) }
                         if (layout.showLast) {
                             Spacer(GlanceModifier.height(6.dp))
-                            Caption(lastDrinkLabel(data.lastDrinkMillis), 12.sp)
+                            Caption(captionLine(lastDrinkLabel(data.lastDrinkMillis), streak), 12.sp)
                         }
                     }
                 }
