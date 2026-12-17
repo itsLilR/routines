@@ -6,7 +6,16 @@ import androidx.lifecycle.viewModelScope
 import dev.lilrajoo.routines.AppContainer
 import dev.lilrajoo.routines.data.DrinkEntity
 import dev.lilrajoo.routines.water.WaterRepository
+import dev.lilrajoo.routines.water.DayTotal
+import dev.lilrajoo.routines.water.WaterStats
+import dev.lilrajoo.routines.water.WeekAverage
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -17,6 +26,14 @@ data class WaterUiState(
     val goalMl: Int = 2500,
     val quickAmountsMl: List<Int> = emptyList(),
     val drinks: List<DrinkEntity> = emptyList(),
+)
+
+data class WaterHistory(
+    val daily: List<DayTotal> = emptyList(),
+    val weekly: List<WeekAverage> = emptyList(),
+    val month: YearMonth = YearMonth.now(),
+    val canGoForward: Boolean = false,
+    val goalMl: Int = 2500,
 )
 
 class WaterViewModel(private val container: AppContainer) : ViewModel() {
@@ -30,6 +47,32 @@ class WaterViewModel(private val container: AppContainer) : ViewModel() {
     ) { total, goal, amounts, drinks ->
         WaterUiState(total, goal, amounts, drinks)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WaterUiState())
+
+    /** Month shown by the weekly chart; starts at the current month. */
+    val month = MutableStateFlow(YearMonth.now())
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val history: StateFlow<WaterHistory> = month.flatMapLatest { m ->
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.now(zone)
+        val (from, to) = WaterStats.rangeMillis(today, m, zone)
+        repository.drinksBetween(from, to).let { drinks ->
+            combine(drinks, container.settings.goalMl) { list, goal ->
+                WaterHistory(
+                    daily = WaterStats.dailyTotals(list, today, zone),
+                    weekly = WaterStats.weeklyAverages(list, m, today, zone),
+                    month = m,
+                    canGoForward = m < YearMonth.from(today),
+                    goalMl = goal,
+                )
+            }
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WaterHistory())
+
+    fun shiftMonth(by: Long) {
+        val next = month.value.plusMonths(by)
+        if (next <= YearMonth.now()) month.value = next
+    }
 
     fun log(ml: Int) {
         viewModelScope.launch { repository.logDrink(ml) }
