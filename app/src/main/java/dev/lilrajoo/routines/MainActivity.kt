@@ -114,6 +114,8 @@ class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize()) {
                     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
                     var sub by rememberSaveable { mutableStateOf(Sub.None) }
+                    // Kept here, not in RulesScreen, so coming back from templates or an editor keeps the same view.
+                    var automateView by rememberSaveable { mutableStateOf(dev.lilrajoo.routines.ui.rules.AutomateView.AUTOMATIONS) }
                     var editingRuleId by rememberSaveable { mutableLongStateOf(0L) }
                     var editingKind by rememberSaveable { mutableStateOf(RuleKind.AUTOMATION) }
                     var editingTemplate by rememberSaveable { mutableStateOf<String?>(null) }
@@ -306,6 +308,8 @@ class MainActivity : ComponentActivity() {
                                     onEditMode = { id -> editingModeTemplate = null; editingModeId = id; sub = Sub.ModeEditor },
                                     onOpenTemplates = { kind -> templatesKind = kind; sub = Sub.Templates },
                                     notify = notify,
+                                    view = automateView,
+                                    onViewChange = { automateView = it },
                                     modifier = modifier,
                                 )
                                 Tab.Water -> WaterScreen(
