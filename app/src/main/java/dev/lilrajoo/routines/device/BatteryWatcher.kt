@@ -35,6 +35,7 @@ object BatteryWatcher {
         val app = context.applicationContext
         val now = AndroidPhoneState(app, container.systemControl).batteryPct() ?: return
         val previous = container.settings.lastBatteryPct()
+        if (previous == now) return // nothing changed: skip the write as well as the event
         container.settings.setLastBatteryPct(now)
         batteryEvent(previous, now)?.let { dispatchDeviceEvent(app, container, it) }
     }

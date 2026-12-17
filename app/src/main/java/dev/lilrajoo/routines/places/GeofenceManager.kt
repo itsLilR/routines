@@ -17,6 +17,9 @@ import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 /** Registers one geofence per area; request id is "$placeId:$areaId". */
+/** How late Play services may report entering or leaving a place; 0 (the default) costs the most battery. */
+internal const val GEOFENCE_RESPONSIVENESS_MS = 2 * 60_000
+
 class GeofenceManager(
     context: Context,
     private val placeDao: PlaceDao,
@@ -50,6 +53,9 @@ class GeofenceManager(
                     .setCircularRegion(area.lat, area.lng, area.radiusM)
                     .setExpirationDuration(Geofence.NEVER_EXPIRE)
                     .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT)
+                    // Lets Play services batch location checks instead of watching constantly: arriving or
+                    // leaving is noticed up to this late, for much less battery.
+                    .setNotificationResponsiveness(GEOFENCE_RESPONSIVENESS_MS)
                     .build()
             }
             if (geofences.isEmpty()) return
