@@ -87,4 +87,18 @@ class WaterStatsTest {
         assertEquals("1–6", weeklyBars(h).first().label)
         assertNull(weeklyBars(h).last().ml)
     }
+
+    @Test
+    fun `drinks on a day are newest first and other days are left out`() {
+        val drinks = listOf(drink(today, 9, 250), drink(today, 15, 500), drink(today.minusDays(1), 23, 300))
+        assertEquals(listOf(500, 250), WaterStats.drinksOn(drinks, today, zone).map { it.ml })
+    }
+
+    @Test
+    fun `week days stop at today`() {
+        val weeks = WaterStats.weeklyAverages(emptyList(), YearMonth.of(2026, 12), today, zone)
+        val days = WaterStats.weekDays(listOf(drink(today, 9, 800)), weeks[2], today, zone)
+        assertEquals(4, days.size) // Mon 14 to Thu 17
+        assertEquals(800, days.last().ml)
+    }
 }

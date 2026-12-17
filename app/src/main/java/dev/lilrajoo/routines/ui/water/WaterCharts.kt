@@ -1,6 +1,19 @@
 package dev.lilrajoo.routines.ui.water
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontWeight
+import dev.lilrajoo.routines.data.DrinkEntity
+import dev.lilrajoo.routines.water.WaterStats
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -66,8 +79,18 @@ fun weeklyBars(history: WaterHistory): List<ChartBar> = history.weekly.map { w -
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WaterHistoryCard(history: WaterHistory, onShiftMonth: (Long) -> Unit, modifier: Modifier = Modifier) {
+fun WaterHistoryCard(
+    history: WaterHistory,
+    onShiftMonth: (Long) -> Unit,
+    onEditDrink: (DrinkEntity) -> Unit,
+    onAddForDay: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var view by rememberSaveable { mutableIntStateOf(0) }
+    var selectedDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    var selectedWeek by rememberSaveable { mutableStateOf<Int?>(null) }
+    val zone = ZoneId.systemDefault()
+    val today = LocalDate.now(zone)
     Card(modifier.fillMaxWidth(), shape = Radii.card, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -84,7 +107,13 @@ fun WaterHistoryCard(history: WaterHistory, onShiftMonth: (Long) -> Unit, modifi
                 val bars = dailyBars(history)
                 val avg = history.daily.takeIf { it.isNotEmpty() }?.let { d -> d.sumOf { it.ml } / d.size } ?: 0
                 Text("Average ${formatLitres(avg)} a day", style = MaterialTheme.typography.bodyMedium)
-                BarChart(bars, history.goalMl)
+                val selIndex = history.daily.indexOfFirst { it.date.toEpochDay() == selectedDay }.takeIf { it >= 0 }
+                BarChart(bars, history.goalMl, selIndex) { i ->
+                    val d = history.daily[i].date.toEpochDay()
+                    selectedDay = if (selectedDay == d) null else d
+                }
+                selectedDay?.let { DayDetails(LocalDate.ofEpochDay(it), history, today, zone, onEditDrink, onAddForDay) }
+                    ?: Text("Tap a bar to see that day.", style = MaterialTheme.typography.bodySmall)
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { onShiftMonth(-1) }) {
@@ -95,8 +124,25 @@ fun WaterHistoryCard(history: WaterHistory, onShiftMonth: (Long) -> Unit, modifi
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next month")
                     }
                 }
-                BarChart(weeklyBars(history), history.goalMl)
-                Text("Average a day for each week (Monday to Sunday).", style = MaterialTheme.typography.bodySmall)
+                val week = selectedWeek?.let { history.weekly.getOrNull(it) }
+                BarChart(weeklyBars(history), history.goalMl, if (week == null) null else selectedWeek) { i ->
+                    selectedWeek = if (selectedWeek == i) null else i
+                    selectedDay = null
+                }
+                Text("Average a day for each week (Monday to Sunday). Tap a week to see its days.", style = MaterialTheme.typography.bodySmall)
+                if (week != null) {
+                    WaterStats.weekDays(history.drinks, week, today, zone).forEach { d ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                .clickable { selectedDay = if (selectedDay == d.date.toEpochDay()) null else d.date.toEpochDay() }
+                                .padding(vertical = 8.dp, horizontal = 4.dp),
+                        ) {
+                            Text(dayLabel(d.date, today), modifier = Modifier.weight(1f))
+                            Text(formatLitres(d.ml), fontWeight = if (d.ml >= history.goalMl) FontWeight.Bold else FontWeight.Normal)
+                        }
+                    }
+                    selectedDay?.let { DayDetails(LocalDate.ofEpochDay(it), history, today, zone, onEditDrink, onAddForDay) }
+                }
             }
         }
     }
@@ -104,7 +150,7 @@ fun WaterHistoryCard(history: WaterHistory, onShiftMonth: (Long) -> Unit, modifi
 
 /** Simple bars with a dashed goal line; the tallest of the bars and the goal sets the scale. */
 @Composable
-private fun BarChart(bars: List<ChartBar>, goalMl: Int) {
+private fun BarChart(bars: List<ChartBar>, goalMl: Int, selected: Int? = null, onTap: (Int) -> Unit = {}) {
     val tones = RoutinesAccents[Accent.WATER]
     val faded = tones.onContainer.copy(alpha = 0.45f)
     val goalColor = MaterialTheme.colorScheme.outline
@@ -115,14 +161,21 @@ private fun BarChart(bars: List<ChartBar>, goalMl: Int) {
                 Text(b.valueText, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Clip, modifier = Modifier.weight(1f))
             }
         }
-        Canvas(Modifier.fillMaxWidth().height(140.dp)) {
+        Canvas(
+            Modifier.fillMaxWidth().height(140.dp).pointerInput(bars.size) {
+                detectTapGestures { pos ->
+                    val i = (pos.x / (size.width.toFloat() / bars.size.coerceAtLeast(1))).toInt()
+                    if (i in bars.indices) onTap(i)
+                }
+            },
+        ) {
             val slot = size.width / bars.size.coerceAtLeast(1)
             val barW = slot * 0.55f
             bars.forEachIndexed { i, b ->
                 val ml = b.ml ?: return@forEachIndexed
                 val h = size.height * ml / top
                 drawRoundRect(
-                    color = if (b.highlight) tones.onContainer else faded,
+                    color = if (b.highlight || i == selected) tones.onContainer else faded,
                     topLeft = Offset(i * slot + (slot - barW) / 2, size.height - h),
                     size = Size(barW, h),
                     cornerRadius = CornerRadius(8.dp.toPx()),
@@ -139,3 +192,37 @@ private fun BarChart(bars: List<ChartBar>, goalMl: Int) {
         Text("Dashed line: daily goal ${formatLitres(goalMl)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
     }
 }
+
+/** The drinks of one day under the chart: tap one to edit it, or add one to that day. */
+@Composable
+private fun DayDetails(
+    day: LocalDate,
+    history: WaterHistory,
+    today: LocalDate,
+    zone: ZoneId,
+    onEditDrink: (DrinkEntity) -> Unit,
+    onAddForDay: (LocalDate) -> Unit,
+) {
+    val drinks = WaterStats.drinksOn(history.drinks, day, zone)
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "${dayLabel(day, today)} · ${formatLitres(drinks.sumOf { it.ml })}",
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f),
+            )
+            if (!day.isBefore(today.minusDays(6))) TextButton(onClick = { onAddForDay(day) }) { Text("Add drink") }
+        }
+        if (drinks.isEmpty()) Text("Nothing logged.", style = MaterialTheme.typography.bodySmall)
+        drinks.forEach { d ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onEditDrink(d) }.padding(vertical = 8.dp, horizontal = 4.dp),
+            ) {
+                Text("${d.ml} ml", modifier = Modifier.weight(1f))
+                Text(detailTime.format(Instant.ofEpochMilli(d.timestampMillis).atZone(zone)), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+private val detailTime = DateTimeFormatter.ofPattern("HH:mm")
