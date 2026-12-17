@@ -225,6 +225,11 @@ fun AboutScreen(
                         info.notes.ifBlank { "No release notes." },
                         modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
                     )
+                    TextButton(
+                        onClick = {
+                            startSafely(context, Intent(Intent.ACTION_VIEW, Uri.parse(dev.lilrajoo.routines.update.changelogUrl(info))))
+                        },
+                    ) { Text("See full changelog") }
                     progress?.let {
                         Spacer(Modifier.height(16.dp))
                         LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth())
