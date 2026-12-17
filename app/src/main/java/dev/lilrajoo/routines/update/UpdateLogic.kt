@@ -124,3 +124,24 @@ fun isAllowedDownloadUrl(url: String): Boolean {
 /** Opening the app looks for an update at most once every [gapMillis], so switching apps doesn't spam GitHub. */
 fun openCheckDue(lastMillis: Long, now: Long, gapMillis: Long = 10 * 60_000L): Boolean =
     lastMillis == 0L || now - lastMillis >= gapMillis || now < lastMillis
+
+/** API URL of one release, by version without the "v". */
+fun releaseByTagUrl(version: String): String =
+    "https://api.github.com/repos/lilrajoo/routines/releases/tags/v$version"
+
+/** Show "What's new" once after the app moves to a new version (fresh installs mark it seen during welcome). */
+fun shouldShowWhatsNew(lastSeen: String?, current: String): Boolean = lastSeen != current
+
+/** Release notes markdown as plain text for the sheet: no headings marks, bold or the compare link; bullets as •. */
+fun plainNotes(markdown: String): String =
+    markdown.replace("\r\n", "\n").lines()
+        .filterNot { it.trim().startsWith("**Full Changelog**") }
+        .map { line ->
+            line.trimEnd()
+                .replace(Regex("^#+\\s*"), "")
+                .replace(Regex("^\\s*[-*]\\s+"), "• ")
+                .replace("**", "")
+        }
+        .joinToString("\n")
+        .replace(Regex("\n{3,}"), "\n\n")
+        .trim()
