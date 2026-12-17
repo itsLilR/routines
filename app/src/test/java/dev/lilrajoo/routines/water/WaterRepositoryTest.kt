@@ -39,6 +39,10 @@ private class FakeDrinkDao : DrinkDao {
         rows.value = rows.value.filter { it.id != id }
     }
 
+    override suspend fun update(id: Long, ml: Int, timestampMillis: Long) {
+        rows.value = rows.value.map { if (it.id == id) it.copy(ml = ml, timestampMillis = timestampMillis) else it }
+    }
+
     private fun between(all: List<DrinkEntity>, start: Long, end: Long) =
         all.filter { it.timestampMillis >= start && it.timestampMillis < end }.sortedBy { it.timestampMillis }
 }
@@ -48,6 +52,8 @@ private class FakeWaterState : dev.lilrajoo.routines.data.WaterState {
     override suspend fun setLastWaterEvent(millis: Long) {
         last = millis
     }
+
+    override suspend fun lastWaterEvent(): Long? = last
 }
 
 class WaterRepositoryTest {
@@ -126,5 +132,41 @@ class WaterRepositoryTest {
         assertEquals(1, logged)
         repo.undo(id)
         assertEquals(1, logged)
+    }
+
+    @Test
+    fun `a forgotten drink counts for its day without clearing the reminder`() = runTest {
+        repo.logDrinkAt(300, now.minusHours(3))
+        assertEquals(300, repo.todayTotalMl().first())
+        assertEquals(0, logged)
+        assertEquals(1, changed)
+    }
+
+    @Test
+    fun `an older forgotten drink does not move the reminder clock back`() = runTest {
+        repo.logDrink(250)
+        repo.logDrinkAt(300, now.minusHours(2))
+        assertEquals(now.toInstant().toEpochMilli(), state.last)
+    }
+
+    @Test
+    fun `a forgotten drink newer than the last event moves the reminder clock`() = runTest {
+        state.last = now.minusHours(3).toInstant().toEpochMilli()
+        repo.logDrinkAt(300, now.minusHours(1))
+        assertEquals(now.minusHours(1).toInstant().toEpochMilli(), state.last)
+    }
+
+    @Test
+    fun `a drink in the future is refused`() = runTest {
+        val e = runCatching { repo.logDrinkAt(300, now.plusMinutes(5)) }.exceptionOrNull()
+        assertEquals(IllegalArgumentException::class, e?.let { it::class })
+    }
+
+    @Test
+    fun `edit changes amount and moves a drink to yesterday`() = runTest {
+        val id = repo.logDrink(250)
+        repo.edit(id, 400, now.minusDays(1))
+        assertEquals(0, repo.todayTotalMl().first())
+        assertEquals(400, dao.drinksBetween(0, Long.MAX_VALUE).single().ml)
     }
 }

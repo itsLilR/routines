@@ -78,6 +78,14 @@ class WaterViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch { repository.logDrink(ml) }
     }
 
+    fun logAt(ml: Int, at: java.time.ZonedDateTime) {
+        viewModelScope.launch { runCatching { repository.logDrinkAt(ml, at) } }
+    }
+
+    fun edit(id: Long, ml: Int, at: java.time.ZonedDateTime) {
+        viewModelScope.launch { runCatching { repository.edit(id, ml, at) } }
+    }
+
     fun undo(id: Long) {
         viewModelScope.launch { repository.undo(id) }
     }

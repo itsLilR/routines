@@ -1,6 +1,12 @@
 package dev.lilrajoo.routines.ui.water
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import java.time.ZonedDateTime
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +63,29 @@ fun WaterScreen(
     val vm: WaterViewModel = viewModel(factory = WaterViewModel.Factory(container))
     val state by vm.state.collectAsState()
     val history by vm.history.collectAsState()
+    var adding by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<DrinkEntity?>(null) }
+    if (adding) {
+        DrinkDialog(
+            title = "Add a drink",
+            quickAmounts = state.quickAmountsMl,
+            initialMl = state.quickAmountsMl.firstOrNull(),
+            initialTime = ZonedDateTime.now().minusMinutes(30),
+            onSave = { ml, at -> vm.logAt(ml, at); adding = false },
+            onDismiss = { adding = false },
+        )
+    }
+    editing?.let { drink ->
+        DrinkDialog(
+            title = "Edit drink",
+            quickAmounts = state.quickAmountsMl,
+            initialMl = drink.ml,
+            initialTime = Instant.ofEpochMilli(drink.timestampMillis).atZone(ZoneId.systemDefault()),
+            onSave = { ml, at -> vm.edit(drink.id, ml, at); editing = null },
+            onDismiss = { editing = null },
+            onDelete = { vm.undo(drink.id); editing = null },
+        )
+    }
 
     Scaffold(
         modifier = modifier,
@@ -105,19 +134,22 @@ fun WaterScreen(
             WaterHistoryCard(history, onShiftMonth = vm::shiftMonth, modifier = Modifier.padding(top = 16.dp))
           }
           item {
-            Text(
-                "Today",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp),
-            )
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Today",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { adding = true }) { Text("Add earlier drink") }
+            }
             if (state.drinks.isEmpty()) {
                 Text("Nothing logged yet.", modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp))
             }
           }
           items(state.drinks.sortedByDescending { it.timestampMillis }, key = { it.id }) { drink ->
-              DrinkRow(drink, onUndo = { vm.undo(drink.id) })
+              DrinkRow(drink, onUndo = { vm.undo(drink.id) }, onClick = { editing = drink })
               HorizontalDivider()
           }
         }
@@ -128,7 +160,7 @@ private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DrinkRow(drink: DrinkEntity, onUndo: () -> Unit) {
+private fun DrinkRow(drink: DrinkEntity, onUndo: () -> Unit, onClick: () -> Unit) {
     val dismissState = rememberSwipeToDismissBoxState()
     LaunchedEffect(dismissState.currentValue) {
         if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) onUndo()
@@ -146,7 +178,7 @@ private fun DrinkRow(drink: DrinkEntity, onUndo: () -> Unit) {
         },
     ) {
         Row(
-            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(vertical = 12.dp),
+            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).clickable(onClick = onClick).padding(vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("${drink.ml} ml", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
