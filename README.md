@@ -60,6 +60,10 @@ Routines is built around three ideas: **modes** you switch on and off, **macros*
 
 > Rendered replicas of the Home screen. The default *Routines* theme is Sunset (light) and Midnight (dark); on **Follow phone** it uses your wallpaper colours instead.
 
+**Pure black (AMOLED):** turn it on in Settings → Theme and every dark theme switches to a true-black page (pixels off on OLED screens), with cards in very dark greys so they still stand apart. Accent colours stay the same.
+
+<img src="docs/readme/amoled.png" width="480" alt="Dark theme next to pure black">
+
 ## 🧩 Blocks
 
 Everything an automation, macro or mode does is a block. The lists below are what the current version ships with.
@@ -227,6 +231,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.7.0:** water widget shows your streak next to the goal
 - [x] **v1.7.1:** reminders say how much is left (and by when) when you fall behind late in the day
 - [x] **v1.8.0:** sunrise / sunset trigger with an offset, worked out offline from your places
+- [x] **v2.0.0:** pure black (AMOLED) dark theme. Rounds off the 2.0 line: goal history, best streak, streak restores, What's new popup, update check on open, widget streak, smarter reminders, sunrise / sunset trigger, battery savings and fuller backups
 
 ## 🛠️ Building from source
 

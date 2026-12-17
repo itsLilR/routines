@@ -31,6 +31,7 @@ class BackupCodecTest {
         ),
         theme = "dark",
         palette = "routines",
+        pureBlack = true,
     )
 
     @Test
@@ -61,7 +62,7 @@ class BackupCodecTest {
         val names = BackupFile.serializer().descriptor.elementNames.toSet()
         assertFalse("drinks" in names || "water history" in names)
         assertFalse(names.any { it.contains("drink", true) || it.contains("log", true) || it.contains("active", true) })
-        assertEquals(setOf("formatVersion", "rules", "modes", "places", "areas", "water", "theme", "palette"), names)
+        assertEquals(setOf("formatVersion", "rules", "modes", "places", "areas", "water", "theme", "palette", "pureBlack"), names)
     }
 
     @Test
@@ -93,7 +94,6 @@ class BackupCodecTest {
     @Test
     fun `old backup without palette loads with the default theme`() {
         val old = BackupCodec.encode(sample).lines().filterNot { it.contains("\"palette\"") }.joinToString("\n")
-            .replace("\"theme\": \"dark\",", "\"theme\": \"dark\"")
         val decoded = BackupCodec.decode(old)
         assertTrue(decoded.exceptionOrNull()?.message, decoded.isSuccess)
         assertEquals("default", decoded.getOrThrow().palette)
