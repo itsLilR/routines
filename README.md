@@ -68,7 +68,7 @@ Everything an automation, macro or mode does is a block. The lists below are wha
 
 | Trigger | Starts when |
 |---|---|
-| **Arrive at place** | You arrive at one of your places |
+| **Arrive at place** | You arrive at one of your places (noticed within about 2 minutes, to save battery) |
 | **Leave place** | You leave a place |
 | **At time** | A set time of day is reached |
 | **Battery drops below / rises to** | The battery crosses a level. Checked about every 15 minutes, since Android doesn't wake a stopped app for battery changes |
@@ -213,6 +213,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.5.0:** What's new sheet after each update, with the release notes and a changelog link
 - [x] **v1.5.1:** What's new is now a centred popup with OK
 - [x] **v1.6.0:** streak restores: save a streak after one missed day, 3 per month
+- [x] **v1.6.1:** battery: place arrive/leave checks are batched (up to 2 min late), and the battery-level check skips writing when nothing changed
 
 ## 🛠️ Building from source
 
