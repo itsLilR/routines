@@ -14,7 +14,7 @@ data class DayTotal(val date: LocalDate, val ml: Int)
 data class WeekAverage(val start: LocalDate, val end: LocalDate, val avgMl: Int?)
 
 /** Days in a row the goal was met. [todayDone] is false while today is still open (the streak is not lost yet). */
-data class Streak(val days: Int, val todayDone: Boolean)
+data class Streak(val days: Int, val todayDone: Boolean, val best: Int = 0)
 
 /** Pure: no Android imports, so it is unit tested. */
 object WaterStats {
@@ -68,6 +68,22 @@ object WaterStats {
             day = day.minusDays(1)
         }
         return Streak(days, todayDone)
+    }
+
+    /** Longest run of days in a row that met the goal that applied on each day. */
+    fun bestStreak(drinks: List<DrinkEntity>, goals: GoalHistory, zone: ZoneId): Int {
+        val met = totalsByDay(drinks, zone)
+            .filter { (day, ml) -> goals.goalOn(day).let { it > 0 && ml >= it } }
+            .keys.map { it.toEpochDay() }.sorted()
+        var best = 0
+        var run = 0
+        var prev = Long.MIN_VALUE
+        for (d in met) {
+            run = if (d == prev + 1) run + 1 else 1
+            best = maxOf(best, run)
+            prev = d
+        }
+        return best
     }
 
     /** Start (inclusive) and end (exclusive) epoch millis covering both charts' data. */

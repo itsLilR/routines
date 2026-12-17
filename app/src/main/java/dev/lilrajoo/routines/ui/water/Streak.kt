@@ -28,6 +28,10 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -73,6 +77,14 @@ fun streakLabel(s: Streak): String = when {
     s.days == 0 -> "Hit your goal to start a streak"
     s.todayDone -> "${s.days} day streak"
     else -> "${s.days} day streak · drink to keep it"
+}
+
+/** "Best: 12 days", or a record note when the current streak is the best so far. */
+fun bestLabel(s: Streak): String = when {
+    s.best <= 0 -> "No best streak yet"
+    s.days >= s.best && s.days > 1 -> "New record! Best: ${s.best} days"
+    s.best == 1 -> "Best: 1 day"
+    else -> "Best: ${s.best} days"
 }
 
 /** A flame drawn in a unit box. Lit flames flicker; an unlit one is grey (the streak is waiting for today). */
@@ -121,10 +133,9 @@ private fun DrawScope.drawFlame(lit: Boolean) {
 fun streakFlow(container: AppContainer): Flow<Streak> {
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
-    val from = today.minusDays(400).atStartOfDay(zone).toInstant().toEpochMilli()
     val to = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-    return combine(container.waterRepository.drinksBetween(from, to), container.settings.goalHistory) { list, goal ->
-        WaterStats.streak(list, goal, today, zone)
+    return combine(container.waterRepository.drinksBetween(0, to), container.settings.goalHistory) { list, goal ->
+        WaterStats.streak(list, goal, today, zone).copy(best = WaterStats.bestStreak(list, goal, zone))
     }
 }
 
@@ -176,8 +187,17 @@ fun StreakBadge(container: AppContainer, modifier: Modifier = Modifier) {
         t < 0.55f -> 2.6f
         else -> 1f + 1.6f * (1f - FastOutSlowInEasing.transform((t - 0.55f) / 0.45f))
     }
+    var menu by remember { mutableStateOf(false) }
+    Box(modifier) {
+    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Text(streakLabel(s), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(bestLabel(s), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
     Row(
-        modifier.padding(horizontal = 8.dp).semantics(mergeDescendants = true) { contentDescription = streakLabel(s) },
+        Modifier.clickable { menu = true }.padding(horizontal = 8.dp, vertical = 4.dp)
+            .semantics(mergeDescendants = true) { contentDescription = "${streakLabel(s)}. ${bestLabel(s)}" },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -208,6 +228,7 @@ fun StreakBadge(container: AppContainer, modifier: Modifier = Modifier) {
         ) { n ->
             Text("$n", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
+    }
     }
 }
 
