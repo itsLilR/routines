@@ -123,7 +123,7 @@ fun streakFlow(container: AppContainer): Flow<Streak> {
     val today = LocalDate.now(zone)
     val from = today.minusDays(400).atStartOfDay(zone).toInstant().toEpochMilli()
     val to = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-    return combine(container.waterRepository.drinksBetween(from, to), container.settings.goalMl) { list, goal ->
+    return combine(container.waterRepository.drinksBetween(from, to), container.settings.goalHistory) { list, goal ->
         WaterStats.streak(list, goal, today, zone)
     }
 }

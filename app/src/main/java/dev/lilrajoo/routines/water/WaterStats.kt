@@ -51,15 +51,19 @@ object WaterStats {
 
     /**
      * Counts back from today: today counts once its goal is met; until then the streak runs through yesterday.
-     * Past days are judged against today's [goalMl] (the goal history is not stored).
+     * Every day is judged against the same [goalMl].
      */
-    fun streak(drinks: List<DrinkEntity>, goalMl: Int, today: LocalDate, zone: ZoneId): Streak {
-        if (goalMl <= 0) return Streak(0, false)
+    fun streak(drinks: List<DrinkEntity>, goalMl: Int, today: LocalDate, zone: ZoneId): Streak =
+        streak(drinks, GoalHistory(emptyList(), goalMl), today, zone)
+
+    /** As above, but each day is judged against the goal that applied that day. */
+    fun streak(drinks: List<DrinkEntity>, goals: GoalHistory, today: LocalDate, zone: ZoneId): Streak {
         val byDay = totalsByDay(drinks, zone)
-        val todayDone = (byDay[today] ?: 0) >= goalMl
+        fun met(d: LocalDate): Boolean = goals.goalOn(d).let { it > 0 && (byDay[d] ?: 0) >= it }
+        val todayDone = met(today)
         var day = today.minusDays(1)
         var days = if (todayDone) 1 else 0
-        while ((byDay[day] ?: 0) >= goalMl) {
+        while (met(day)) {
             days++
             day = day.minusDays(1)
         }
