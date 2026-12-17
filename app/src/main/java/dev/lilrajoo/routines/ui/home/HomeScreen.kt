@@ -3,6 +3,19 @@ package dev.lilrajoo.routines.ui.home
 import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
+import dev.lilrajoo.routines.ui.theme.Motion
+import dev.lilrajoo.routines.ui.theme.motionSpring
+import dev.lilrajoo.routines.ui.theme.rememberReduceMotion
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -319,10 +332,39 @@ fun GradientTile(
     val bg = if (on) Brush.linearGradient(listOf(a, b))
     else Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.surfaceContainerHigh))
     val fg = if (on) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+    val reduce = rememberReduceMotion()
+    val press = remember { MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val pulse = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val scale by animateFloatAsState(
+        if (pressed) Motion.PRESS_SCALE else 1f,
+        motionSpring(reduce, Spring.StiffnessMedium), label = "tileScale",
+    )
+    // A quick success pulse after a tap: grows a touch and flashes brighter, then settles.
+    fun pulseNow() {
+        if (reduce) return
+        scope.launch {
+            pulse.snapTo(0f)
+            pulse.animateTo(1f, tween(Motion.FAST_MS))
+            pulse.animateTo(0f, tween(Motion.MEDIUM_MS))
+        }
+    }
     Column(
         modifier.height(height.dp)
+            .graphicsLayer {
+                val s = scale * (1f + (Motion.PULSE_PEAK - 1f) * pulse.value)
+                scaleX = s; scaleY = s
+            }
             .background(bg, Radii.tile)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = "Edit")
+            .drawWithContent {
+                drawContent()
+                if (pulse.value > 0f) drawRect(Color.White.copy(alpha = 0.18f * pulse.value))
+            }
+            .combinedClickable(
+                interactionSource = press, indication = LocalIndication.current,
+                onClick = { pulseNow(); onClick() }, onLongClick = onLongClick, onLongClickLabel = "Edit",
+            )
             .padding(12.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -350,13 +392,13 @@ fun AddTileBox(label: String, modifier: Modifier, height: Int, onClick: () -> Un
 }
 
 @Composable
-fun AutomationCard(rule: RuleEntity, subtitle: String, onClick: () -> Unit, onToggle: (Boolean) -> Unit) {
+fun AutomationCard(rule: RuleEntity, subtitle: String, onClick: () -> Unit, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val tones = RoutinesAccents[Accent.MODE]
     Card(
         onClick = onClick,
         shape = Radii.card,
         colors = CardDefaults.cardColors(containerColor = tones.container, contentColor = tones.onContainer),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
