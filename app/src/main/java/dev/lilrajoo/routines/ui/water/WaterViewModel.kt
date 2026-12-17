@@ -69,6 +69,24 @@ class WaterViewModel(private val container: AppContainer) : ViewModel() {
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WaterHistory())
 
+    /** Streak over the last year of drinks; refreshed whenever drinks or the goal change. */
+    val streak: StateFlow<dev.lilrajoo.routines.water.Streak> = run {
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.now(zone)
+        val from = today.minusDays(400).atStartOfDay(zone).toInstant().toEpochMilli()
+        val to = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        combine(repository.drinksBetween(from, to), container.settings.goalMl) { list, goal ->
+            WaterStats.streak(list, goal, today, zone)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), dev.lilrajoo.routines.water.Streak(0, false))
+
+    val celebratedOn: StateFlow<String?> = container.settings.streakCelebratedOn
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "loading")
+
+    fun markCelebrated() {
+        viewModelScope.launch { container.settings.setStreakCelebratedOn(LocalDate.now().toString()) }
+    }
+
     fun shiftMonth(by: Long) {
         val next = month.value.plusMonths(by)
         if (next <= YearMonth.now()) month.value = next

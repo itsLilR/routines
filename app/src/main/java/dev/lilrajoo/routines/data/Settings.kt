@@ -96,6 +96,14 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
     }
 
     private val lastBatteryKey = intPreferencesKey("last_battery_pct")
+    private val streakCelebratedKey = stringPreferencesKey("streak_celebrated_on")
+
+    /** ISO date of the last day the streak celebration was shown, so it plays once a day. */
+    val streakCelebratedOn: Flow<String?> = dataStore.data.map { it[streakCelebratedKey] }
+
+    suspend fun setStreakCelebratedOn(isoDate: String) {
+        dataStore.edit { it[streakCelebratedKey] = isoDate }
+    }
 
     suspend fun lastBatteryPct(): Int? = dataStore.data.first()[lastBatteryKey]
 
