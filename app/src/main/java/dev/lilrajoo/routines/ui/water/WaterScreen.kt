@@ -63,16 +63,17 @@ fun WaterScreen(
     val vm: WaterViewModel = viewModel(factory = WaterViewModel.Factory(container))
     val state by vm.state.collectAsState()
     val history by vm.history.collectAsState()
-    var adding by remember { mutableStateOf(false) }
+    var addingOn by remember { mutableStateOf<java.time.LocalDate?>(null) }
+    val adding = addingOn != null
     var editing by remember { mutableStateOf<DrinkEntity?>(null) }
     if (adding) {
         DrinkDialog(
             title = "Add a drink",
             quickAmounts = state.quickAmountsMl,
             initialMl = state.quickAmountsMl.firstOrNull(),
-            initialTime = ZonedDateTime.now().minusMinutes(30),
-            onSave = { ml, at -> vm.logAt(ml, at); adding = false },
-            onDismiss = { adding = false },
+            initialTime = addTimeFor(addingOn!!),
+            onSave = { ml, at -> vm.logAt(ml, at); addingOn = null },
+            onDismiss = { addingOn = null },
         )
     }
     editing?.let { drink ->
@@ -131,7 +132,13 @@ fun WaterScreen(
             }
           }
           item {
-            WaterHistoryCard(history, onShiftMonth = vm::shiftMonth, modifier = Modifier.padding(top = 16.dp))
+            WaterHistoryCard(
+                history,
+                onShiftMonth = vm::shiftMonth,
+                onEditDrink = { editing = it },
+                onAddForDay = { addingOn = it },
+                modifier = Modifier.padding(top = 16.dp),
+            )
           }
           item {
             Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -142,7 +149,7 @@ fun WaterScreen(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = { adding = true }) { Text("Add earlier drink") }
+                TextButton(onClick = { addingOn = java.time.LocalDate.now() }) { Text("Add earlier drink") }
             }
             if (state.drinks.isEmpty()) {
                 Text("Nothing logged yet.", modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp))
@@ -189,3 +196,8 @@ private fun DrinkRow(drink: DrinkEntity, onUndo: () -> Unit, onClick: () -> Unit
         }
     }
 }
+
+/** Half an hour ago for today; midday for an earlier day. */
+private fun addTimeFor(day: java.time.LocalDate): ZonedDateTime =
+    if (day == java.time.LocalDate.now()) ZonedDateTime.now().minusMinutes(30)
+    else day.atTime(12, 0).atZone(ZoneId.systemDefault())

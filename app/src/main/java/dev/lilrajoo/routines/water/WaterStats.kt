@@ -53,6 +53,20 @@ object WaterStats {
         return from.atStartOfDay(zone).toInstant().toEpochMilli() to to.atStartOfDay(zone).toInstant().toEpochMilli()
     }
 
+    /** That day's drinks, newest first. */
+    fun drinksOn(drinks: List<DrinkEntity>, day: LocalDate, zone: ZoneId): List<DrinkEntity> =
+        drinks.filter { Instant.ofEpochMilli(it.timestampMillis).atZone(zone).toLocalDate() == day }
+            .sortedByDescending { it.timestampMillis }
+
+    /** Totals for each day of [week] up to [today]. */
+    fun weekDays(drinks: List<DrinkEntity>, week: WeekAverage, today: LocalDate, zone: ZoneId): List<DayTotal> {
+        val byDay = totalsByDay(drinks, zone)
+        return generateSequence(week.start) { it.plusDays(1) }
+            .takeWhile { !it.isAfter(week.end) && !it.isAfter(today) }
+            .map { DayTotal(it, byDay[it] ?: 0) }
+            .toList()
+    }
+
     private fun totalsByDay(drinks: List<DrinkEntity>, zone: ZoneId): Map<LocalDate, Int> =
         drinks.groupBy { Instant.ofEpochMilli(it.timestampMillis).atZone(zone).toLocalDate() }
             .mapValues { (_, list) -> list.sumOf { it.ml } }
