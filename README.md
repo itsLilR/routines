@@ -153,7 +153,7 @@ Tap an amount to log it instantly. Tap anywhere else to open the water screen.
 1. Open the [**latest release**](../../releases/latest) on your phone
 2. Download the `.apk` and open it
 3. Allow installs from your browser if Android asks
-4. To update, use **Settings → About → Check for updates** (or turn on *Check automatically*) and tap **Download & install**. The update notification and dialog have a **See changelog** link to that version's release notes. You can also repeat the steps above. Your data is kept either way, because every release is signed with the same key
+4. To update, use **Settings → About → Check for updates** (with *Check automatically* on, the app also looks each time you open it and offers the update in a bar at the bottom) and tap **Download & install**. The update notification and dialog have a **See changelog** link to that version's release notes. You can also repeat the steps above. Your data is kept either way, because every release is signed with the same key
 
 Because the auto-backup file lives in a folder you choose, a fresh install can offer to **restore from it** on first launch.
 
@@ -199,6 +199,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.3.15:** changing the water goal no longer rewrites past days, so the streak stays put
 - [x] **v1.4.0:** best-streak record: tap the flame to see your current and best streak
 - [x] **v1.4.1:** going back from templates (or an editor) returns to Modes or Macros, whichever you came from
+- [x] **v1.4.2:** opening the app checks for an update (at most every 10 minutes) and offers it in a bar at the bottom
 
 ## 🛠️ Building from source
 
