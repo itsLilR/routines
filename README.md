@@ -106,6 +106,12 @@ On the Water screen, under the bottle:
 
 Forgot to log one? Tap **Add earlier drink** to log it at any time in the last 7 days. Tap a drink in today's list to change its amount or time, or delete it.
 
+## 🔥 Streaks
+
+Every day you reach your goal adds to your **streak**, shown as a flame on the Water screen. The flame is grey while today is still open (the streak is safe until midnight) and lights up once you hit the goal. The first time you open the app after reaching it, a full-screen moment plays: the flame pops in, sparks burst out and the count rolls up.
+
+<img src="docs/readme/streak.png" width="240" alt="Streak chip and celebration">
+
 ## 💧 Water reminders
 
 - Never sooner than a **minimum gap** after your last drink or reminder (default 45 minutes)
@@ -172,6 +178,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.3.5:** water reminder timing is a setting: minimum gap plus a random extra
 - [x] **v1.3.6:** water history charts: last 7 days and weekly average for each month
 - [x] **v1.3.7:** add a drink you forgot (any time in the last 7 days) and edit or delete a logged drink
+- [x] **v1.3.8:** water streaks with an animated flame and a celebration when you hit your goal
 
 ## 🛠️ Building from source
 
