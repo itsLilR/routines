@@ -22,6 +22,7 @@ Routines is built around three ideas: **modes** you switch on and off, **macros*
 | 🌙 | **Modes** | **Sleep** goes silent and dims the screen. Switch it off and everything it changed is put back as it was. Modes can also switch on and off by themselves at set times |
 | ▶️ | **Macros** | A coloured tile on Home that runs a list of actions with one tap: *Tailscale on*, *Silent* |
 | 🤖 | **Automations: When → Do → Only if** | *Arrive home → Tailscale on*. Several triggers can start one automation, actions run in order, and conditions are optional |
+| ▶️ | **Run now and skip reasons** | Run an automation's actions from its editor (it asks first if an *Only if* isn't met), and the Log says why an automation was skipped |
 | 🏠 | **Home dashboard** | A live "Right now" view: active mode, battery, Wi-Fi, place, location, VPN, ringer, and today's water |
 | 📍 | **Places with multiple areas** | "Work" can cover three office sites; "Home" has its own area. Pick areas on a map |
 | 💧 | **Water tracker** | A bottle that fills through the day, quick-add buttons (250 / 500 ml, or your own sizes), swipe to undo |
@@ -189,6 +190,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.3.9:** tap a chart bar to see, edit or add that day's drinks; tap a week to list its days
 - [x] **v1.3.10:** streak moved to a small flame and count in the top bar, with an inline flare animation on the first open of each day (no pop-up)
 - [x] **v1.3.11:** run macros from the home screen: pinned shortcuts, app-icon shortcuts and a Macros widget
+- [x] **v1.3.12:** Run now in the automation editor, and the Log says why an automation was skipped
 
 ## 🛠️ Building from source
 
