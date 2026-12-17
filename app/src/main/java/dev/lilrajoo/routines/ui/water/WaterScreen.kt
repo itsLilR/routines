@@ -63,11 +63,6 @@ fun WaterScreen(
     val vm: WaterViewModel = viewModel(factory = WaterViewModel.Factory(container))
     val state by vm.state.collectAsState()
     val history by vm.history.collectAsState()
-    val streak by vm.streak.collectAsState()
-    val celebratedOn by vm.celebratedOn.collectAsState()
-    if (streak.todayDone && celebratedOn != "loading" && celebratedOn != java.time.LocalDate.now().toString()) {
-        StreakCelebration(days = streak.days, onDone = vm::markCelebrated)
-    }
     var addingOn by remember { mutableStateOf<java.time.LocalDate?>(null) }
     val adding = addingOn != null
     var editing by remember { mutableStateOf<DrinkEntity?>(null) }
@@ -99,6 +94,7 @@ fun WaterScreen(
             TopAppBar(
                 title = { Text("Water") },
                 actions = {
+                    StreakBadge(container)
                     IconButton(onClick = onOpenSettings) { Icon(Icons.Filled.Settings, contentDescription = "Water settings") }
                 },
             )
@@ -116,7 +112,6 @@ fun WaterScreen(
                 colors = CardDefaults.cardColors(containerColor = tones.container, contentColor = tones.onContainer),
             ) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    StreakChip(streak, Modifier.padding(bottom = 10.dp))
                     Text(
                         "${formatLitres(state.totalMl)} / ${formatLitres(displayMaxMl(state.totalMl, state.goalMl))}",
                         style = MaterialTheme.typography.headlineMedium,
