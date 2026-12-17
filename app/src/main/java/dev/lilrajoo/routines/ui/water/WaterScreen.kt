@@ -56,6 +56,7 @@ fun WaterScreen(
 ) {
     val vm: WaterViewModel = viewModel(factory = WaterViewModel.Factory(container))
     val state by vm.state.collectAsState()
+    val history by vm.history.collectAsState()
 
     Scaffold(
         modifier = modifier,
@@ -68,10 +69,11 @@ fun WaterScreen(
             )
         },
     ) { padding ->
-        Column(
+        LazyColumn(
             Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+          item {
             val tones = RoutinesAccents[Accent.WATER]
             Card(
                 Modifier.fillMaxWidth(),
@@ -98,6 +100,11 @@ fun WaterScreen(
                     }
                 }
             }
+          }
+          item {
+            WaterHistoryCard(history, onShiftMonth = vm::shiftMonth, modifier = Modifier.padding(top = 16.dp))
+          }
+          item {
             Text(
                 "Today",
                 style = MaterialTheme.typography.titleMedium,
@@ -106,14 +113,13 @@ fun WaterScreen(
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp),
             )
             if (state.drinks.isEmpty()) {
-                Text("Nothing logged yet.", modifier = Modifier.fillMaxWidth())
+                Text("Nothing logged yet.", modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp))
             }
-            LazyColumn(Modifier.weight(1f)) {
-                items(state.drinks.sortedByDescending { it.timestampMillis }, key = { it.id }) { drink ->
-                    DrinkRow(drink, onUndo = { vm.undo(drink.id) })
-                    HorizontalDivider()
-                }
-            }
+          }
+          items(state.drinks.sortedByDescending { it.timestampMillis }, key = { it.id }) { drink ->
+              DrinkRow(drink, onUndo = { vm.undo(drink.id) })
+              HorizontalDivider()
+          }
         }
     }
 }

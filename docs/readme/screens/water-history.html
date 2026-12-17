@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Routines – Water history</title>
+<link rel="stylesheet" href="common.css"><script src="common.js"></script>
+<style>
+.hc{width:100%;box-sizing:border-box;background:var(--card,#f3ece8);border-radius:22px;padding:16px;margin-bottom:14px}
+.seg{display:flex;border:1px solid var(--line);border-radius:20px;overflow:hidden;font-size:14px;margin-bottom:12px}
+.seg div{flex:1;text-align:center;padding:9px 0}.seg .on{background:var(--ac);color:var(--on-ac);font-weight:600}
+.vals,.labs{display:flex;font-size:11px}.vals div,.labs div{flex:1;text-align:center}
+.bars{position:relative;height:140px;display:flex;align-items:flex-end}
+.bars .s{flex:1;display:flex;justify-content:center;align-items:flex-end;height:100%}
+.bars .b{width:55%;border-radius:8px;background:var(--on-ac);opacity:.45}.bars .b.hi{opacity:1}
+.goal{position:absolute;left:0;right:0;border-top:1.5px dashed #8d7f78}
+.sm{font-size:11px;color:#7a6a63;margin-top:4px}.mn{display:flex;align-items:center;font-size:14px;font-weight:600;margin-bottom:6px}.mn span{flex:1;text-align:center}
+</style></head><body>
+<div class="status"><span>9:41</span><span>▲ ▮▮▮ 82%</span></div>
+<div class="topbar"><span class="ttl">Water</span><span class="ic"><i data-i="settings"></i></span></div>
+<div class="page a-water" style="gap:0">
+<div class="hc a-water" id="daily"></div>
+<div class="hc a-water" id="weekly"></div>
+</div>
+<script>
+const GOAL=2500;
+function L(ml){return String(+(ml/1000).toFixed(2))+" L"}
+function chart(bars){const top=Math.max(GOAL,...bars.map(b=>b.ml||0));
+ return `<div class="vals">${bars.map(b=>`<div>${b.ml==null?'–':b.ml?L(b.ml):''}</div>`).join('')}</div>
+ <div class="bars"><div class="goal" style="bottom:${140*GOAL/top}px"></div>${bars.map(b=>`<div class="s">${b.ml==null?'':`<div class="b ${b.hi?'hi':''}" style="height:${140*b.ml/top}px"></div>`}</div>`).join('')}</div>
+ <div class="labs" style="margin-top:4px">${bars.map(b=>`<div>${b.l}</div>`).join('')}</div>
+ <div class="sm">Dashed line: daily goal 2.5 L</div>`}
+const d=[['Fri',2100],['Sat',1750],['Sun',2600],['Mon',2250],['Tue',3000],['Wed',1500],['Today',1250]];
+const avg=Math.round(d.reduce((a,x)=>a+x[1],0)/7);
+document.getElementById('daily').innerHTML=`<div class="seg"><div class="on">Last 7 days</div><div>Weekly average</div></div><div style="font-size:14px;margin-bottom:10px">Average ${L(avg)} a day</div>`+chart(d.map((x,i)=>({l:x[0],ml:x[1],hi:i==6})));
+const w=[['1–6',2050],['7–13',2300],['14–20',2150],['21–27',null],['28–31',null]];
+document.getElementById('weekly').innerHTML=`<div class="seg"><div>Last 7 days</div><div class="on">Weekly average</div></div><div class="mn"><span style="flex:0">‹</span><span>December 2026</span><span style="flex:0;opacity:.3">›</span></div>`+chart(w.map(x=>({l:x[0],ml:x[1]})))+`<div class="sm">Average a day for each week (Monday to Sunday).</div>`;
+</script></body></html>

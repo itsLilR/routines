@@ -45,6 +45,9 @@ class WaterRepository(
         }
     }
 
+    /** Drinks in [start, end) epoch millis, kept current. */
+    fun drinksBetween(start: Long, end: Long): Flow<List<DrinkEntity>> = dao.observeDrinksBetween(start, end)
+
     fun todayTotalMl(): Flow<Int> = todayDrinks().map { list -> list.sumOf { it.ml } }
 
     suspend fun todayTotalMlNow(): Int {

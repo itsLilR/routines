@@ -45,6 +45,9 @@ Routines is built around three ideas: **modes** you switch on and off, **macros*
     <td align="center"><img src="docs/readme/water.png" width="240" alt="Water screen with bottle"><br><sub><b>Water</b><br>Filling bottle and today's log</sub></td>
     <td align="center"><img src="docs/readme/settings.png" width="240" alt="Settings"><br><sub><b>Settings</b><br>Backup, theme, permissions</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/readme/water-history.png" width="240" alt="Water history charts"><br><sub><b>Water history</b><br>Last 7 days · weekly average by month</sub></td>
+  </tr>
 </table>
 
 > The images above are **rendered replicas** of the app's screens, built as HTML from the real Compose layouts with sample data (see [`docs/readme/screens`](docs/readme/screens)). They are not device screenshots. They show the Light (*Sunset*) theme. With the theme set to **Follow phone**, the app takes its colours from your wallpaper (Material You) instead.
@@ -94,11 +97,18 @@ Everything an automation, macro or mode does is a block. The lists below are wha
 
 Actions that change a setting (ringer, Do Not Disturb, volume, brightness, rotation, timeout, flashlight) are undone automatically when a **mode** switches off.
 
+## 📊 Water history
+
+On the Water screen, under the bottle:
+
+- **Last 7 days**: a bar per day with the daily goal as a dashed line, and the 7-day average
+- **Weekly average**: the average a day for each Monday-to-Sunday week of the month; arrows step back through earlier months
+
 ## 💧 Water reminders
 
 - Never sooner than a **minimum gap** after your last drink or reminder (default 45 minutes)
 - Plus a **random extra** on top (default up to 30 minutes), so it is hard to predict. Both are sliders under Water settings → Reminder timing
-- Missed one? It waits for the **next hour** without nagging
+- Missed one? The next one simply comes one gap later, without nagging
 - Only active where and when you choose (for example at Work or School)
 - The notification's **Drank** button logs the amount in one tap
 - In the app and widget, choose from your quick amounts (default **250 ml** and **500 ml**); add your own in Water settings
@@ -158,6 +168,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.3.3:** preview images for the Water and Modes widgets in the widget picker
 - [x] **v1.3.4:** new app icon (three linked nodes, matching When → Do → Only if)
 - [x] **v1.3.5:** water reminder timing is a setting: minimum gap plus a random extra
+- [x] **v1.3.6:** water history charts: last 7 days and weekly average for each month
 
 ## 🛠️ Building from source
 
