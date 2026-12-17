@@ -28,6 +28,24 @@ enum class ThemeMode(val key: String, val label: String) {
     }
 }
 
+/**
+ * The dark [scheme] on true black for OLED screens: the page is black (pixels off) and cards and sheets step up
+ * through very dark greys, so they still stand apart. Accent colours are kept.
+ */
+fun amoled(scheme: androidx.compose.material3.ColorScheme): androidx.compose.material3.ColorScheme = scheme.copy(
+    background = Color.Black,
+    surface = Color.Black,
+    surfaceDim = Color.Black,
+    surfaceContainerLowest = Color.Black,
+    surfaceContainerLow = Color(0xFF0A0A0A),
+    surfaceContainer = Color(0xFF121212),
+    surfaceContainerHigh = Color(0xFF1A1A1A),
+    surfaceContainerHighest = Color(0xFF222222),
+    surfaceBright = Color(0xFF2A2A2A),
+    surfaceVariant = Color(0xFF1E1E1E),
+    inverseOnSurface = Color.Black,
+)
+
 /** Whether [mode] resolves to dark, given the phone's current setting. */
 fun isDark(mode: ThemeMode, systemDark: Boolean): Boolean = when (mode) {
     ThemeMode.SYSTEM -> systemDark
@@ -83,14 +101,15 @@ fun usesWallpaperColours(mode: ThemeMode): Boolean = mode == ThemeMode.SYSTEM
  * theme gives its own light and dark palette in every mode.
  */
 @Composable
-fun RoutinesTheme(mode: ThemeMode, theme: AppTheme = AppTheme.DEFAULT, content: @Composable () -> Unit) {
+fun RoutinesTheme(mode: ThemeMode, theme: AppTheme = AppTheme.DEFAULT, pureBlack: Boolean = false, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val dark = isDark(mode, isSystemInDarkTheme())
-    val scheme = schemeFor(theme, dark) ?: when {
+    val base = schemeFor(theme, dark) ?: when {
         usesWallpaperColours(mode) -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         dark -> RoutinesDark
         else -> RoutinesLight
     }
+    val scheme = if (dark && pureBlack) amoled(base) else base
     val accents = remember(scheme.primary, dark) { accentsFor(scheme.primary, dark) }
     val typography = remember { routinesTypography() }
     CompositionLocalProvider(LocalAccents provides accents) {

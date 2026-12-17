@@ -234,6 +234,7 @@ class BackupManager(private val container: AppContainer, context: Context) {
         s.setLiveCardEnabled(w.liveCard)
         s.setThemeMode(ThemeMode.fromKey(file.theme))
         s.setAppTheme(AppTheme.fromKey(file.palette))
+        s.setPureBlack(file.pureBlack)
     }
 
     /** Each step independent: one failing must not leave the others un-done; failures become logged warnings. */
@@ -251,7 +252,7 @@ class BackupManager(private val container: AppContainer, context: Context) {
     }
 
     private suspend fun snapshot(): BackupFile {
-        val (water, theme, palette) = container.settings.backupSettings.first()
+        val (water, theme, palette, pureBlack) = container.settings.backupSettings.first()
         return BackupFile(
             rules = container.ruleDao.all(),
             modes = container.modeDao.modes(),
@@ -260,6 +261,7 @@ class BackupManager(private val container: AppContainer, context: Context) {
             water = water,
             theme = theme,
             palette = palette,
+            pureBlack = pureBlack,
         )
     }
 

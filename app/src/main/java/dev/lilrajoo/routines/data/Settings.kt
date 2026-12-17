@@ -20,6 +20,14 @@ import kotlinx.serialization.builtins.SetSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
+/** The settings that go into the backup file besides the water ones. */
+data class BackupSettings(
+    val water: dev.lilrajoo.routines.backup.WaterBackup,
+    val theme: String,
+    val palette: String,
+    val pureBlack: Boolean,
+)
+
 /** The slice of settings the water repository writes; lets the repository be tested without DataStore. */
 interface WaterState {
     suspend fun setLastWaterEvent(millis: Long)
@@ -43,6 +51,7 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
     private val liveCardKey = booleanPreferencesKey("live_card_enabled")
     private val autoUpdateCheckKey = booleanPreferencesKey("auto_update_check")
     private val themeModeKey = stringPreferencesKey("theme_mode")
+    private val pureBlackKey = booleanPreferencesKey("pure_black")
     private val appThemeKey = stringPreferencesKey("colour_source")
     private val lastNotifiedUpdateKey = stringPreferencesKey("last_notified_update")
     private val modesSeededKey = booleanPreferencesKey("modes_seeded")
@@ -199,7 +208,7 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
     }
 
     /** The water and theme settings that go into the backup file; emits only when they change. */
-    val backupSettings: Flow<Triple<dev.lilrajoo.routines.backup.WaterBackup, String, String>> = dataStore.data.map { prefs ->
+    val backupSettings: Flow<BackupSettings> = dataStore.data.map { prefs ->
         val window = resolveWindow(prefs[windowStartKey], prefs[windowEndKey])
         dev.lilrajoo.routines.backup.WaterBackup(
             goalMl = prefs[goalKey] ?: DEFAULT_GOAL_ML,
@@ -213,13 +222,21 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
             goalHistory = prefs[goalHistoryKey].orEmpty(),
             streakRestores = prefs[streakRestoresKey].orEmpty(),
         ).let { water ->
-            Triple(
+            BackupSettings(
                 water,
                 dev.lilrajoo.routines.ui.theme.ThemeMode.fromKey(prefs[themeModeKey]).key,
                 dev.lilrajoo.routines.ui.theme.AppTheme.fromKey(prefs[appThemeKey]).key,
+                prefs[pureBlackKey] ?: false,
             )
         }
     }.distinctUntilChanged()
+
+    /** Dark theme on true black (AMOLED). */
+    val pureBlack: Flow<Boolean> = dataStore.data.map { it[pureBlackKey] ?: false }
+
+    suspend fun setPureBlack(value: Boolean) {
+        dataStore.edit { it[pureBlackKey] = value }
+    }
 
     suspend fun setThemeMode(mode: dev.lilrajoo.routines.ui.theme.ThemeMode) {
         dataStore.edit { it[themeModeKey] = mode.key }
