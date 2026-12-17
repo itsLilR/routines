@@ -75,7 +75,27 @@ fun RulesScreen(
     val places by remember { container.placeDao.observePlaces() }.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val collapsed = remember { mutableStateMapOf<String, Boolean>() }
+    var menuMacro by remember { mutableStateOf<dev.lilrajoo.routines.data.RuleEntity?>(null) }
     var view by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(AutomateView.AUTOMATIONS) }
+
+    menuMacro?.let { macro ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { menuMacro = null },
+            title = { Text(macro.name) },
+            text = {
+                Column {
+                    androidx.compose.material3.TextButton(onClick = { menuMacro = null; onEditMacro(macro.id) }) { Text("Edit") }
+                    androidx.compose.material3.TextButton(onClick = {
+                        menuMacro = null
+                        val ok = dev.lilrajoo.routines.shortcuts.requestPinMacro(context, macro)
+                        if (!ok) notify("Your launcher can't pin shortcuts")
+                    }) { Text("Add to home screen") }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { menuMacro = null }) { Text("Cancel") } },
+        )
+    }
 
     Scaffold(
         modifier = modifier,
@@ -128,7 +148,7 @@ fun RulesScreen(
                         if (item is dev.lilrajoo.routines.data.RuleEntity) {
                             GradientTile(item.name, null, item.color, item.icon, true, m, height = 78,
                                 onClick = { dev.lilrajoo.routines.ui.home.runMacro(context, container, item, notify) },
-                                onLongClick = { onEditMacro(item.id) })
+                                onLongClick = { menuMacro = item })
                         }
                     }
                 }
