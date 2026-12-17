@@ -11,24 +11,15 @@ import dev.lilrajoo.routines.RoutinesApp
 import dev.lilrajoo.routines.alarms.ExactAlarms
 import dev.lilrajoo.routines.data.RuleEntity
 import dev.lilrajoo.routines.data.toRule
-import dev.lilrajoo.routines.engine.blocks.TIME_FORMAT
-import dev.lilrajoo.routines.engine.blocks.TimeTrigger
 import dev.lilrajoo.routines.modes.MODE_SLOTS
-import dev.lilrajoo.routines.modes.modeAlarmTimes
+import dev.lilrajoo.routines.modes.modeAlarms
 import dev.lilrajoo.routines.modes.modeRequestCode
 import dev.lilrajoo.routines.modes.modeRequestCodeInRange
-import java.time.LocalTime
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
-
-/** Next moment at [time] strictly after [now]: today if still ahead, otherwise tomorrow. */
-fun nextOccurrence(time: LocalTime, now: ZonedDateTime): ZonedDateTime {
-    val today = now.with(time)
-    return if (now.isBefore(today)) today else now.toLocalDate().plusDays(1).atTime(time).atZone(now.zone)
-}
 
 /** One alarm per (enabled automation, time-trigger index); request code is 10_000 + rule id * 8 + index. */
 object TimeTriggerScheduler {
@@ -45,6 +36,7 @@ object TimeTriggerScheduler {
         val container = (appContext as RoutinesApp).container
         var allOk = true
         val entities = container.ruleDao.all()
+        val places = placeLocations(container)
         // Battery-level triggers share this "something changed, re-arm" moment.
         dev.lilrajoo.routines.device.BatteryWatcher.refresh(appContext, container)
         // v0.7.1 armed one alarm at 10_000 + id; drop those first so they cannot double-fire or collide with new codes.
@@ -52,7 +44,7 @@ object TimeTriggerScheduler {
         for (entity in entities) {
             // One rule failing must not stop the others from being armed.
             try {
-                rearm(appContext, container, entity)
+                rearm(appContext, container, entity, places)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -60,12 +52,12 @@ object TimeTriggerScheduler {
                 allOk = false
             }
         }
-        if (!rearmModes(appContext, container)) allOk = false
+        if (!rearmModes(appContext, container, places)) allOk = false
         return allOk
     }
 
     /** Mode time triggers: slots 0..7 start, 8..15 end, request code [modeRequestCode]. */
-    private suspend fun rearmModes(appContext: Context, container: AppContainer): Boolean {
+    private suspend fun rearmModes(appContext: Context, container: AppContainer, places: Map<Long, LatLng>): Boolean {
         var allOk = true
         for (mode in container.modeDao.modes()) {
             if (!modeRequestCodeInRange(mode.id)) {
@@ -74,14 +66,13 @@ object TimeTriggerScheduler {
                 continue
             }
             try {
-                val times = modeAlarmTimes(mode)
+                val timed = modeAlarms(mode)
                 for (index in 0 until MODE_SLOTS) {
                     val pi = modePendingIntent(appContext, mode.id, index)
-                    val time = times[index]
-                    if (time == null) {
+                    val next = timed[index]?.nextFire(ZonedDateTime.now(), places)
+                    if (next == null) {
                         appContext.getSystemService(AlarmManager::class.java).cancel(pi)
                     } else {
-                        val next = nextOccurrence(time, ZonedDateTime.now())
                         ExactAlarms.schedule(appContext, next.toInstant().toEpochMilli(), pi)
                         Log.i(TAG, "Mode ${mode.id} trigger $index armed for $next")
                     }
@@ -122,13 +113,16 @@ object TimeTriggerScheduler {
         false
     }
 
-    /** The "time" of each time trigger of [entity], in trigger order, or empty if it should not be armed. */
-    internal fun timesOf(entity: RuleEntity, container: AppContainer): List<LocalTime> {
+    /** Where each place is (its first area), for sun triggers. */
+    private suspend fun placeLocations(container: AppContainer): Map<Long, LatLng> =
+        container.placeDao.areas().groupBy { it.placeId }.mapValues { (_, areas) -> areas.first().lat to areas.first().lng }
+
+    /** The timed triggers (time of day, sunrise / sunset) of [entity], in trigger order, or empty if it should not be armed. */
+    internal fun timedOf(entity: RuleEntity, container: AppContainer): List<TimedTrigger> {
         if (!entity.enabled || entity.kind != RuleKind.AUTOMATION.name) return emptyList()
         return try {
             entity.toRule(container.registry).triggers
-                .filter { it.id == TimeTrigger.ID }
-                .mapNotNull { it.config["time"]?.let { t -> LocalTime.parse(t, TIME_FORMAT) } }
+                .mapNotNull { TimedTrigger.from(it.id, it.config) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -137,14 +131,14 @@ object TimeTriggerScheduler {
         }
     }
 
-    private fun rearm(appContext: Context, container: AppContainer, entity: RuleEntity) {
-        val times = timesOf(entity, container)
-        if (times.size > MAX_TIME_TRIGGERS) {
-            Log.w(TAG, "Rule '${entity.name}' has ${times.size} time triggers; only the first $MAX_TIME_TRIGGERS are armed")
+    private fun rearm(appContext: Context, container: AppContainer, entity: RuleEntity, places: Map<Long, LatLng>) {
+        val timed = timedOf(entity, container)
+        if (timed.size > MAX_TIME_TRIGGERS) {
+            Log.w(TAG, "Rule '${entity.name}' has ${timed.size} time triggers; only the first $MAX_TIME_TRIGGERS are armed")
         }
         for (index in 0 until MAX_TIME_TRIGGERS) {
-            val time = times.getOrNull(index)
-            if (time == null) cancel(appContext, entity.id, index) else arm(appContext, entity.id, index, time)
+            val next = timed.getOrNull(index)?.nextFire(ZonedDateTime.now(), places)
+            if (next == null) cancel(appContext, entity.id, index) else arm(appContext, entity.id, index, next)
         }
     }
 
@@ -168,8 +162,7 @@ object TimeTriggerScheduler {
         context.getSystemService(AlarmManager::class.java).cancel(pendingIntent(context, ruleId, index))
     }
 
-    private fun arm(context: Context, ruleId: Long, index: Int, time: LocalTime) {
-        val next = nextOccurrence(time, ZonedDateTime.now())
+    private fun arm(context: Context, ruleId: Long, index: Int, next: ZonedDateTime) {
         val trigger = next.toInstant().toEpochMilli()
         ExactAlarms.schedule(context, trigger, pendingIntent(context, ruleId, index))
         Log.i(TAG, "Rule $ruleId trigger $index armed for $next")
@@ -205,11 +198,11 @@ class TimeTriggerReceiver : BroadcastReceiver() {
             try {
                 try {
                     val entity = container.ruleDao.byId(ruleId)
-                    val time = entity?.let { TimeTriggerScheduler.timesOf(it, container) }
+                    val timed = entity?.let { TimeTriggerScheduler.timedOf(it, container) }
                         ?.getOrNull(TimeTriggerScheduler.indexOf(intent))
-                    if (time != null) {
+                    if (timed != null) {
                         container.engine.dispatch(
-                            Event.TimeTick(time),
+                            timed.event,
                             AndroidBlockContext(appContext, container.settings),
                             onlyRuleId = ruleId,
                         )
@@ -240,8 +233,8 @@ class TimeTriggerReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 try {
-                    val time = container.modeDao.byId(modeId)?.let { modeAlarmTimes(it)[index] }
-                    if (time != null) container.modeManager.onEvent(Event.TimeTick(time), onlyModeId = modeId)
+                    val timed = container.modeDao.byId(modeId)?.let { modeAlarms(it)[index] }
+                    if (timed != null) container.modeManager.onEvent(timed.event, onlyModeId = modeId)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

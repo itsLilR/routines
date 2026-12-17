@@ -36,6 +36,30 @@ class TimeTrigger(override val config: Map<String, String>) : Trigger {
     companion object { const val ID = "trigger.time" }
 }
 
+/** At sunrise or sunset (with an offset) where one of your places is; armed by the time-trigger scheduler. */
+class SunTrigger(override val config: Map<String, String>) : Trigger {
+    private val sunrise = config["event"] != SUNSET
+    private val offset = offsetMinutes(config["offset"])
+    private val placeId = requireNotNull(config["placeId"]?.toLongOrNull()) { "placeId is required" }
+    override val id = ID
+    override fun matches(event: Event): Boolean =
+        event is Event.SunTick && event.sunrise == sunrise && event.offsetMin == offset && event.placeId == placeId
+
+    companion object {
+        const val ID = "trigger.sun"
+        const val SUNRISE = "sunrise"
+        const val SUNSET = "sunset"
+        /** Offset choices as shown, with their minutes. */
+        val OFFSETS = linkedMapOf(
+            "on time" to 0,
+            "15 min before" to -15, "30 min before" to -30, "1 hour before" to -60,
+            "15 min after" to 15, "30 min after" to 30, "1 hour after" to 60,
+        )
+
+        fun offsetMinutes(choice: String?): Int = OFFSETS[choice] ?: 0
+    }
+}
+
 /** True from [start] (inclusive) to [end] (exclusive); wraps past midnight; start == end means always. */
 class TimeWindowCondition(override val config: Map<String, String>) : Condition {
     private val start = config.time("start")
@@ -58,6 +82,22 @@ fun registerTimeBlocks(registry: BlockRegistry) {
     registry.register(
         BlockSpec(TimeTrigger.ID, Kind.TRIGGER, "At time", listOf(ParamSpec("time", "Time", ParamType.TIME)), "Time", "At a set time of day", "schedule"),
         ::TimeTrigger,
+    )
+    registry.register(
+        BlockSpec(
+            SunTrigger.ID,
+            Kind.TRIGGER,
+            "Sunrise / sunset",
+            listOf(
+                ParamSpec("event", "At", ParamType.CHOICE, listOf(SunTrigger.SUNRISE, SunTrigger.SUNSET)),
+                ParamSpec("offset", "When", ParamType.CHOICE, SunTrigger.OFFSETS.keys.toList()),
+                ParamSpec("placeId", "Where", ParamType.PLACE),
+            ),
+            group = "Time",
+            description = "At sunrise or sunset at one of your places (worked out offline)",
+            icon = "schedule",
+        ),
+        ::SunTrigger,
     )
     registry.register(
         BlockSpec(
