@@ -51,6 +51,7 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
     private val backupLastErrorKey = stringPreferencesKey("backup_last_error")
     private val welcomeDoneKey = booleanPreferencesKey("welcome_done")
     private val lastSeenVersionKey = stringPreferencesKey("last_seen_version")
+    private val streakRestoresKey = stringPreferencesKey("streak_restores")
 
     private val quickAmountsSerializer = ListSerializer(Int.serializer())
     private val insideAreasSerializer =
@@ -153,6 +154,18 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
 
     suspend fun setWelcomeDone() {
         dataStore.edit { it[welcomeDoneKey] = true }
+    }
+
+    /** Missed days saved with a streak restore. */
+    val streakRestores: Flow<dev.lilrajoo.routines.water.StreakRestores> = dataStore.data.map {
+        dev.lilrajoo.routines.water.StreakRestores.decode(it[streakRestoresKey])
+    }.distinctUntilChanged()
+
+    /** Saves [day] with one of this month's restores; does nothing when none are left. */
+    suspend fun useStreakRestore(day: java.time.LocalDate, today: java.time.LocalDate = java.time.LocalDate.now()) {
+        dataStore.edit {
+            it[streakRestoresKey] = dev.lilrajoo.routines.water.StreakRestores.decode(it[streakRestoresKey]).use(day, today).encode()
+        }
     }
 
     /** The app version whose "What's new" was last shown (or skipped on a fresh install). */
