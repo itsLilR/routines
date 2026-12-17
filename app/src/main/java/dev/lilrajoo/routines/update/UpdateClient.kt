@@ -22,26 +22,34 @@ object UpdateClient {
     private const val MAX_RESPONSE_BYTES = 1_000_000
 
     /** Looks up the latest release and classifies it against [installed] (see [evaluateRelease]); Failed on any network or parse error. */
-    suspend fun check(installed: String): CheckResult = withContext(Dispatchers.IO) {
+    suspend fun check(installed: String): CheckResult =
+        fetchJson(RELEASES_LATEST_URL)?.let { evaluateRelease(it, installed) } ?: CheckResult.Failed
+
+    /** The release notes of [version] (e.g. "1.5.0"), or null when they can't be loaded. */
+    suspend fun fetchNotes(version: String): String? =
+        fetchJson(releaseByTagUrl(version))?.let { parseRelease(it)?.body }
+
+    /** GET a GitHub API URL; null on any network error, a non-200 reply or an oversized body. */
+    private suspend fun fetchJson(url: String): String? = withContext(Dispatchers.IO) {
         try {
-            val conn = URL(RELEASES_LATEST_URL).openConnection() as HttpURLConnection
+            val conn = URL(url).openConnection() as HttpURLConnection
             try {
                 conn.setRequestProperty("Accept", "application/vnd.github+json")
                 conn.setRequestProperty("User-Agent", USER_AGENT)
                 conn.connectTimeout = TIMEOUT_MS
                 conn.readTimeout = TIMEOUT_MS
-                if (conn.responseCode != HttpURLConnection.HTTP_OK) return@withContext CheckResult.Failed
+                if (conn.responseCode != HttpURLConnection.HTTP_OK) return@withContext null
                 val bytes = conn.inputStream.use { it.readNBytes(MAX_RESPONSE_BYTES + 1) }
-                if (bytes.size > MAX_RESPONSE_BYTES) return@withContext CheckResult.Failed
-                evaluateRelease(String(bytes, Charsets.UTF_8), installed)
+                if (bytes.size > MAX_RESPONSE_BYTES) return@withContext null
+                String(bytes, Charsets.UTF_8)
             } finally {
                 conn.disconnect()
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "Update check failed", e)
-            CheckResult.Failed
+            Log.w(TAG, "GitHub request failed", e)
+            null
         }
     }
 

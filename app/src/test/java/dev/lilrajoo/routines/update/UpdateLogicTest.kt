@@ -154,4 +154,18 @@ class UpdateLogicTest {
         assertTrue(openCheckDue(1_000L, 1_000L + 10 * 60_000L))
         assertTrue(openCheckDue(5_000_000L, 1_000L)) // clock moved back
     }
+
+    @Test
+    fun `whats new shows once per new version`() {
+        assertTrue(shouldShowWhatsNew(null, "1.5.0"))
+        assertTrue(shouldShowWhatsNew("1.4.2", "1.5.0"))
+        assertFalse(shouldShowWhatsNew("1.5.0", "1.5.0"))
+    }
+
+    @Test
+    fun `release notes become plain text`() {
+        val md = "## New\r\n\r\n- **Best streak.** Tap the flame.\r\n* Second\r\n\r\n\r\n**Full Changelog**: https://x/compare/a...b\r\n"
+        assertEquals("New\n\n• Best streak. Tap the flame.\n• Second", plainNotes(md))
+        assertEquals("https://api.github.com/repos/lilrajoo/routines/releases/tags/v1.5.0", releaseByTagUrl("1.5.0"))
+    }
 }

@@ -8,6 +8,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import dev.lilrajoo.routines.update.CheckResult
 import dev.lilrajoo.routines.update.UpdateClient
 import dev.lilrajoo.routines.update.openCheckDue
+import dev.lilrajoo.routines.update.shouldShowWhatsNew
+import dev.lilrajoo.routines.ui.about.WhatsNewSheet
 import kotlinx.coroutines.flow.first
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
@@ -204,7 +206,10 @@ class MainActivity : ComponentActivity() {
                             container,
                             onDone = {
                                 showWelcome = false
-                                container.appScope.launch { container.settings.setWelcomeDone() }
+                                container.appScope.launch {
+                                    container.settings.setWelcomeDone()
+                                    container.settings.setLastSeenVersion(BuildConfig.VERSION_NAME)
+                                }
                             },
                             modifier = Modifier.safeDrawingPadding(),
                         )
@@ -218,6 +223,23 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.safeDrawingPadding(),
                         )
                         return@Surface
+                    }
+
+                    // "What's new" once after moving to a new version. "loading" until the stored value is read.
+                    val lastSeen by container.settings.lastSeenVersion.collectAsState<String?, String?>(initial = "loading")
+                    var whatsNewOpen by remember { mutableStateOf(false) }
+                    var whatsNewNotes by remember { mutableStateOf<String?>(null) }
+                    LaunchedEffect(lastSeen) {
+                        if (lastSeen != "loading" && shouldShowWhatsNew(lastSeen, BuildConfig.VERSION_NAME)) {
+                            whatsNewNotes = UpdateClient.fetchNotes(BuildConfig.VERSION_NAME)
+                            whatsNewOpen = true
+                        }
+                    }
+                    if (whatsNewOpen) {
+                        WhatsNewSheet(BuildConfig.VERSION_NAME, whatsNewNotes) {
+                            whatsNewOpen = false
+                            container.appScope.launch { container.settings.setLastSeenVersion(BuildConfig.VERSION_NAME) }
+                        }
                     }
 
                     // Each time the app comes to the front (at most every 10 minutes), look for an update.

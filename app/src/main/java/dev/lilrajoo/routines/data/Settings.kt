@@ -50,6 +50,7 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
     private val backupLastSavedKey = longPreferencesKey("backup_last_saved")
     private val backupLastErrorKey = stringPreferencesKey("backup_last_error")
     private val welcomeDoneKey = booleanPreferencesKey("welcome_done")
+    private val lastSeenVersionKey = stringPreferencesKey("last_seen_version")
 
     private val quickAmountsSerializer = ListSerializer(Int.serializer())
     private val insideAreasSerializer =
@@ -152,6 +153,13 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
 
     suspend fun setWelcomeDone() {
         dataStore.edit { it[welcomeDoneKey] = true }
+    }
+
+    /** The app version whose "What's new" was last shown (or skipped on a fresh install). */
+    val lastSeenVersion: Flow<String?> = dataStore.data.map { it[lastSeenVersionKey] }
+
+    suspend fun setLastSeenVersion(version: String) {
+        dataStore.edit { it[lastSeenVersionKey] = version }
     }
 
     suspend fun setBackupTreeUri(uri: String) {
