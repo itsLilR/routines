@@ -21,4 +21,12 @@ class WaterWidgetLogicTest {
         val millis = java.time.ZonedDateTime.of(2026, 12, 13, 10, 42, 0, 0, zone).toInstant().toEpochMilli()
         assertEquals("last 10:42", lastDrinkLabel(millis, zone))
     }
+
+    @Test
+    fun `streak caption joins the goal line`() {
+        assertEquals(null, streakCaption(0))
+        assertEquals("\uD83D\uDD25 5", streakCaption(5))
+        assertEquals("of 2.5 L \u00B7 \uD83D\uDD25 5", captionLine("of 2.5 L", streakCaption(5)))
+        assertEquals("of 2.5 L", captionLine("of 2.5 L", streakCaption(0)))
+    }
 }
