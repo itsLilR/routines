@@ -33,6 +33,22 @@ class StreakTest {
     fun `a missed yesterday breaks it`() = assertEquals(Streak(0, false), streak(drank(2, 2000), drank(3, 2000)))
 
     @Test
+    fun `best streak is the longest run, even an old one`() {
+        val goals = GoalHistory(emptyList(), 2000)
+        val drinks = listOf(drank(0, 2000), drank(1, 2000), drank(5, 2000), drank(6, 2500), drank(7, 2000), drank(8, 100))
+        assertEquals(3, WaterStats.bestStreak(drinks, goals, zone))
+        assertEquals(0, WaterStats.bestStreak(emptyList(), goals, zone))
+    }
+
+    @Test
+    fun `best labels`() {
+        assertEquals("No best streak yet", dev.lilrajoo.routines.ui.water.bestLabel(Streak(0, false, 0)))
+        assertEquals("Best: 9 days", dev.lilrajoo.routines.ui.water.bestLabel(Streak(2, true, 9)))
+        assertEquals("New record! Best: 9 days", dev.lilrajoo.routines.ui.water.bestLabel(Streak(9, true, 9)))
+        assertEquals("Best: 1 day", dev.lilrajoo.routines.ui.water.bestLabel(Streak(1, true, 1)))
+    }
+
+    @Test
     fun `labels`() {
         assertEquals("Hit your goal to start a streak", streakLabel(Streak(0, false)))
         assertEquals("5 day streak", streakLabel(Streak(5, true)))
