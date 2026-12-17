@@ -1,6 +1,14 @@
 package dev.lilrajoo.routines.ui.water
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import dev.lilrajoo.routines.ui.theme.Motion
+import dev.lilrajoo.routines.ui.theme.rememberReduceMotion
+import dev.lilrajoo.routines.ui.theme.staggerDelayMs
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -155,6 +163,16 @@ private fun BarChart(bars: List<ChartBar>, goalMl: Int, selected: Int? = null, o
     val faded = tones.onContainer.copy(alpha = 0.45f)
     val goalColor = MaterialTheme.colorScheme.outline
     val top = maxOf(goalMl, bars.maxOfOrNull { it.ml ?: 0 } ?: 0).coerceAtLeast(1)
+    val reduce = rememberReduceMotion()
+    // Bars grow from zero whenever the data (values or count) changes; the first frame starts empty.
+    val growth = remember { Animatable(0f) }
+    val key = remember(bars) { bars.map { it.ml } }
+    LaunchedEffect(key) {
+        if (reduce) growth.snapTo(1f) else {
+            growth.snapTo(0f)
+            growth.animateTo(1f, tween(Motion.SLOW_MS + staggerDelayMs(bars.size - 1), easing = FastOutSlowInEasing))
+        }
+    }
     Column {
         Row(Modifier.fillMaxWidth()) {
             bars.forEach { b ->
@@ -173,7 +191,11 @@ private fun BarChart(bars: List<ChartBar>, goalMl: Int, selected: Int? = null, o
             val barW = slot * 0.55f
             bars.forEachIndexed { i, b ->
                 val ml = b.ml ?: return@forEachIndexed
-                val h = size.height * ml / top
+                val total = (Motion.SLOW_MS + staggerDelayMs(bars.size - 1)).toFloat()
+                val own = Motion.SLOW_MS / total
+                val start = staggerDelayMs(i) / total
+                val local = ((growth.value - start) / own).coerceIn(0f, 1f)
+                val h = size.height * ml / top * local
                 drawRoundRect(
                     color = if (b.highlight || i == selected) tones.onContainer else faded,
                     topLeft = Offset(i * slot + (slot - barW) / 2, size.height - h),

@@ -31,6 +31,7 @@ Routines is built around three ideas: **modes** you switch on and off, **macros*
 | 💾 | **Auto-backup file** | Pick a folder and Routines keeps `routines-backup.json` up to date after every change. It survives uninstalling, so a reinstall can restore everything |
 | ⬆️ | **In-app updater** | Check for new releases and install them from About |
 | 🎨 | **Expressive theme** | Google Sans Flex type, rounder shapes and a tinted accent colour per category (water, place, network, mode, battery, sound). Pick a **colour theme** in Settings: Routines (default), Green Apple, Lavender, Nord, Strawberry, Tidal Wave or Monochrome, each with a light and a dark version. **Follow phone** uses your wallpaper colours (Material You); **Light** (*Sunset*, burnt orange on warm cream) and **Dark** (*Midnight*, soft periwinkle on deep navy) use our own palettes |
+| ✨ | **Smooth animations** | A filling bottle, growing chart bars, pressed tiles and screen transitions. They snap instead when the system "Remove animations" setting is on |
 | 🧩 | **Modular blocks** | Triggers, conditions and actions are plug-ins; adding one is a single new file |
 
 ## 📱 Screens
@@ -191,6 +192,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.3.10:** streak moved to a small flame and count in the top bar, with an inline flare animation on the first open of each day (no pop-up)
 - [x] **v1.3.11:** run macros from the home screen: pinned shortcuts, app-icon shortcuts and a Macros widget
 - [x] **v1.3.12:** Run now in the automation editor, and the Log says why an automation was skipped
+- [x] **v1.3.13:** animations: bottle and totals, growing chart bars, list changes, pressed tiles, screen transitions
 
 ## 🛠️ Building from source
 

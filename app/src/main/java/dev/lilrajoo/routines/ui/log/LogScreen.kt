@@ -76,8 +76,10 @@ fun LogScreen(container: AppContainer, onBack: () -> Unit, modifier: Modifier = 
             }
             LazyColumn(Modifier.fillMaxWidth()) {
                 items(entries, key = { it.id }) { entry ->
-                    LogRow(entry)
-                    HorizontalDivider()
+                    Column(Modifier.animateItem()) {
+                        LogRow(entry)
+                        HorizontalDivider()
+                    }
                 }
             }
         }
