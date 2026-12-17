@@ -2,14 +2,25 @@ package dev.lilrajoo.routines.ui.water
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.zIndex
+import dev.lilrajoo.routines.AppContainer
+import dev.lilrajoo.routines.water.WaterStats
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -17,17 +28,11 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,9 +56,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import dev.lilrajoo.routines.water.Streak
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -115,96 +117,108 @@ private fun DrawScope.drawFlame(lit: Boolean) {
     drawPath(inner, Brush.verticalGradient(if (lit) FireInner else AshInner, startY = .45f * h, endY = h))
 }
 
-/** Pill with the flame and the day count; the number rolls up when it changes. */
-@Composable
-fun StreakChip(streak: Streak, modifier: Modifier = Modifier) {
-    Row(
-        modifier
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f), RoundedCornerShape(50))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        StreakFlame(lit = streak.todayDone, size = 22.dp)
-        if (streak.days == 0) {
-            Text(streakLabel(streak), style = MaterialTheme.typography.bodySmall)
-            return@Row
-        }
-        AnimatedContent(
-            targetState = streak.days,
-            transitionSpec = { (slideInVertically { it } + fadeIn()) togetherWith (slideOutVertically { -it } + fadeOut()) },
-            label = "streakCount",
-        ) { days ->
-            Text(
-                "$days",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-        Text(streakLabel(streak).removePrefix("${streak.days} "), style = MaterialTheme.typography.bodySmall)
+/** Streak over the last 400 days of drinks, kept current as drinks or the goal change. */
+fun streakFlow(container: AppContainer): Flow<Streak> {
+    val zone = ZoneId.systemDefault()
+    val today = LocalDate.now(zone)
+    val from = today.minusDays(400).atStartOfDay(zone).toInstant().toEpochMilli()
+    val to = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+    return combine(container.waterRepository.drinksBetween(from, to), container.settings.goalMl) { list, goal ->
+        WaterStats.streak(list, goal, today, zone)
     }
 }
 
 /**
- * Full-screen moment when today's goal is reached: the flame pops in with a spring, sparks burst out,
- * the count rolls from yesterday's number to today's, then it closes itself. Tap to close early.
+ * Small flame and day count for a top bar. The flame flares up with sparks and the number rolls up the first
+ * time the app is opened each day, and again when today's goal is reached. Nothing shows before a streak starts.
  */
 @Composable
-fun StreakCelebration(days: Int, onDone: () -> Unit) {
+fun StreakBadge(container: AppContainer, modifier: Modifier = Modifier) {
+    val flow = remember(container) { streakFlow(container) }
+    val streak by flow.collectAsState(initial = null)
+    val celebratedOn by container.settings.streakCelebratedOn.collectAsState(initial = "loading")
+    val s = streak ?: return
+    if (s.days == 0 || celebratedOn == "loading") return
+
     val haptics = LocalHapticFeedback.current
-    val pop = remember { Animatable(0f) }
-    val burst = remember { Animatable(0f) }
-    var shown by remember { mutableIntStateOf((days - 1).coerceAtLeast(0)) }
-    LaunchedEffect(Unit) {
+    val scope = rememberCoroutineScope()
+    val flare = remember { Animatable(0f) }
+    var shown by remember { mutableIntStateOf(s.days) }
+    var lastSeen by remember { mutableIntStateOf(-1) }
+
+    val celebrated by rememberUpdatedState(celebratedOn)
+    // Keyed on the count only: saving the celebrated date below must not restart (and cut short) the animation.
+    LaunchedEffect(s.days) {
+        val today = LocalDate.now().toString()
+        val newDay = celebrated != today
+        val grew = lastSeen in 0 until s.days
+        lastSeen = s.days
+        if (!newDay && !grew) {
+            shown = s.days
+            return@LaunchedEffect
+        }
+        // Mark first, so another screen's badge doesn't play it again.
+        scope.launch { container.settings.setStreakCelebratedOn(today) }
+        shown = if (grew || s.todayDone) (s.days - 1).coerceAtLeast(0) else s.days
+        flare.snapTo(0f)
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-        launch { pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)) }
-        launch { burst.animateTo(1f, tween(1100, easing = FastOutSlowInEasing)) }
-        delay(450)
-        shown = days
+        scope.launch { flare.animateTo(1f, tween(1400, easing = LinearEasing)) }
+        delay(420)
+        shown = s.days
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        delay(2300)
-        onDone()
     }
-    Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(
-            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f))
-                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDone),
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(Modifier.size(320.dp)) { drawSparks(burst.value) }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                StreakFlame(
-                    lit = true,
-                    size = 150.dp,
-                    modifier = Modifier.graphicsLayer {
-                        scaleX = pop.value
-                        scaleY = pop.value
-                        alpha = pop.value.coerceIn(0f, 1f)
-                    },
-                )
-                AnimatedContent(
-                    targetState = shown,
-                    transitionSpec = { (slideInVertically { it } + fadeIn()) togetherWith (slideOutVertically { -it } + fadeOut()) },
-                    label = "celebrationCount",
-                ) { n ->
-                    Text("$n", color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.Black)
+
+    // 0..1 over the animation: flame swells fast, holds, then settles back with a bounce.
+    val t = flare.value
+    val swell = when {
+        t <= 0f || t >= 1f -> 1f
+        t < 0.25f -> 1f + 1.6f * FastOutSlowInEasing.transform(t / 0.25f)
+        t < 0.55f -> 2.6f
+        else -> 1f + 1.6f * (1f - FastOutSlowInEasing.transform((t - 0.55f) / 0.45f))
+    }
+    Row(
+        modifier.padding(horizontal = 8.dp).semantics(mergeDescendants = true) { contentDescription = streakLabel(s) },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(Modifier.size(22.dp).zIndex(1f), contentAlignment = Alignment.Center) {
+            if (t > 0f && t < 1f) {
+                Canvas(Modifier.size(22.dp)) {
+                    drawCircle(
+                        Brush.radialGradient(listOf(Color(0x88FF9100), Color.Transparent), center = center, radius = size.minDimension * 1.6f * swell),
+                        radius = size.minDimension * 1.6f * swell,
+                    )
+                    drawSparks(t)
                 }
-                Text(if (days == 1) "day streak started!" else "day streak!", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                Text("Goal reached today", color = Color.White.copy(alpha = 0.8f), modifier = Modifier.padding(top = 6.dp))
             }
+            StreakFlame(
+                lit = s.todayDone || (t > 0f && t < 1f),
+                size = 22.dp,
+                modifier = Modifier.graphicsLayer {
+                    scaleX = swell
+                    scaleY = swell
+                    transformOrigin = TransformOrigin(0.9f, 1f)
+                },
+            )
+        }
+        AnimatedContent(
+            targetState = shown,
+            transitionSpec = { (slideInVertically { it } + fadeIn()) togetherWith (slideOutVertically { -it } + fadeOut()) },
+            label = "streakCount",
+        ) { n ->
+            Text("$n", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
     }
 }
 
-/** Sparks fly out from the centre and fade as [t] goes 0 to 1. */
+/** Sparks fly out from the flame and fade as [t] goes 0 to 1. */
 private fun DrawScope.drawSparks(t: Float) {
-    if (t <= 0f || t >= 1f) return
-    val c = Offset(size.width / 2, size.height / 2.3f)
+    val c = Offset(size.width / 2, size.height / 2)
     val colors = listOf(Color(0xFFFFD54F), Color(0xFFFF9100), Color(0xFFFF3D00), Color(0xFFFFF59D))
-    for (i in 0 until 18) {
-        val angle = (i / 18f) * 2 * PI + (i % 3) * 0.15
-        val reach = size.minDimension * (0.28f + 0.2f * ((i * 7) % 5) / 4f) * t
-        val pos = Offset(c.x + (cos(angle) * reach).toFloat(), c.y + (sin(angle) * reach).toFloat() + 40f * t * t)
-        drawCircle(colors[i % colors.size].copy(alpha = 1f - t), radius = (7f - 4f * t) * density, center = pos)
+    for (i in 0 until 14) {
+        val angle = (i / 14f) * 2 * PI - PI / 2 + (i % 3) * 0.2
+        val reach = size.minDimension * (1.4f + 0.9f * ((i * 7) % 5) / 4f) * t
+        val pos = Offset(c.x + (cos(angle) * reach).toFloat(), c.y + (sin(angle) * reach).toFloat() + size.minDimension * 0.8f * t * t)
+        drawCircle(colors[i % colors.size].copy(alpha = (1f - t).coerceIn(0f, 1f)), radius = (2.6f - 1.4f * t) * density, center = pos)
     }
 }

@@ -152,7 +152,7 @@ fun HomeScreen(
     }.collectAsState(initial = null)
     val scope = rememberCoroutineScope()
 
-    Scaffold(modifier = modifier, topBar = { TopAppBar(title = { Text("Home") }) }) { padding ->
+    Scaffold(modifier = modifier, topBar = { TopAppBar(title = { Text("Home") }, actions = { dev.lilrajoo.routines.ui.water.StreakBadge(container) }) }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
