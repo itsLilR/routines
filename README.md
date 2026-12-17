@@ -104,6 +104,8 @@ On the Water screen, under the bottle:
 - **Last 7 days**: a bar per day with the daily goal as a dashed line, and the 7-day average
 - **Weekly average**: the average a day for each Monday-to-Sunday week of the month; arrows step back through earlier months
 
+Forgot to log one? Tap **Add earlier drink** to log it at any time in the last 7 days. Tap a drink in today's list to change its amount or time, or delete it.
+
 ## 💧 Water reminders
 
 - Never sooner than a **minimum gap** after your last drink or reminder (default 45 minutes)
@@ -169,6 +171,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.3.4:** new app icon (three linked nodes, matching When → Do → Only if)
 - [x] **v1.3.5:** water reminder timing is a setting: minimum gap plus a random extra
 - [x] **v1.3.6:** water history charts: last 7 days and weekly average for each month
+- [x] **v1.3.7:** add a drink you forgot (any time in the last 7 days) and edit or delete a logged drink
 
 ## 🛠️ Building from source
 

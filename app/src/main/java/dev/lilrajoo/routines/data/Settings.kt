@@ -23,6 +23,7 @@ import kotlinx.serialization.json.Json
 /** The slice of settings the water repository writes; lets the repository be tested without DataStore. */
 interface WaterState {
     suspend fun setLastWaterEvent(millis: Long)
+    suspend fun lastWaterEvent(): Long?
 }
 
 class Settings(private val dataStore: DataStore<Preferences>) : WaterState, ModeSeedFlag {
@@ -252,6 +253,8 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
     }
 
     override suspend fun setLastWaterEvent(millis: Long) = setLastWaterEventMillis(millis)
+
+    override suspend fun lastWaterEvent(): Long? = lastWaterEventMillis.first()
 
     /** True once the built-in Sleep mode has been offered; it is never re-added after the user deletes it. */
     override suspend fun modesSeeded(): Boolean = dataStore.data.first()[modesSeededKey] ?: false
