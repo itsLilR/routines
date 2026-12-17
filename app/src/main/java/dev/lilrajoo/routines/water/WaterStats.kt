@@ -13,6 +13,9 @@ data class DayTotal(val date: LocalDate, val ml: Int)
 /** Average per day for one Monday-to-Sunday week, clipped to the month. Null when no day has started yet. */
 data class WeekAverage(val start: LocalDate, val end: LocalDate, val avgMl: Int?)
 
+/** Days in a row the goal was met. [todayDone] is false while today is still open (the streak is not lost yet). */
+data class Streak(val days: Int, val todayDone: Boolean)
+
 /** Pure: no Android imports, so it is unit tested. */
 object WaterStats {
     /** Totals per day for the [days] days ending with [today], oldest first; days with no drinks are 0. */
@@ -44,6 +47,23 @@ object WaterStats {
             start = end.plusDays(1)
         }
         return weeks
+    }
+
+    /**
+     * Counts back from today: today counts once its goal is met; until then the streak runs through yesterday.
+     * Past days are judged against today's [goalMl] (the goal history is not stored).
+     */
+    fun streak(drinks: List<DrinkEntity>, goalMl: Int, today: LocalDate, zone: ZoneId): Streak {
+        if (goalMl <= 0) return Streak(0, false)
+        val byDay = totalsByDay(drinks, zone)
+        val todayDone = (byDay[today] ?: 0) >= goalMl
+        var day = today.minusDays(1)
+        var days = if (todayDone) 1 else 0
+        while ((byDay[day] ?: 0) >= goalMl) {
+            days++
+            day = day.minusDays(1)
+        }
+        return Streak(days, todayDone)
     }
 
     /** Start (inclusive) and end (exclusive) epoch millis covering both charts' data. */
