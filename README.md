@@ -138,6 +138,12 @@ Resize it on your home screen; the layout adapts:
 
 Tap an amount to log it instantly. Tap anywhere else to open the water screen.
 
+### ⚡ Macros outside the app
+
+- **Pinned shortcut:** long-press a macro in Automate, Macros and choose **Add to home screen**. Tapping the shortcut runs the macro and shows a short message.
+- **App-icon shortcuts:** long-press the app icon to run your first four macros.
+- **Macros widget:** add it from the widget picker; up to four macros as chips, tap one to run it.
+
 ## 📲 Install / update
 
 1. Open the [**latest release**](../../releases/latest) on your phone
@@ -182,6 +188,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.3.8:** water streaks with an animated flame and a celebration when you hit your goal
 - [x] **v1.3.9:** tap a chart bar to see, edit or add that day's drinks; tap a week to list its days
 - [x] **v1.3.10:** streak moved to a small flame and count in the top bar, with an inline flare animation on the first open of each day (no pop-up)
+- [x] **v1.3.11:** run macros from the home screen: pinned shortcuts, app-icon shortcuts and a Macros widget
 
 ## 🛠️ Building from source
 
