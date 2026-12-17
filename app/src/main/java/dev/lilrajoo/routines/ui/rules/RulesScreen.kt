@@ -69,6 +69,8 @@ fun RulesScreen(
     onEditMacro: (Long) -> Unit,
     onOpenTemplates: (TemplateKind) -> Unit,
     notify: (String) -> Unit,
+    view: AutomateView,
+    onViewChange: (AutomateView) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current.applicationContext
@@ -80,7 +82,6 @@ fun RulesScreen(
     val scope = rememberCoroutineScope()
     val collapsed = remember { mutableStateMapOf<String, Boolean>() }
     var menuMacro by remember { mutableStateOf<dev.lilrajoo.routines.data.RuleEntity?>(null) }
-    var view by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(AutomateView.AUTOMATIONS) }
 
     menuMacro?.let { macro ->
         androidx.compose.material3.AlertDialog(
@@ -124,7 +125,7 @@ fun RulesScreen(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-        ViewSwitch(view) { view = it }
+        ViewSwitch(view) { onViewChange(it) }
         val reduce = rememberReduceMotion()
         Crossfade(view, animationSpec = motionTween(reduce, Motion.FADE_MS), label = "automateView") { v ->
         LazyColumn(
