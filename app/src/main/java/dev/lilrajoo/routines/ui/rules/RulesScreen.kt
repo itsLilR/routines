@@ -7,7 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.lazy.LazyColumn
+import dev.lilrajoo.routines.ui.theme.Motion
+import dev.lilrajoo.routines.ui.theme.motionTween
+import dev.lilrajoo.routines.ui.theme.rememberReduceMotion
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -121,12 +125,14 @@ fun RulesScreen(
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
         ViewSwitch(view) { view = it }
+        val reduce = rememberReduceMotion()
+        Crossfade(view, animationSpec = motionTween(reduce, Motion.FADE_MS), label = "automateView") { v ->
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (view == AutomateView.MODES) {
+            if (v == AutomateView.MODES) {
                 if (modes.isEmpty()) item(key = "modes-empty") { EmptyHint("No modes yet", "A mode changes several settings while it is on, and puts them back when it ends.") }
                 item(key = "modes") {
                     TileGrid(columns = 2, items = modes) { item, m ->
@@ -141,7 +147,7 @@ fun RulesScreen(
                     }
                 }
             }
-            if (view == AutomateView.MACROS) {
+            if (v == AutomateView.MACROS) {
                 if (macros.isEmpty()) item(key = "macros-empty") { EmptyHint("No macros yet", "A macro is a set of actions you run with one tap.") }
                 item(key = "macros") {
                     TileGrid(columns = 3, items = macros) { item, m ->
@@ -153,15 +159,15 @@ fun RulesScreen(
                     }
                 }
             }
-            val list = if (view == AutomateView.AUTOMATIONS) automations else emptyList()
-            if (view == AutomateView.AUTOMATIONS && list != null && list.isEmpty()) {
+            val list = if (v == AutomateView.AUTOMATIONS) automations else emptyList()
+            if (v == AutomateView.AUTOMATIONS && list != null && list.isEmpty()) {
                 item(key = "empty") { EmptyHint("No automations yet", "An automation runs actions by itself when something happens.") }
             }
             groupByCategory(list.orEmpty()) { it.category }.forEach { (category, rules) ->
                 val isCollapsed = collapsed[category] == true
                 item(key = "cat:$category") {
                     Row(
-                        Modifier.fillMaxWidth().clickable { collapsed[category] = !isCollapsed }.padding(top = 12.dp, bottom = 2.dp),
+                        Modifier.animateItem().fillMaxWidth().clickable { collapsed[category] = !isCollapsed }.padding(top = 12.dp, bottom = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
@@ -188,12 +194,14 @@ fun RulesScreen(
                         }
                         AutomationCard(
                             rule, summary,
+                            modifier = Modifier.animateItem(),
                             onClick = { onEditRule(rule.id) },
                             onToggle = { on -> scope.launch { setRuleEnabled(context, container, rule, on, notify) } },
                         )
                     }
                 }
             }
+        }
         }
         }
     }

@@ -5,6 +5,20 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import dev.lilrajoo.routines.ui.theme.Motion
+import dev.lilrajoo.routines.ui.theme.motionTween
+import dev.lilrajoo.routines.ui.theme.rememberReduceMotion
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -214,7 +228,23 @@ class MainActivity : ComponentActivity() {
                         },
                     ) { padding: PaddingValues ->
                         val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
-                        when (sub) {
+                        val reduce = rememberReduceMotion()
+                        AnimatedContent(
+                            targetState = sub,
+                            transitionSpec = {
+                                if (reduce) {
+                                    EnterTransition.None togetherWith ExitTransition.None
+                                } else if (targetState != Sub.None) {
+                                    (slideInHorizontally(tween(Motion.MEDIUM_MS)) { it / 3 } + fadeIn(tween(Motion.MEDIUM_MS))) togetherWith
+                                        fadeOut(tween(Motion.FAST_MS))
+                                } else {
+                                    fadeIn(tween(Motion.MEDIUM_MS)) togetherWith
+                                        (slideOutHorizontally(tween(Motion.MEDIUM_MS)) { it / 3 } + fadeOut(tween(Motion.MEDIUM_MS)))
+                                }.using(SizeTransform(clip = false))
+                            },
+                            label = "subScreen",
+                        ) { shown ->
+                        when (shown) {
                             Sub.Places -> PlacesScreen(container, onBack = { sub = Sub.None }, modifier = modifier)
                             Sub.RuleEditor -> AutomationEditorScreen(
                                 container,
@@ -254,7 +284,8 @@ class MainActivity : ComponentActivity() {
                                 notify = notify,
                                 modifier = modifier,
                             )
-                            Sub.None -> when (tab) {
+                            Sub.None -> Crossfade(tab, animationSpec = motionTween(reduce, Motion.FADE_MS), label = "tab") { shownTab ->
+                              when (shownTab) {
                                 Tab.Home -> Column(modifier) {
                                     if (missingRequired(health.items).isNotEmpty()) {
                                         HealthCard(health.items, onClick = { reopenSetup = true })
@@ -289,7 +320,9 @@ class MainActivity : ComponentActivity() {
                                     notify = notify,
                                     modifier = modifier,
                                 )
+                              }
                             }
+                        }
                         }
                     }
                 }

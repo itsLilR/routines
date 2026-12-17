@@ -1,6 +1,17 @@
 package dev.lilrajoo.routines.ui.water
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
+import dev.lilrajoo.routines.ui.theme.Motion
+import dev.lilrajoo.routines.ui.theme.motionSpring
+import dev.lilrajoo.routines.ui.theme.motionTween
+import dev.lilrajoo.routines.ui.theme.rememberReduceMotion
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
@@ -112,8 +123,11 @@ fun WaterScreen(
                 colors = CardDefaults.cardColors(containerColor = tones.container, contentColor = tones.onContainer),
             ) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val reduce = rememberReduceMotion()
+                    val shownTotal by animateIntAsState(state.totalMl, motionTween(reduce, Motion.COUNT_UP_MS), label = "total")
+                    val shownMax by animateIntAsState(displayMaxMl(state.totalMl, state.goalMl), motionTween(reduce, Motion.COUNT_UP_MS), label = "max")
                     Text(
-                        "${formatLitres(state.totalMl)} / ${formatLitres(displayMaxMl(state.totalMl, state.goalMl))}",
+                        "${formatLitres(shownTotal)} / ${formatLitres(shownMax)}",
                         style = MaterialTheme.typography.headlineMedium,
                     )
                     BottleView(
@@ -122,8 +136,16 @@ fun WaterScreen(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                         state.quickAmountsMl.forEach { ml ->
+                            val press = remember { MutableInteractionSource() }
+                            val pressed by press.collectIsPressedAsState()
+                            val scale by animateFloatAsState(
+                                if (pressed) Motion.BUTTON_PRESS_SCALE else 1f,
+                                motionSpring(reduce, Spring.StiffnessMedium), label = "quickScale",
+                            )
                             Button(
                                 onClick = { vm.log(ml) },
+                                interactionSource = press,
+                                modifier = Modifier.graphicsLayer { scaleX = scale; scaleY = scale },
                                 shape = Radii.chip,
                                 colors = ButtonDefaults.buttonColors(containerColor = tones.onContainer, contentColor = tones.container),
                             ) { Text("+$ml ml") }
@@ -157,8 +179,10 @@ fun WaterScreen(
             }
           }
           items(state.drinks.sortedByDescending { it.timestampMillis }, key = { it.id }) { drink ->
-              DrinkRow(drink, onUndo = { vm.undo(drink.id) }, onClick = { editing = drink })
-              HorizontalDivider()
+              Column(Modifier.animateItem()) {
+                  DrinkRow(drink, onUndo = { vm.undo(drink.id) }, onClick = { editing = drink })
+                  HorizontalDivider()
+              }
           }
         }
     }
