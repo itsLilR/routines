@@ -117,6 +117,10 @@ Tap the flame to see your **best streak** ever (with a "New record!" note while 
 
 <img src="docs/readme/streak.png" width="240" alt="Streak chip and celebration">
 
+**Streak restores:** miss a single day and you can save the streak. A small ↺ appears next to the flame; tap it and choose **Restore streak**. You get 3 restores each month, and a restore can also join two runs separated by one missed day in the last week.
+
+<img src="docs/readme/streak-restore.png" width="240" alt="Streak restore menu">
+
 ## 💧 Water reminders
 
 - Never sooner than a **minimum gap** after your last drink or reminder (default 45 minutes)
@@ -208,6 +212,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.4.2:** opening the app checks for an update (at most every 10 minutes) and offers it in a bar at the bottom
 - [x] **v1.5.0:** What's new sheet after each update, with the release notes and a changelog link
 - [x] **v1.5.1:** What's new is now a centred popup with OK
+- [x] **v1.6.0:** streak restores: save a streak after one missed day, 3 per month
 
 ## 🛠️ Building from source
 
