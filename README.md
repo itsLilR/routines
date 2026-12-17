@@ -186,8 +186,8 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.3.5:** water reminder timing is a setting: minimum gap plus a random extra
 - [x] **v1.3.6:** water history charts: last 7 days and weekly average for each month
 - [x] **v1.3.7:** add a drink you forgot (any time in the last 7 days) and edit or delete a logged drink
-- [x] **v1.3.8:** water streaks with an animated flame and a celebration when you hit your goal
-- [x] **v1.3.9:** tap a chart bar to see, edit or add that day's drinks; tap a week to list its days
+- [x] **v1.3.8:** tap a chart bar to see, edit or add that day's drinks; tap a week to list its days
+- [x] **v1.3.9:** water streaks with an animated flame and a celebration when you hit your goal
 - [x] **v1.3.10:** streak moved to a small flame and count in the top bar, with an inline flare animation on the first open of each day (no pop-up)
 - [x] **v1.3.11:** run macros from the home screen: pinned shortcuts, app-icon shortcuts and a Macros widget
 - [x] **v1.3.12:** Run now in the automation editor, and the Log says why an automation was skipped
