@@ -74,6 +74,7 @@ private val AshInner = listOf(Color(0xFFF2F2F2), Color(0xFFDADADA))
 
 /** Text for the chip: "5 day streak", "Start a streak", or a nudge when today is still open. */
 fun streakLabel(s: Streak): String = when {
+    s.days == 0 && s.restorable != null -> "Streak lost · you can restore it"
     s.days == 0 -> "Hit your goal to start a streak"
     s.todayDone -> "${s.days} day streak"
     else -> "${s.days} day streak · drink to keep it"
@@ -129,14 +130,32 @@ private fun DrawScope.drawFlame(lit: Boolean) {
     drawPath(inner, Brush.verticalGradient(if (lit) FireInner else AshInner, startY = .45f * h, endY = h))
 }
 
-/** Streak over the last 400 days of drinks, kept current as drinks or the goal change. */
+/** Streak over all drinks, kept current as drinks, the goal or restores change. */
 fun streakFlow(container: AppContainer): Flow<Streak> {
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
     val to = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-    return combine(container.waterRepository.drinksBetween(0, to), container.settings.goalHistory) { list, goal ->
-        WaterStats.streak(list, goal, today, zone).copy(best = WaterStats.bestStreak(list, goal, zone))
+    return combine(
+        container.waterRepository.drinksBetween(0, to),
+        container.settings.goalHistory,
+        container.settings.streakRestores,
+    ) { list, goal, restores ->
+        val saved = restores.days
+        WaterStats.streak(list, goal, today, zone, saved).copy(
+            best = WaterStats.bestStreak(list, goal, zone, saved),
+            restorable = WaterStats.restorableDay(list, goal, today, zone, saved),
+            restoresLeft = restores.leftThisMonth(today),
+        )
     }
+}
+
+/** "Missed Tue 16 Dec" line for the restore offer. */
+fun restoreLabel(s: Streak): String? {
+    val day = s.restorable ?: return null
+    val left = s.restoresLeft
+    val name = day.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM"))
+    return if (left > 0) "Missed $name · $left of ${dev.lilrajoo.routines.water.StreakRestores.PER_MONTH} restores left this month"
+    else "Missed $name · no restores left this month"
 }
 
 /**
@@ -149,7 +168,7 @@ fun StreakBadge(container: AppContainer, modifier: Modifier = Modifier) {
     val streak by flow.collectAsState(initial = null)
     val celebratedOn by container.settings.streakCelebratedOn.collectAsState(initial = "loading")
     val s = streak ?: return
-    if (s.days == 0 || celebratedOn == "loading") return
+    if ((s.days == 0 && s.restorable == null) || celebratedOn == "loading") return
 
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -164,7 +183,8 @@ fun StreakBadge(container: AppContainer, modifier: Modifier = Modifier) {
         val newDay = celebrated != today
         val grew = lastSeen in 0 until s.days
         lastSeen = s.days
-        if (!newDay && !grew) {
+        // No flare for a broken streak (0 days) that is only shown so it can be restored.
+        if ((!newDay && !grew) || s.days == 0) {
             shown = s.days
             return@LaunchedEffect
         }
@@ -193,11 +213,24 @@ fun StreakBadge(container: AppContainer, modifier: Modifier = Modifier) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text(streakLabel(s), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Text(bestLabel(s), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            restoreLabel(s)?.let { line ->
+                Text(line, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
+                val day = s.restorable
+                if (s.restoresLeft > 0 && day != null) {
+                    androidx.compose.material3.FilledTonalButton(
+                        onClick = {
+                            menu = false
+                            scope.launch { container.settings.useStreakRestore(day) }
+                        },
+                        modifier = Modifier.padding(top = 8.dp),
+                    ) { Text("Restore streak") }
+                }
+            }
         }
     }
     Row(
         Modifier.clickable { menu = true }.padding(horizontal = 8.dp, vertical = 4.dp)
-            .semantics(mergeDescendants = true) { contentDescription = "${streakLabel(s)}. ${bestLabel(s)}" },
+            .semantics(mergeDescendants = true) { contentDescription = listOfNotNull(streakLabel(s), bestLabel(s), restoreLabel(s)).joinToString(". ") },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -227,6 +260,10 @@ fun StreakBadge(container: AppContainer, modifier: Modifier = Modifier) {
             label = "streakCount",
         ) { n ->
             Text("$n", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        }
+        // A missed day can still be saved: hint that the badge has something to tap.
+        if (s.restorable != null && s.restoresLeft > 0) {
+            Text("↺", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
         }
     }
     }

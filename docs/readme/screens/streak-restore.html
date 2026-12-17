@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Routines – Streak restore</title>
+<link rel="stylesheet" href="common.css"><script src="common.js"></script>
+<style>.bar{display:flex;align-items:center;height:64px;padding:0 16px;font-size:22px}
+.bar .t{flex:1}.bd{display:flex;align-items:center;gap:4px;font-weight:700;font-size:16px}
+.menu{position:absolute;right:12px;top:96px;width:270px;background:var(--surf);border-radius:12px;padding:12px 16px 16px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.menu b{font-size:14px;display:block}.menu .m{color:var(--mute);font-size:14px}.menu .r{font-size:14px;margin-top:12px;line-height:1.4}
+.tonal{display:inline-block;margin-top:8px;background:var(--pric);color:var(--onpric);font-weight:500;font-size:14px;padding:10px 20px;border-radius:20px}
+</style></head><body>
+<div class="status"><span>9:41</span><span>▲ ▮▮▮ 82%</span></div>
+<div class="bar"><span class="t">Home</span><span class="bd"><svg class="fl" data-s="1" width="22" height="22"></svg>0<span style="color:var(--pri)">↺</span></span></div>
+<div class="menu"><b>Streak lost · you can restore it</b><span class="m">Best: 12 days</span>
+<div class="r">Missed Wed 16 Dec · 3 of 3 restores left this month</div><span class="tonal">Restore streak</span></div>
+<script>
+const O='M.5 1C.2 1 .08 .78 .14 .58C.18 .45 .28 .38 .30 .25C.38 .34 .40 .42 .42 .46C.42 .28 .50 .12 .60 0C.66 .18 .86 .36 .88 .60C.92 .84 .76 1 .5 1Z';
+const I='M.5 1C.36 1 .30 .88 .33 .77C.36 .66 .46 .60 .50 .48C.56 .60 .68 .68 .68 .80C.68 .92 .60 1 .5 1Z';
+document.querySelectorAll('.fl').forEach((s,k)=>{const lit=s.classList.contains('lit');const sc=+s.dataset.s;
+ s.setAttribute('viewBox','0 0 1 1');s.style.overflow='visible';s.style.transformOrigin='90% 100%';s.style.transform=`scale(${sc})`;
+ s.innerHTML=`<defs><linearGradient id="o${k}" x1="0" y1="0" x2="0" y2="1">${lit?'<stop offset="0" stop-color="#FFD54F"/><stop offset=".5" stop-color="#FF9100"/><stop offset="1" stop-color="#FF3D00"/>':'<stop offset="0" stop-color="#CFCFCF"/><stop offset="1" stop-color="#A8A8A8"/>'}</linearGradient><linearGradient id="i${k}" x1="0" y1=".45" x2="0" y2="1" gradientUnits="userSpaceOnUse">${lit?'<stop offset="0" stop-color="#FFFDE7"/><stop offset="1" stop-color="#FFE082"/>':'<stop offset="0" stop-color="#F2F2F2"/><stop offset="1" stop-color="#DADADA"/>'}</linearGradient></defs><path d="${O}" fill="url(#o${k})"/><path d="${I}" fill="url(#i${k})"/>`});
+</script></body></html>
