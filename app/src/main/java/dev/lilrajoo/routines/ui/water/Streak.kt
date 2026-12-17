@@ -130,16 +130,28 @@ private fun DrawScope.drawFlame(lit: Boolean) {
     drawPath(inner, Brush.verticalGradient(if (lit) FireInner else AshInner, startY = .45f * h, endY = h))
 }
 
-/** Streak over all drinks, kept current as drinks, the goal or restores change. */
+/** Today's date, emitted again just after each midnight while collected. */
+fun todayTicks(zone: ZoneId): Flow<LocalDate> = kotlinx.coroutines.flow.flow {
+    while (true) {
+        val today = LocalDate.now(zone)
+        emit(today)
+        val next = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        delay((next - System.currentTimeMillis()).coerceAtLeast(0) + 1_000)
+    }
+}
+
+/**
+ * Streak over all drinks, kept current as drinks (from the app, widget or notification), the goal, restores or
+ * the date change, so an app left open past midnight still counts the new day.
+ */
 fun streakFlow(container: AppContainer): Flow<Streak> {
     val zone = ZoneId.systemDefault()
-    val today = LocalDate.now(zone)
-    val to = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
     return combine(
-        container.waterRepository.drinksBetween(0, to),
+        container.waterRepository.drinksBetween(0, Long.MAX_VALUE),
         container.settings.goalHistory,
         container.settings.streakRestores,
-    ) { list, goal, restores ->
+        todayTicks(zone),
+    ) { list, goal, restores, today ->
         val saved = restores.days
         WaterStats.streak(list, goal, today, zone, saved).copy(
             best = WaterStats.bestStreak(list, goal, zone, saved),
