@@ -116,8 +116,8 @@ fun validateMode(draft: ModeDraft, refs: Refs): List<String> {
     val problems = mutableListOf<String>()
     if (draft.name.isBlank()) problems += "Give the mode a name"
     if (draft.changes.isEmpty()) problems += "Add at least one change"
-    val tooMany = listOf(draft.startTriggers, draft.endTriggers).any { side -> side.count { it.spec.id == "trigger.time" } > MODE_TRIGGERS_PER_SIDE }
-    if (tooMany) problems += "At most $MODE_TRIGGERS_PER_SIDE time triggers each for on and off"
+    val tooMany = listOf(draft.startTriggers, draft.endTriggers).any { side -> side.count { it.spec.id == "trigger.time" || it.spec.id == "trigger.sun" } > MODE_TRIGGERS_PER_SIDE }
+    if (tooMany) problems += "At most $MODE_TRIGGERS_PER_SIDE time or sunrise/sunset triggers each for on and off"
     return problems + validateBlocks(draft.changes + draft.startTriggers + draft.endTriggers, refs)
 }
 
