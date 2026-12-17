@@ -121,7 +121,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             val themeMode by container.settings.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
             val appTheme by container.settings.appTheme.collectAsState(initial = AppTheme.DEFAULT)
-            RoutinesTheme(themeMode, appTheme) {
+            val pureBlack by container.settings.pureBlack.collectAsState(initial = false)
+            RoutinesTheme(themeMode, appTheme, pureBlack) {
                 Surface(Modifier.fillMaxSize()) {
                     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
                     var sub by rememberSaveable { mutableStateOf(Sub.None) }
