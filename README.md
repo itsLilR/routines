@@ -71,8 +71,11 @@ Everything an automation, macro or mode does is a block. The lists below are wha
 | **Arrive at place** | You arrive at one of your places (noticed within about 2 minutes, to save battery) |
 | **Leave place** | You leave a place |
 | **At time** | A set time of day is reached |
+| **Sunrise / sunset** | The sun rises or sets at one of your places, on time or up to an hour before or after. Worked out on the phone (no internet), and it moves with the seasons. Works for modes too |
 | **Battery drops below / rises to** | The battery crosses a level. Checked about every 15 minutes, since Android doesn't wake a stopped app for battery changes |
 | **Bluetooth connected / disconnected** | A Bluetooth device (any, or one you name) connects or disconnects |
+
+<img src="docs/readme/sun-trigger.png" width="240" alt="Sunrise / sunset trigger in the editor">
 
 ### Conditions (Only if)
 
@@ -223,6 +226,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.6.3:** backups now include reminder timing, goal history and used streak restores
 - [x] **v1.7.0:** water widget shows your streak next to the goal
 - [x] **v1.7.1:** reminders say how much is left (and by when) when you fall behind late in the day
+- [x] **v1.8.0:** sunrise / sunset trigger with an offset, worked out offline from your places
 
 ## 🛠️ Building from source
 

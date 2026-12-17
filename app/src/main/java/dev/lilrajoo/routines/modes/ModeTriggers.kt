@@ -3,9 +3,7 @@ package dev.lilrajoo.routines.modes
 import dev.lilrajoo.routines.data.ModeEntity
 import dev.lilrajoo.routines.engine.BlockRegistry
 import dev.lilrajoo.routines.engine.Trigger
-import dev.lilrajoo.routines.engine.blocks.TIME_FORMAT
-import dev.lilrajoo.routines.engine.blocks.TimeTrigger
-import java.time.LocalTime
+import dev.lilrajoo.routines.engine.TimedTrigger
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -61,17 +59,15 @@ const val MAX_MODE_ID = (Int.MAX_VALUE - MODE_BASE) / MODE_SLOTS - 1L
 
 fun modeRequestCodeInRange(modeId: Long): Boolean = modeId in 0..MAX_MODE_ID
 
-/** Times of [blocks]' time triggers in order; unparsable ones are dropped. */
-fun timeTriggerTimes(blocksJson: String): List<LocalTime> =
-    decodeModeBlocks(blocksJson)
-        .filter { it.first == TimeTrigger.ID }
-        .mapNotNull { it.second["time"]?.let { t -> runCatching { LocalTime.parse(t, TIME_FORMAT) }.getOrNull() } }
+/** The timed triggers (time of day, sunrise / sunset) of [blocksJson] in order; unusable ones are dropped. */
+fun timedTriggers(blocksJson: String): List<TimedTrigger> =
+    decodeModeBlocks(blocksJson).mapNotNull { TimedTrigger.from(it.first, it.second) }
 
-/** Alarm slot index -> time for every time trigger of the mode (start at 0..7, end at 8..15). */
-fun modeAlarmTimes(mode: ModeEntity): Map<Int, LocalTime> {
-    val out = LinkedHashMap<Int, LocalTime>()
-    timeTriggerTimes(mode.startTriggersJson).take(MODE_TRIGGERS_PER_SIDE).forEachIndexed { i, t -> out[i] = t }
-    timeTriggerTimes(mode.endTriggersJson).take(MODE_TRIGGERS_PER_SIDE)
+/** Alarm slot index -> timed trigger of the mode (start at 0..7, end at 8..15). */
+fun modeAlarms(mode: ModeEntity): Map<Int, TimedTrigger> {
+    val out = LinkedHashMap<Int, TimedTrigger>()
+    timedTriggers(mode.startTriggersJson).take(MODE_TRIGGERS_PER_SIDE).forEachIndexed { i, t -> out[i] = t }
+    timedTriggers(mode.endTriggersJson).take(MODE_TRIGGERS_PER_SIDE)
         .forEachIndexed { i, t -> out[MODE_TRIGGERS_PER_SIDE + i] = t }
     return out
 }
