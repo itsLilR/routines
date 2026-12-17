@@ -198,6 +198,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.3.14:** See changelog link in the update notification and update dialog
 - [x] **v1.3.15:** changing the water goal no longer rewrites past days, so the streak stays put
 - [x] **v1.4.0:** best-streak record: tap the flame to see your current and best streak
+- [x] **v1.4.1:** going back from templates (or an editor) returns to Modes or Macros, whichever you came from
 
 ## 🛠️ Building from source
 
