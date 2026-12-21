@@ -118,7 +118,7 @@ Forgot to log one? Tap **Add earlier drink** to log it at any time in the last 7
 
 ## 🔥 Streaks
 
-Every day you reach your water goal adds to your **streak**: a small flame and the day count in the top bar of Home and Water. The flame is grey while today is still open (the streak is safe until midnight) and lights up once you hit the goal. The first time you open the app each day, and again when you reach the goal, the flame flares up with sparks and the number rolls up, right in the top bar.
+Every day you reach your water goal adds to your **streak**: a small flame and the day count in the top bar of Home and Water. Before your first goal day it shows a grey 0; tap it to see what starts a streak. The flame is grey while today is still open (the streak is safe until midnight) and lights up once you hit the goal. The first time you open the app each day, and again when you reach the goal, the flame flares up with sparks and the number rolls up, right in the top bar.
 
 Drinks logged from the widget or the reminder's **Drank** button count too; you never need to open the app to keep a streak going.
 
@@ -232,6 +232,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 - [x] **v1.7.1:** reminders say how much is left (and by when) when you fall behind late in the day
 - [x] **v1.8.0:** sunrise / sunset trigger with an offset, worked out offline from your places
 - [x] **v2.0.0:** pure black (AMOLED) dark theme. Rounds off the 2.0 line: goal history, best streak, streak restores, What's new popup, update check on open, widget streak, smarter reminders, sunrise / sunset trigger, battery savings and fuller backups
+- [x] **v2.0.1:** the streak flame shows a grey 0 before your first goal day instead of staying hidden
 
 ## 🛠️ Building from source
 
