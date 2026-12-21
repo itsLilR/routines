@@ -75,7 +75,7 @@ private val AshInner = listOf(Color(0xFFF2F2F2), Color(0xFFDADADA))
 /** Text for the chip: "5 day streak", "Start a streak", or a nudge when today is still open. */
 fun streakLabel(s: Streak): String = when {
     s.days == 0 && s.restorable != null -> "Streak lost · you can restore it"
-    s.days == 0 -> "Hit your goal to start a streak"
+    s.days == 0 -> "Hit your daily goal to start a streak"
     s.todayDone -> "${s.days} day streak"
     else -> "${s.days} day streak · drink to keep it"
 }
@@ -172,7 +172,7 @@ fun restoreLabel(s: Streak): String? {
 
 /**
  * Small flame and day count for a top bar. The flame flares up with sparks and the number rolls up the first
- * time the app is opened each day, and again when today's goal is reached. Nothing shows before a streak starts.
+ * time the app is opened each day, and again when today's goal is reached. Before a streak starts it shows a grey 0.
  */
 @Composable
 fun StreakBadge(container: AppContainer, modifier: Modifier = Modifier) {
@@ -180,7 +180,7 @@ fun StreakBadge(container: AppContainer, modifier: Modifier = Modifier) {
     val streak by flow.collectAsState(initial = null)
     val celebratedOn by container.settings.streakCelebratedOn.collectAsState(initial = "loading")
     val s = streak ?: return
-    if ((s.days == 0 && s.restorable == null) || celebratedOn == "loading") return
+    if (celebratedOn == "loading") return
 
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()

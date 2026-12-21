@@ -50,7 +50,7 @@ class StreakTest {
 
     @Test
     fun `labels`() {
-        assertEquals("Hit your goal to start a streak", streakLabel(Streak(0, false)))
+        assertEquals("Hit your daily goal to start a streak", streakLabel(Streak(0, false)))
         assertEquals("5 day streak", streakLabel(Streak(5, true)))
         assertEquals("2 day streak · drink to keep it", streakLabel(Streak(2, false)))
     }
