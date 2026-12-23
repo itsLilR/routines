@@ -36,7 +36,7 @@ fun WhatsNewDialog(version: String, notes: String?, onDismiss: () -> Unit) {
         confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } },
         dismissButton = {
             TextButton(onClick = {
-                startSafely(context, Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/lilrajoo/routines/releases/tag/v$version")))
+                startSafely(context, Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/itsLilR/routines/releases/tag/v$version")))
             }) { Text("Changelog") }
         },
     )

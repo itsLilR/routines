@@ -239,7 +239,7 @@ Blocks that need the last two show a **Grant** chip right in the editor until ac
 Requirements: JDK 17 and the Android SDK (compile SDK 36, minimum Android 14 / API 34).
 
 ```
-git clone https://github.com/lilrajoo/routines.git
+git clone https://github.com/itsLilR/routines.git
 cd routines
 ./gradlew assembleDebug        # use gradlew.bat on Windows
 ```

@@ -70,7 +70,7 @@ private val updateSaver = Saver<UpdateInfo?, String>(
     restore = { Json.decodeFromString(UpdateInfo.serializer(), it) },
 )
 
-private const val REPO_URL = "https://github.com/lilrajoo/routines"
+private const val REPO_URL = "https://github.com/itsLilR/routines"
 
 private val LICENCES = listOf(
     "AndroidX, Jetpack Compose and Glance" to "Apache 2.0",

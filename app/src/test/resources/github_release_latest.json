@@ -1,6 +1,6 @@
 {
-  "url": "https://api.github.com/repos/lilrajoo/routines/releases/123456",
-  "html_url": "https://github.com/lilrajoo/routines/releases/tag/v0.4.1",
+  "url": "https://api.github.com/repos/itsLilR/routines/releases/123456",
+  "html_url": "https://github.com/itsLilR/routines/releases/tag/v0.4.1",
   "id": 123456,
   "tag_name": "v0.4.1",
   "name": "Routines v0.4.1",
@@ -9,20 +9,20 @@
   "published_at": "2026-12-20T10:00:00Z",
   "assets": [
     {
-      "url": "https://api.github.com/repos/lilrajoo/routines/releases/assets/1",
+      "url": "https://api.github.com/repos/itsLilR/routines/releases/assets/1",
       "id": 1,
       "name": "checksums.txt",
       "content_type": "text/plain",
       "size": 120,
-      "browser_download_url": "https://github.com/lilrajoo/routines/releases/download/v0.4.1/checksums.txt"
+      "browser_download_url": "https://github.com/itsLilR/routines/releases/download/v0.4.1/checksums.txt"
     },
     {
-      "url": "https://api.github.com/repos/lilrajoo/routines/releases/assets/2",
+      "url": "https://api.github.com/repos/itsLilR/routines/releases/assets/2",
       "id": 2,
       "name": "routines-v0.4.1.apk",
       "content_type": "application/vnd.android.package-archive",
       "size": 7340032,
-      "browser_download_url": "https://github.com/lilrajoo/routines/releases/download/v0.4.1/routines-v0.4.1.apk"
+      "browser_download_url": "https://github.com/itsLilR/routines/releases/download/v0.4.1/routines-v0.4.1.apk"
     }
   ],
   "body": "## What's new\r\n- Fixed a thing\r\n- Added another thing"
