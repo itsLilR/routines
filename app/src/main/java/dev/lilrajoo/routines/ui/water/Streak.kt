@@ -72,10 +72,10 @@ private val FireInner = listOf(Color(0xFFFFFDE7), Color(0xFFFFE082))
 private val AshOuter = listOf(Color(0xFFCFCFCF), Color(0xFFA8A8A8))
 private val AshInner = listOf(Color(0xFFF2F2F2), Color(0xFFDADADA))
 
-/** Text for the chip: "5 day streak", "Start a streak", or a nudge when today is still open. */
+/** Text for the chip: "5 day streak", "Log a drink to start a streak", or a nudge when today is still open. */
 fun streakLabel(s: Streak): String = when {
     s.days == 0 && s.restorable != null -> "Streak lost · you can restore it"
-    s.days == 0 -> "Hit your daily goal to start a streak"
+    s.days == 0 -> "Log a drink to start a streak"
     s.todayDone -> "${s.days} day streak"
     else -> "${s.days} day streak · drink to keep it"
 }
@@ -141,21 +141,20 @@ fun todayTicks(zone: ZoneId): Flow<LocalDate> = kotlinx.coroutines.flow.flow {
 }
 
 /**
- * Streak over all drinks, kept current as drinks (from the app, widget or notification), the goal, restores or
+ * Streak over all drinks, kept current as drinks (from the app, widget or notification), restores or
  * the date change, so an app left open past midnight still counts the new day.
  */
 fun streakFlow(container: AppContainer): Flow<Streak> {
     val zone = ZoneId.systemDefault()
     return combine(
         container.waterRepository.drinksBetween(0, Long.MAX_VALUE),
-        container.settings.goalHistory,
         container.settings.streakRestores,
         todayTicks(zone),
-    ) { list, goal, restores, today ->
+    ) { list, restores, today ->
         val saved = restores.days
-        WaterStats.streak(list, goal, today, zone, saved).copy(
-            best = WaterStats.bestStreak(list, goal, zone, saved),
-            restorable = WaterStats.restorableDay(list, goal, today, zone, saved),
+        WaterStats.streak(list, today, zone, saved).copy(
+            best = WaterStats.bestStreak(list, zone, saved),
+            restorable = WaterStats.restorableDay(list, today, zone, saved),
             restoresLeft = restores.leftThisMonth(today),
         )
     }
@@ -172,7 +171,7 @@ fun restoreLabel(s: Streak): String? {
 
 /**
  * Small flame and day count for a top bar. The flame flares up with sparks and the number rolls up the first
- * time the app is opened each day, and again when today's goal is reached. Before a streak starts it shows a grey 0.
+ * time the app is opened each day, and again on the day's first drink. Before a streak starts it shows a grey 0.
  */
 @Composable
 fun StreakBadge(container: AppContainer, modifier: Modifier = Modifier) {
