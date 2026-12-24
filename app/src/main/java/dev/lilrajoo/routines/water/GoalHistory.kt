@@ -3,7 +3,7 @@ package dev.lilrajoo.routines.water
 import java.time.LocalDate
 
 /**
- * Which daily goal applied on which day, so changing the goal never rewrites past days (and the streak).
+ * Which daily goal applied on which day, so changing the goal never rewrites past days.
  * [changes] are (epoch day the goal started, goal ml), oldest first. Pure, so it is unit tested.
  */
 data class GoalHistory(val changes: List<Pair<Long, Int>>, val current: Int) {

@@ -13,7 +13,6 @@ import java.time.ZonedDateTime
 class StreakRestoresTest {
     private val zone = ZoneId.of("Asia/Singapore")
     private val today = LocalDate.of(2026, 12, 17)
-    private val goals = GoalHistory(emptyList(), 2000)
 
     private fun drank(daysAgo: Long, ml: Int = 2000) =
         DrinkEntity(timestampMillis = ZonedDateTime.of(today.minusDays(daysAgo), LocalTime.NOON, zone).toInstant().toEpochMilli(), ml = ml)
@@ -22,26 +21,26 @@ class StreakRestoresTest {
     fun `a missed yesterday after a streak can be restored, and then counts`() {
         val drinks = listOf(drank(2), drank(3), drank(4))
         val missed = today.minusDays(1)
-        assertEquals(missed, WaterStats.restorableDay(drinks, goals, today, zone))
-        assertEquals(0, WaterStats.streak(drinks, goals, today, zone).days)
-        assertEquals(4, WaterStats.streak(drinks, goals, today, zone, setOf(missed)).days)
-        assertNull(WaterStats.restorableDay(drinks, goals, today, zone, setOf(missed)))
+        assertEquals(missed, WaterStats.restorableDay(drinks, today, zone))
+        assertEquals(0, WaterStats.streak(drinks, today, zone).days)
+        assertEquals(4, WaterStats.streak(drinks, today, zone, setOf(missed)).days)
+        assertNull(WaterStats.restorableDay(drinks, today, zone, setOf(missed)))
     }
 
     @Test
     fun `an older single gap can join two runs`() {
         val drinks = listOf(drank(1), drank(2), drank(4), drank(5))
-        assertEquals(today.minusDays(3), WaterStats.restorableDay(drinks, goals, today, zone))
-        assertEquals(5, WaterStats.streak(drinks, goals, today, zone, setOf(today.minusDays(3))).days)
+        assertEquals(today.minusDays(3), WaterStats.restorableDay(drinks, today, zone))
+        assertEquals(5, WaterStats.streak(drinks, today, zone, setOf(today.minusDays(3))).days)
     }
 
     @Test
     fun `two missed days in a row cannot be restored`() =
-        assertNull(WaterStats.restorableDay(listOf(drank(3), drank(4)), goals, today, zone))
+        assertNull(WaterStats.restorableDay(listOf(drank(3), drank(4)), today, zone))
 
     @Test
     fun `nothing to restore without an earlier streak`() =
-        assertNull(WaterStats.restorableDay(emptyList(), goals, today, zone))
+        assertNull(WaterStats.restorableDay(emptyList(), today, zone))
 
     @Test
     fun `three per month, counted by when used`() {

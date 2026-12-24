@@ -13,7 +13,7 @@ data class DayTotal(val date: LocalDate, val ml: Int)
 /** Average per day for one Monday-to-Sunday week, clipped to the month. Null when no day has started yet. */
 data class WeekAverage(val start: LocalDate, val end: LocalDate, val avgMl: Int?)
 
-/** Days in a row the goal was met. [todayDone] is false while today is still open (the streak is not lost yet). */
+/** Days in a row with a drink logged. [todayDone] is false until today's first drink (the streak is not lost yet). */
 data class Streak(
     val days: Int,
     val todayDone: Boolean,
@@ -57,28 +57,21 @@ object WaterStats {
     }
 
     /**
-     * Counts back from today: today counts once its goal is met; until then the streak runs through yesterday.
-     * Every day is judged against the same [goalMl].
-     */
-    fun streak(drinks: List<DrinkEntity>, goalMl: Int, today: LocalDate, zone: ZoneId): Streak =
-        streak(drinks, GoalHistory(emptyList(), goalMl), today, zone)
-
-    /**
-     * As above, but each day is judged against the goal that applied that day, and [restored] days (missed days
-     * saved with a streak restore) count as met.
+     * Counts back from today: today counts from its first drink, however small; until then the streak runs
+     * through yesterday. The daily goal plays no part. [restored] days (missed days saved with a streak
+     * restore) count too.
      */
     fun streak(
         drinks: List<DrinkEntity>,
-        goals: GoalHistory,
         today: LocalDate,
         zone: ZoneId,
         restored: Set<LocalDate> = emptySet(),
     ): Streak {
-        val met = metDays(drinks, goals, zone, restored)
-        val todayDone = today in met
+        val counted = streakDays(drinks, zone, restored)
+        val todayDone = today in counted
         var day = today.minusDays(1)
         var days = if (todayDone) 1 else 0
-        while (day in met) {
+        while (day in counted) {
             days++
             day = day.minusDays(1)
         }
@@ -87,28 +80,27 @@ object WaterStats {
 
     /**
      * The missed day a streak restore would save: the latest missed day in the last [maxBack] days before today,
-     * when the day before it was met (so there is a streak to join back up). Null when there is nothing to save.
+     * when the day before it counted (so there is a streak to join back up). Null when there is nothing to save.
      */
     fun restorableDay(
         drinks: List<DrinkEntity>,
-        goals: GoalHistory,
         today: LocalDate,
         zone: ZoneId,
         restored: Set<LocalDate> = emptySet(),
         maxBack: Long = 7,
     ): LocalDate? {
-        val met = metDays(drinks, goals, zone, restored)
-        val gap = (1..maxBack).map { today.minusDays(it) }.firstOrNull { it !in met } ?: return null
-        return if (gap.minusDays(1) in met) gap else null
+        val counted = streakDays(drinks, zone, restored)
+        val gap = (1..maxBack).map { today.minusDays(it) }.firstOrNull { it !in counted } ?: return null
+        return if (gap.minusDays(1) in counted) gap else null
     }
 
-    /** Longest run of days in a row that met the goal that applied on each day (restored days count). */
-    fun bestStreak(drinks: List<DrinkEntity>, goals: GoalHistory, zone: ZoneId, restored: Set<LocalDate> = emptySet()): Int {
-        val met = metDays(drinks, goals, zone, restored).map { it.toEpochDay() }.sorted()
+    /** Longest run of days in a row with a drink logged (restored days count). */
+    fun bestStreak(drinks: List<DrinkEntity>, zone: ZoneId, restored: Set<LocalDate> = emptySet()): Int {
+        val counted = streakDays(drinks, zone, restored).map { it.toEpochDay() }.sorted()
         var best = 0
         var run = 0
         var prev = Long.MIN_VALUE
-        for (d in met) {
+        for (d in counted) {
             run = if (d == prev + 1) run + 1 else 1
             best = maxOf(best, run)
             prev = d
@@ -137,8 +129,9 @@ object WaterStats {
             .toList()
     }
 
-    private fun metDays(drinks: List<DrinkEntity>, goals: GoalHistory, zone: ZoneId, restored: Set<LocalDate>): Set<LocalDate> =
-        totalsByDay(drinks, zone).filter { (day, ml) -> goals.goalOn(day).let { it > 0 && ml >= it } }.keys + restored
+    /** Days that count towards the streak: any water logged, or saved with a restore. */
+    private fun streakDays(drinks: List<DrinkEntity>, zone: ZoneId, restored: Set<LocalDate>): Set<LocalDate> =
+        totalsByDay(drinks, zone).filterValues { it > 0 }.keys + restored
 
     private fun totalsByDay(drinks: List<DrinkEntity>, zone: ZoneId): Map<LocalDate, Int> =
         drinks.groupBy { Instant.ofEpochMilli(it.timestampMillis).atZone(zone).toLocalDate() }
