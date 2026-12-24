@@ -5,7 +5,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-const val RELEASES_LATEST_URL = "https://api.github.com/repos/lilrajoo/routines/releases/latest"
+const val RELEASES_LATEST_URL = "https://api.github.com/repos/itsLilR/routines/releases/latest"
 
 @Serializable
 data class ReleaseAsset(
@@ -44,9 +44,9 @@ private val ALLOWED_HOSTS = setOf("github.com", "objects.githubusercontent.com",
  * github.com page of this repo, otherwise the page built from the tag.
  */
 fun changelogUrl(info: UpdateInfo): String {
-    val fallback = "https://github.com/lilrajoo/routines/releases/tag/${info.tag}"
+    val fallback = "https://github.com/itsLilR/routines/releases/tag/${info.tag}"
     val uri = try { URI(info.htmlUrl) } catch (e: Exception) { return fallback }
-    val ok = uri.scheme == "https" && uri.host == "github.com" && (uri.path ?: "").startsWith("/lilrajoo/routines/releases/")
+    val ok = uri.scheme == "https" && uri.host == "github.com" && (uri.path ?: "").startsWith("/itsLilR/routines/releases/")
     return if (ok) info.htmlUrl else fallback
 }
 
@@ -127,7 +127,7 @@ fun openCheckDue(lastMillis: Long, now: Long, gapMillis: Long = 10 * 60_000L): B
 
 /** API URL of one release, by version without the "v". */
 fun releaseByTagUrl(version: String): String =
-    "https://api.github.com/repos/lilrajoo/routines/releases/tags/v$version"
+    "https://api.github.com/repos/itsLilR/routines/releases/tags/v$version"
 
 /** Show "What's new" once after the app moves to a new version (fresh installs mark it seen during welcome). */
 fun shouldShowWhatsNew(lastSeen: String?, current: String): Boolean = lastSeen != current

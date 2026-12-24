@@ -50,9 +50,9 @@ class UpdateLogicTest {
         info!!
         assertEquals("v0.4.1", info.tag)
         assertEquals("0.4.1", info.version)
-        assertEquals("https://github.com/lilrajoo/routines/releases/tag/v0.4.1", info.htmlUrl)
+        assertEquals("https://github.com/itsLilR/routines/releases/tag/v0.4.1", info.htmlUrl)
         assertEquals(
-            "https://github.com/lilrajoo/routines/releases/download/v0.4.1/routines-v0.4.1.apk",
+            "https://github.com/itsLilR/routines/releases/download/v0.4.1/routines-v0.4.1.apk",
             info.apkUrl,
         )
         assertEquals(7340032L, info.apkSize)
@@ -85,17 +85,17 @@ class UpdateLogicTest {
 
     @Test
     fun `release without a notes body still parses`() {
-        val json = """{"tag_name":"v2.0.0","html_url":"https://github.com/lilrajoo/routines/releases/tag/v2.0.0",
+        val json = """{"tag_name":"v2.0.0","html_url":"https://github.com/itsLilR/routines/releases/tag/v2.0.0",
             "body":null,"assets":[{"name":"routines-v2.0.0.apk","size":10,
-            "browser_download_url":"https://github.com/lilrajoo/routines/releases/download/v2.0.0/routines-v2.0.0.apk"}]}"""
+            "browser_download_url":"https://github.com/itsLilR/routines/releases/download/v2.0.0/routines-v2.0.0.apk"}]}"""
         assertEquals("", parseUpdateInfo(json)!!.notes)
     }
 
     @Test
     fun `allow list accepts only https github hosts`() {
-        assertTrue(isAllowedDownloadUrl("https://github.com/lilrajoo/routines/releases/download/v1/r.apk"))
+        assertTrue(isAllowedDownloadUrl("https://github.com/itsLilR/routines/releases/download/v1/r.apk"))
         assertTrue(isAllowedDownloadUrl("https://objects.githubusercontent.com/abc/def?x=1"))
-        assertFalse(isAllowedDownloadUrl("http://github.com/lilrajoo/routines/r.apk"))
+        assertFalse(isAllowedDownloadUrl("http://github.com/itsLilR/routines/r.apk"))
         assertFalse(isAllowedDownloadUrl("https://evil.com/github.com/r.apk"))
         assertFalse(isAllowedDownloadUrl("https://github.com.evil.com/r.apk"))
         assertFalse(isAllowedDownloadUrl("https://evilgithub.com/r.apk"))
@@ -126,7 +126,7 @@ class UpdateLogicTest {
     @Test
     fun `newer release without an apk is reported as no apk`() {
         val json = """{"tag_name":"v9.0.0","assets":[{"name":"notes.txt","size":1,
-            "browser_download_url":"https://github.com/lilrajoo/routines/releases/download/v9.0.0/notes.txt"}]}"""
+            "browser_download_url":"https://github.com/itsLilR/routines/releases/download/v9.0.0/notes.txt"}]}"""
         assertEquals(CheckResult.NoApk, evaluateRelease(json, "0.4.0"))
         assertEquals(CheckResult.UpToDate, evaluateRelease(json, "9.0.0"))
     }
@@ -135,14 +135,14 @@ class UpdateLogicTest {
 
     @Test
     fun `changelog link uses the release page`() {
-        val url = "https://github.com/lilrajoo/routines/releases/tag/v1.3.11"
+        val url = "https://github.com/itsLilR/routines/releases/tag/v1.3.11"
         org.junit.Assert.assertEquals(url, changelogUrl(info(url)))
     }
 
     @Test
     fun `changelog link falls back to the tag page for anything else`() {
-        val fallback = "https://github.com/lilrajoo/routines/releases/tag/v1.3.11"
-        for (bad in listOf("", "http://github.com/lilrajoo/routines/releases/tag/v1.3.11", "https://evil.example/releases", "https://github.com/someone/else/releases/1", "not a url")) {
+        val fallback = "https://github.com/itsLilR/routines/releases/tag/v1.3.11"
+        for (bad in listOf("", "http://github.com/itsLilR/routines/releases/tag/v1.3.11", "https://evil.example/releases", "https://github.com/someone/else/releases/1", "not a url")) {
             org.junit.Assert.assertEquals(bad, fallback, changelogUrl(info(bad)))
         }
     }
@@ -166,6 +166,6 @@ class UpdateLogicTest {
     fun `release notes become plain text`() {
         val md = "## New\r\n\r\n- **Best streak.** Tap the flame.\r\n* Second\r\n\r\n\r\n**Full Changelog**: https://x/compare/a...b\r\n"
         assertEquals("New\n\n• Best streak. Tap the flame.\n• Second", plainNotes(md))
-        assertEquals("https://api.github.com/repos/lilrajoo/routines/releases/tags/v1.5.0", releaseByTagUrl("1.5.0"))
+        assertEquals("https://api.github.com/repos/itsLilR/routines/releases/tags/v1.5.0", releaseByTagUrl("1.5.0"))
     }
 }
