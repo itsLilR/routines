@@ -39,6 +39,7 @@ class BackupManager(private val container: AppContainer, context: Context) {
      */
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     fun start(scope: CoroutineScope) {
+        scope.launch { encryptOldFile() }
         scope.launch {
             combine(
                 container.ruleDao.observeAll(),
@@ -101,6 +102,29 @@ class BackupManager(private val container: AppContainer, context: Context) {
         Result.failure(e)
     }
 
+    /**
+     * Backups were plain text before v2.2.0: swaps the one in the backup folder for an encrypted copy of itself.
+     * It converts the file's own contents rather than writing the current data, so nothing in it can be lost.
+     */
+    private suspend fun encryptOldFile() = writeLock.withLock {
+        val treeUri = container.settings.backupTreeUri.first()?.let(Uri::parse) ?: return@withLock
+        try {
+            withContext(Dispatchers.IO) {
+                val uri = DocumentFile.fromTreeUri(appContext, treeUri)?.findFile(FILE_NAME)?.uri ?: return@withContext
+                val raw = readText(uri) ?: return@withContext
+                BackupCodec.encryptPlain(raw)?.let { writeSafely(treeUri, it) }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The plain file still restores, and the next change writes an encrypted one.
+            Log.e(TAG, "Encrypting the old backup failed", e)
+        }
+    }
+
+    private fun readText(uri: Uri): String? =
+        appContext.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+
     /** Writes the backup file now; failures are stored in settings and logged, never thrown. */
     suspend fun writeNow() = writeLock.withLock {
         val treeUri = container.settings.backupTreeUri.first() ?: return@withLock
@@ -154,9 +178,7 @@ class BackupManager(private val container: AppContainer, context: Context) {
 
     /** Reads and checks a backup file; a failure carries a message fit to show the user. */
     suspend fun readFrom(uri: Uri): Result<BackupFile> = try {
-        val text = withContext(Dispatchers.IO) {
-            appContext.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
-        }
+        val text = withContext(Dispatchers.IO) { readText(uri) }
         if (text == null) Result.failure(IllegalStateException("Couldn't open the file")) else BackupCodec.decode(text)
     } catch (e: CancellationException) {
         throw e
