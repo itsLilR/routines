@@ -16,6 +16,8 @@ class TailscaleAction(
     override val config: Map<String, String>,
     private val controller: TailscaleController,
     private val notifier: AlertNotifier,
+    /** Told what was asked for, so it can be checked and retried later. */
+    private val onRequested: suspend (on: Boolean) -> Unit = {},
 ) : Action {
     private val toggle = config["state"] == "toggle"
     private val on: Boolean? = when (config["state"]) {
@@ -38,8 +40,10 @@ class TailscaleAction(
         if (!installed) return fail(false, "Tailscale not installed")
         return try {
             val on = if (toggle) controller.isConnected() != true else requested
+            onRequested(on)
             controller.setConnected(on)
-            ActionResult(true, if (on) "Tailscale turned on" else "Tailscale turned off")
+            // The switch is a one-way message, so this can't claim it worked; TailscaleKeeper checks that.
+            ActionResult(true, if (on) "Asked Tailscale to turn on" else "Asked Tailscale to turn off")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -65,6 +69,7 @@ fun registerTailscaleBlocks(
     registry: BlockRegistry,
     controller: TailscaleController,
     notifier: AlertNotifier,
+    onRequested: suspend (on: Boolean) -> Unit = {},
 ) {
     registry.register(
         BlockSpec(
@@ -76,5 +81,5 @@ fun registerTailscaleBlocks(
             description = "Turn the Tailscale VPN on, off or toggle it",
             icon = "vpn_lock",
         ),
-    ) { TailscaleAction(it, controller, notifier) }
+    ) { TailscaleAction(it, controller, notifier, onRequested) }
 }

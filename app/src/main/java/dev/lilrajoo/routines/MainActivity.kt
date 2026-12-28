@@ -110,6 +110,21 @@ class MainActivity : ComponentActivity() {
     /** Screen requested by the launching intent (the update notification sends "about"); consumed once. */
     private var requestedOpen by mutableStateOf<String?>(null)
 
+    /** Opening the app is a good moment to catch an arrival or a Tailscale switch that was missed. */
+    override fun onStart() {
+        super.onStart()
+        val container = (application as RoutinesApp).container
+        container.appScope.launch {
+            try {
+                dev.lilrajoo.routines.places.PlaceWatcher.check(applicationContext, container)
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.e("MainActivity", "Checking places failed", e)
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // After a rotation the saved UI state wins; only a fresh launch honours the extra.

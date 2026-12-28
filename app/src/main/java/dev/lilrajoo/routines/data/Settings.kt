@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import dev.lilrajoo.routines.modes.ModeSeedFlag
+import dev.lilrajoo.routines.tailscale.TailscaleRequest
+import dev.lilrajoo.routines.tailscale.TailscaleRequestStore
 import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -34,7 +36,7 @@ interface WaterState {
     suspend fun lastWaterEvent(): Long?
 }
 
-class Settings(private val dataStore: DataStore<Preferences>) : WaterState, ModeSeedFlag {
+class Settings(private val dataStore: DataStore<Preferences>) : WaterState, ModeSeedFlag, TailscaleRequestStore {
 
     private val goalKey = intPreferencesKey("goal_ml")
     private val goalHistoryKey = stringPreferencesKey("goal_history")
@@ -110,6 +112,27 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
     /** Place id -> ids of that place's areas the device is currently inside. */
     val insidePlaceAreas: Flow<Map<Long, Set<Long>>> = dataStore.data.map { prefs ->
         decodeInsideAreas(prefs[insideAreasKey])
+    }
+
+    suspend fun insideNow(): Map<Long, Set<Long>> = insidePlaceAreas.first()
+
+    private val tailscaleRequestKey = stringPreferencesKey("tailscale_request")
+
+    override suspend fun tailscaleRequest(): TailscaleRequest? =
+        TailscaleRequest.decode(dataStore.data.first()[tailscaleRequestKey])
+
+    override suspend fun replaceTailscaleRequest(expected: TailscaleRequest?, next: TailscaleRequest): Boolean {
+        var replaced = false
+        dataStore.edit {
+            replaced = TailscaleRequest.decode(it[tailscaleRequestKey]) == expected
+            if (replaced) it[tailscaleRequestKey] = next.encode()
+        }
+        return replaced
+    }
+
+    /** A new switch from an automation or macro; replaces whatever was asked for before. */
+    suspend fun setTailscaleRequest(request: TailscaleRequest) {
+        dataStore.edit { it[tailscaleRequestKey] = request.encode() }
     }
 
     private val lastBatteryKey = intPreferencesKey("last_battery_pct")

@@ -37,8 +37,9 @@ object TimeTriggerScheduler {
         var allOk = true
         val entities = container.ruleDao.all()
         val places = placeLocations(container)
-        // Battery-level triggers share this "something changed, re-arm" moment.
+        // Battery-level triggers and the place check share this "something changed, re-arm" moment.
         dev.lilrajoo.routines.device.BatteryWatcher.refresh(appContext, container)
+        dev.lilrajoo.routines.places.PlaceWatcher.refresh(appContext, container)
         // v0.7.1 armed one alarm at 10_000 + id; drop those first so they cannot double-fire or collide with new codes.
         for (entity in entities) cancelLegacy(appContext, entity.id)
         for (entity in entities) {

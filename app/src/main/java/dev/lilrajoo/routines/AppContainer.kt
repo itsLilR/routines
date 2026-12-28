@@ -34,6 +34,9 @@ import dev.lilrajoo.routines.system.SystemControl
 import dev.lilrajoo.routines.notifications.AndroidAlertNotifier
 import dev.lilrajoo.routines.places.GeofenceManager
 import dev.lilrajoo.routines.tailscale.AndroidTailscaleController
+import dev.lilrajoo.routines.tailscale.TailscaleKeeper
+import dev.lilrajoo.routines.tailscale.TailscaleRequest
+import dev.lilrajoo.routines.tailscale.wantedAtPlace
 import androidx.glance.appwidget.updateAll
 import dev.lilrajoo.routines.water.WaterNotifications
 import dev.lilrajoo.routines.water.WaterReminders
@@ -75,12 +78,24 @@ class AppContainer(context: Context) {
 
     val systemControl: SystemControl = AndroidSystemControl(appContext)
 
+    private val tailscaleController = AndroidTailscaleController(appContext)
+
     val registry = BlockRegistry().also {
         registerPlaceBlocks(it)
         registerDeviceBlocks(it)
         registerStateConditions(it, AndroidPhoneState(appContext, systemControl))
         registerTimeBlocks(it)
-        registerTailscaleBlocks(it, AndroidTailscaleController(appContext), alertNotifier)
+        registerTailscaleBlocks(it, tailscaleController, alertNotifier) { on ->
+            try {
+                settings.setTailscaleRequest(TailscaleRequest(on, System.currentTimeMillis()))
+                TailscaleKeeper.checkSoon(appContext)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Still send the switch; only the follow-up check is lost.
+                Log.e(TAG, "Recording the Tailscale request failed", e)
+            }
+        }
         registerNotifyBlock(it, alertNotifier)
         registerSystemBlocks(it, systemControl)
         registerAppBlocks(it)
@@ -93,6 +108,19 @@ class AppContainer(context: Context) {
             macros = { macroRunner },
         )
     }
+
+    val tailscaleKeeper = TailscaleKeeper(
+        controller = tailscaleController,
+        store = settings,
+        wanted = {
+            wantedAtPlace(
+                ruleDao.enabled().mapNotNull { entity -> runCatching { entity.toRule(registry) }.getOrNull() },
+                AndroidBlockContext(appContext, settings),
+            )
+        },
+        log = { ok, message -> logEvent("Tailscale check", message, ok) },
+        notifyFailed = { alertNotifier.tailscaleFailed(true) },
+    )
 
     val modeManager = ModeManager(
         dao = modeDao,

@@ -38,6 +38,11 @@ class GeofenceManager(
         )
     }
 
+    /** False after Android dropped the geofences (location switched off) or setting them failed. */
+    @Volatile
+    var registered = false
+        internal set
+
     /** Replaces all registered geofences with the current areas. Never throws for missing permission. */
     suspend fun registerAll() {
         try {
@@ -46,6 +51,7 @@ class GeofenceManager(
             settings.updateInsidePlaceAreas { pruneInside(it, existing) }
             val placeIds = placeDao.places().map { it.id }.toSet()
             settings.updateWaterPlaceIds { prunePlaceIds(it, placeIds) }
+            registered = false
             client.removeGeofences(pendingIntent).await()
             val geofences = areas.map { area ->
                 Geofence.Builder()
@@ -58,7 +64,10 @@ class GeofenceManager(
                     .setNotificationResponsiveness(GEOFENCE_RESPONSIVENESS_MS)
                     .build()
             }
-            if (geofences.isEmpty()) return
+            if (geofences.isEmpty()) {
+                registered = true
+                return
+            }
             val request = GeofencingRequest.Builder()
                 // EXIT too, so an area we still think we are inside (reboot, moved area) gets corrected.
                 .setInitialTrigger(
@@ -67,6 +76,7 @@ class GeofenceManager(
                 .addGeofences(geofences)
                 .build()
             client.addGeofences(request, pendingIntent).await()
+            registered = true
         } catch (e: SecurityException) {
             Log.w(TAG, "Cannot register geofences, location permission missing: ${e.message}")
         } catch (e: CancellationException) {
@@ -93,7 +103,7 @@ class GeofenceManager(
     }
 }
 
-private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { cont ->
+internal suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { cont ->
     addOnSuccessListener { cont.resume(it) }
     addOnFailureListener { cont.resumeWithException(it) }
     addOnCanceledListener { cont.cancel() }
