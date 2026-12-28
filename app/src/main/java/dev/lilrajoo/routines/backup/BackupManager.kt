@@ -39,7 +39,7 @@ class BackupManager(private val container: AppContainer, context: Context) {
      */
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     fun start(scope: CoroutineScope) {
-        scope.launch { encryptOldFile() }
+        scope.launch { writeLock.withLock { protectFile() } }
         scope.launch {
             combine(
                 container.ruleDao.observeAll(),
@@ -92,7 +92,7 @@ class BackupManager(private val container: AppContainer, context: Context) {
 
     /** Writes the current data as a backup to a document the user created (Export a copy). */
     suspend fun exportTo(uri: Uri): Result<Unit> = try {
-        val text = BackupCodec.encode(snapshot())
+        val text = BackupCodec.encode(snapshot(), currentKey())
         withContext(Dispatchers.IO) { writeAndVerify(uri, text.toByteArray(Charsets.UTF_8)) }
         Result.success(Unit)
     } catch (e: CancellationException) {
@@ -102,23 +102,60 @@ class BackupManager(private val container: AppContainer, context: Context) {
         Result.failure(e)
     }
 
+    /** The key for new backups; null until a password is set, which means the built-in key. */
+    private suspend fun currentKey(): BackupKey? {
+        val (salt, iterations) = container.settings.backupKeyInfo.first() ?: return null
+        val secret = withContext(Dispatchers.IO) { BackupKeyStore.find(salt) }
+            // Never fall back to the built-in key here: the user expects the password to protect the file.
+            ?: throw IllegalStateException("The backup password was lost on this phone. Set it again in Settings")
+        return BackupKey(secret, salt, iterations)
+    }
+
+    /** Locks backups with [password] from now on, and converts the file in the backup folder right away. */
+    suspend fun setPassword(password: String): Result<Unit> = try {
+        useKey(withContext(Dispatchers.Default) { BackupCrypto.newKey(password) })
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e(TAG, "Setting the backup password failed", e)
+        Result.failure(e)
+    }
+
+    private suspend fun useKey(key: BackupKey) = writeLock.withLock {
+        withContext(Dispatchers.IO) { BackupKeyStore.save(key) }
+        container.settings.setBackupKeyInfo(key.salt, key.iterations)
+        // An earlier "set the password again" is solved now; protectFile records a new error if there is one.
+        container.settings.clearBackupError()
+        protectFile()
+    }
+
+    /** On a phone without a password yet, the one just typed to open [backup] becomes its password. */
+    suspend fun adoptPassword(backup: OpenedBackup) {
+        val key = backup.key ?: return
+        if (container.settings.backupKeyInfo.first() == null) useKey(key)
+    }
+
     /**
-     * Backups were plain text before v2.2.0: swaps the one in the backup folder for an encrypted copy of itself.
-     * It converts the file's own contents rather than writing the current data, so nothing in it can be lost.
+     * Swaps the file in the backup folder for a copy of itself with the current protection, when it still has an
+     * older one (plain text, the built-in key or an earlier password). It converts the file's own contents rather
+     * than writing the current data, so nothing in it can be lost. Runs at every start, so a failure is retried.
+     * Call it with [writeLock] held.
      */
-    private suspend fun encryptOldFile() = writeLock.withLock {
-        val treeUri = container.settings.backupTreeUri.first()?.let(Uri::parse) ?: return@withLock
+    private suspend fun protectFile() {
+        val treeUri = container.settings.backupTreeUri.first()?.let(Uri::parse) ?: return
         try {
+            val key = currentKey()
             withContext(Dispatchers.IO) {
                 val uri = DocumentFile.fromTreeUri(appContext, treeUri)?.findFile(FILE_NAME)?.uri ?: return@withContext
                 val raw = readText(uri) ?: return@withContext
-                BackupCodec.encryptPlain(raw)?.let { writeSafely(treeUri, it) }
+                BackupCodec.reprotect(raw, key, BackupKeyStore::find)?.let { writeSafely(treeUri, it) }
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // The plain file still restores, and the next change writes an encrypted one.
-            Log.e(TAG, "Encrypting the old backup failed", e)
+            Log.e(TAG, "Protecting the backup file failed", e)
+            container.settings.setBackupError("Couldn't update the backup's encryption: ${e.message}")
         }
     }
 
@@ -129,7 +166,7 @@ class BackupManager(private val container: AppContainer, context: Context) {
     suspend fun writeNow() = writeLock.withLock {
         val treeUri = container.settings.backupTreeUri.first() ?: return@withLock
         try {
-            val text = BackupCodec.encode(snapshot())
+            val text = BackupCodec.encode(snapshot(), currentKey())
             withContext(Dispatchers.IO) { writeSafely(Uri.parse(treeUri), text) }
             container.settings.setBackupSaved(System.currentTimeMillis())
         } catch (e: CancellationException) {
@@ -176,10 +213,19 @@ class BackupManager(private val container: AppContainer, context: Context) {
         if (back == null || !back.contentEquals(bytes)) throw IllegalStateException("Backup file didn't read back correctly")
     }
 
-    /** Reads and checks a backup file; a failure carries a message fit to show the user. */
-    suspend fun readFrom(uri: Uri): Result<BackupFile> = try {
-        val text = withContext(Dispatchers.IO) { readText(uri) }
-        if (text == null) Result.failure(IllegalStateException("Couldn't open the file")) else BackupCodec.decode(text)
+    /**
+     * Reads and checks a backup file; a failure carries a message fit to show the user. It is a
+     * [PasswordNeededException] when the file has to be read again with its [password].
+     */
+    suspend fun readFrom(uri: Uri, password: String? = null): Result<OpenedBackup> = try {
+        withContext(Dispatchers.IO) {
+            val text = readText(uri)
+            when {
+                text == null -> Result.failure(IllegalStateException("Couldn't open the file"))
+                password != null -> BackupCodec.decodeWithPassword(text, password)
+                else -> BackupCodec.decode(text, BackupKeyStore::find).map { OpenedBackup(it) }
+            }
+        }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -191,7 +237,8 @@ class BackupManager(private val container: AppContainer, context: Context) {
      * refused before anything changes. On success the list holds warnings (settings or re-arming that failed),
      * each of which is also logged; empty means everything worked.
      */
-    suspend fun restore(file: BackupFile): Result<List<String>> {
+    suspend fun restore(backup: OpenedBackup): Result<List<String>> {
+        val file = backup.file
         BackupCodec.validate(file)?.let { problem ->
             container.logEvent("Backup restore", "Refused: $problem", ok = false)
             return Result.failure(IllegalArgumentException("Backup is invalid: $problem"))
@@ -212,6 +259,7 @@ class BackupManager(private val container: AppContainer, context: Context) {
                 file.rules.forEach { container.ruleDao.upsert(it) }
                 file.modes.forEach { container.modeDao.upsert(it) }
             }
+            step(warnings, "Remembering the backup password") { adoptPassword(backup) }
             step(warnings, "Applying water and theme settings") { applySettings(file) }
             step(warnings, "Cancelling old alarms") {
                 oldRuleIds.forEach { TimeTriggerScheduler.cancel(appContext, it) }

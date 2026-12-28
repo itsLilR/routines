@@ -258,6 +258,29 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    // Auto-backup without a password: ask for one, after "What's new" is out of the way.
+                    val askBackupPassword by container.settings.askForBackupPassword.collectAsState(initial = false)
+                    // Stays open while it works: setting the password turns the setting above off before the save sheet shows.
+                    var backupPasswordOpen by remember { mutableStateOf(false) }
+                    val whatsNewDone = lastSeen != "loading" && !shouldShowWhatsNew(lastSeen, BuildConfig.VERSION_NAME)
+                    LaunchedEffect(askBackupPassword, whatsNewDone) {
+                        if (askBackupPassword && whatsNewDone) backupPasswordOpen = true
+                    }
+                    if (backupPasswordOpen) {
+                        dev.lilrajoo.routines.ui.backup.SetBackupPasswordDialog(
+                            container,
+                            change = false,
+                            onDone = { message ->
+                                backupPasswordOpen = false
+                                notify(message)
+                            },
+                            onDismiss = {
+                                backupPasswordOpen = false
+                                container.appScope.launch { container.settings.skipBackupPassword() }
+                            },
+                        )
+                    }
+
                     // Each time the app comes to the front (at most every 10 minutes), look for an update.
                     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
                     LaunchedEffect(lifecycleOwner) {

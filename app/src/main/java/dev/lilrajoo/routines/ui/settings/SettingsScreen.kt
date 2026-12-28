@@ -42,10 +42,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.lilrajoo.routines.AppContainer
-import dev.lilrajoo.routines.backup.BackupFile
 import dev.lilrajoo.routines.backup.BackupManager
+import dev.lilrajoo.routines.backup.OpenedBackup
+import dev.lilrajoo.routines.backup.PasswordNeededException
 import dev.lilrajoo.routines.ui.backup.RestoreConfirmDialog
 import dev.lilrajoo.routines.ui.backup.RestoreResultDialog
+import dev.lilrajoo.routines.ui.backup.SetBackupPasswordDialog
+import dev.lilrajoo.routines.ui.backup.UnlockBackupDialog
 import dev.lilrajoo.routines.ui.blocks.Permission
 import dev.lilrajoo.routines.ui.blocks.has
 import dev.lilrajoo.routines.ui.blocks.openPermissionSettings
@@ -59,7 +62,10 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 
 /** A file the user picked, read and checked, waiting for "Restore?"; [folder] is set when it came from picking a backup folder. */
-private data class PendingRestore(val file: BackupFile, val folder: Uri?)
+private data class PendingRestore(val backup: OpenedBackup, val folder: Uri?)
+
+/** A picked file that needs its password; [folder] as in [PendingRestore]. */
+private data class LockedBackup(val uri: Uri, val folder: Uri?)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,6 +84,10 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     val backup = container.backupManager
 
+    val keyInfo by container.settings.backupKeyInfo.collectAsState(initial = null)
+    var locked by remember { mutableStateOf<LockedBackup?>(null) }
+    var settingPassword by remember { mutableStateOf(false) }
+    var exportAfterPassword by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<PendingRestore?>(null) }
     var result by remember { mutableStateOf<Result<List<String>>?>(null) }
 
@@ -93,7 +103,8 @@ fun SettingsScreen(
             backup.readFrom(existing)
                 .onSuccess { pending = PendingRestore(it, tree) }
                 .onFailure {
-                    notify("That folder has a backup Routines can't use (${it.message}); folder not changed")
+                    if (it is PasswordNeededException) locked = LockedBackup(existing, tree)
+                    else notify("That folder has a backup Routines can't use (${it.message}); folder not changed")
                 }
         }
     }
@@ -102,7 +113,10 @@ fun SettingsScreen(
         scope.launch {
             backup.readFrom(uri)
                 .onSuccess { pending = PendingRestore(it, null) }
-                .onFailure { notify("Can't restore: ${it.message}") }
+                .onFailure {
+                    if (it is PasswordNeededException) locked = LockedBackup(uri, null)
+                    else notify("Can't restore: ${it.message}")
+                }
         }
     }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -134,10 +148,21 @@ fun SettingsScreen(
                 )
                 lastError?.let { InfoRow("Last error", it, error = true) }
             }
+            NavRow(
+                "Backup password",
+                if (keyInfo == null) "Not set – without one, the backup is only lightly protected" else "Set – tap to change it",
+            ) { settingPassword = true }
             NavRow("Restore from file", "Macros, modes, automations, places, water settings") {
                 pickFile.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
             }
-            NavRow("Export a copy", "Save a backup file anywhere you like") { export.launch(BackupManager.FILE_NAME) }
+            NavRow("Export a copy", "Save a backup file anywhere you like") {
+                if (keyInfo == null) {
+                    exportAfterPassword = true
+                    settingPassword = true
+                } else {
+                    export.launch(BackupManager.FILE_NAME)
+                }
+            }
 
             HorizontalDivider(Modifier.padding(top = 8.dp))
             SectionTitle("Theme")
@@ -205,13 +230,36 @@ fun SettingsScreen(
         }
     }
 
+    if (settingPassword) {
+        SetBackupPasswordDialog(
+            container,
+            change = keyInfo != null && !exportAfterPassword,
+            onDone = { message ->
+                settingPassword = false
+                notify(message)
+                if (exportAfterPassword) export.launch(BackupManager.FILE_NAME)
+                exportAfterPassword = false
+            },
+            onDismiss = {
+                settingPassword = false
+                exportAfterPassword = false
+            },
+        )
+    }
+    locked?.let { l ->
+        UnlockBackupDialog(
+            open = { backup.readFrom(l.uri, it) },
+            onOpened = { locked = null; pending = PendingRestore(it, l.folder) },
+            onDismiss = { locked = null },
+        )
+    }
     pending?.let { p ->
         if (p.folder == null) {
             RestoreConfirmDialog(
-                p.file,
+                p.backup.file,
                 onConfirm = {
                     pending = null
-                    container.appScope.launch { result = safeRestore(container, p.file, null) }
+                    container.appScope.launch { result = safeRestore(container, p.backup, null) }
                 },
                 onDismiss = { pending = null },
             )
@@ -223,7 +271,7 @@ fun SettingsScreen(
                 title = { Text("Restore from it?") },
                 text = {
                     Text(
-                        "This folder already has a backup (${dev.lilrajoo.routines.ui.backup.backupSummary(p.file)}). " +
+                        "This folder already has a backup (${dev.lilrajoo.routines.ui.backup.backupSummary(p.backup.file)}). " +
                             "Restore it, replacing your current macros, modes, automations and places? If you keep your " +
                             "current data instead, the backup there is overwritten with it on the next change.",
                     )
@@ -231,7 +279,7 @@ fun SettingsScreen(
                 confirmButton = {
                     TextButton(onClick = {
                         pending = null
-                        container.appScope.launch { result = safeRestore(container, p.file, p.folder) }
+                        container.appScope.launch { result = safeRestore(container, p.backup, p.folder) }
                     }) { Text("Restore") }
                 },
                 dismissButton = {
@@ -239,7 +287,7 @@ fun SettingsScreen(
                         TextButton(onClick = { pending = null }) { Text("Cancel") }
                         TextButton(onClick = {
                             pending = null
-                            scope.launch { useFolder(container, p.folder, notify) }
+                            scope.launch { useFolder(container, p.folder, notify, p.backup) }
                         }) { Text("Keep mine") }
                     }
                 },
@@ -249,8 +297,9 @@ fun SettingsScreen(
     result?.let { r -> RestoreResultDialog(r) { result = null } }
 }
 
-private suspend fun useFolder(container: AppContainer, tree: Uri, notify: (String) -> Unit) {
+private suspend fun useFolder(container: AppContainer, tree: Uri, notify: (String) -> Unit, existing: OpenedBackup? = null) {
     try {
+        existing?.let { container.backupManager.adoptPassword(it) }
         container.backupManager.setFolder(tree)
         notify("Backup folder set")
     } catch (e: CancellationException) {
@@ -261,11 +310,11 @@ private suspend fun useFolder(container: AppContainer, tree: Uri, notify: (Strin
 }
 
 /**
- * Restores [file]; when [folder] is given it becomes the backup folder only after the restore succeeded, so a
+ * Restores [backup]; when [folder] is given it becomes the backup folder only after the restore succeeded, so a
  * failed restore never makes the user's only backup the target of the next auto-write.
  */
-private suspend fun safeRestore(container: AppContainer, file: BackupFile, folder: Uri?): Result<List<String>> = try {
-    container.backupManager.restore(file).also { r ->
+private suspend fun safeRestore(container: AppContainer, backup: OpenedBackup, folder: Uri?): Result<List<String>> = try {
+    container.backupManager.restore(backup).also { r ->
         if (r.isSuccess && folder != null) container.backupManager.setFolder(folder)
     }
 } catch (e: CancellationException) {

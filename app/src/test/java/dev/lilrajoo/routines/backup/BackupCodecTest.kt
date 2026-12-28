@@ -4,6 +4,7 @@ import dev.lilrajoo.routines.data.AreaEntity
 import dev.lilrajoo.routines.data.ModeEntity
 import dev.lilrajoo.routines.data.PlaceEntity
 import dev.lilrajoo.routines.data.RuleEntity
+import dev.lilrajoo.routines.ui.backup.passwordProblem
 import kotlinx.serialization.descriptors.elementNames
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -36,44 +37,88 @@ class BackupCodecTest {
 
     @Test
     fun `round trip keeps everything`() {
-        val decoded = BackupCodec.decode(BackupCodec.encode(sample))
+        val decoded = BackupCodec.decode(BackupCodec.encode(sample, null))
         assertTrue(decoded.isSuccess)
         assertEquals(sample, decoded.getOrThrow())
     }
 
     @Test
     fun `the file does not show places or automations`() {
-        val file = BackupCodec.encode(sample)
+        val file = BackupCodec.encode(sample, null)
         for (text in listOf("Home", "12.5", "trigger.time", "3000")) assertFalse(text, file.contains(text))
-        assertTrue("same data, different file each time", file != BackupCodec.encode(sample))
+        assertTrue("same data, different file each time", file != BackupCodec.encode(sample, null))
     }
 
     @Test
     fun `plain backups from older versions still restore and can be converted`() {
         val plain = BackupCodec.toJson(sample)
         assertEquals(sample, BackupCodec.decode(plain).getOrThrow())
-        val converted = BackupCodec.encryptPlain(plain)!!
-        assertTrue(BackupCrypto.isEncrypted(converted))
+        val converted = BackupCodec.reprotect(plain, null) { null }!!
+        assertTrue(BackupCrypto.isEncryptedWith(converted, null))
         assertEquals(sample, BackupCodec.decode(converted).getOrThrow())
-        assertEquals(null, BackupCodec.encryptPlain(converted))
-        assertEquals("other files are left alone", null, BackupCodec.encryptPlain("{\"foo\":1}"))
+        assertEquals(null, BackupCodec.reprotect(converted, null) { null })
+        assertEquals("other files are left alone", null, BackupCodec.reprotect("{\"foo\":1}", null) { null })
     }
 
     @Test
     fun `an edited or cut encrypted file is reported as damaged`() {
-        val file = BackupCodec.encode(sample)
+        val file = BackupCodec.encode(sample, null)
         val data = file.substringAfter("\"data\":\"").substringBefore('"')
         val edited = (if (data[40] == 'A') "B" else "A").let { data.replaceRange(40, 41, it) }
         for (bad in listOf(edited, data.take(80), "", "!!")) {
             assertEquals(BackupCodec.DAMAGED, BackupCodec.decode(file.replace(data, bad)).exceptionOrNull()!!.message)
         }
-        assertEquals(BackupCodec.NEWER, BackupCodec.decode(file.replace("\"version\":1", "\"version\":2")).exceptionOrNull()!!.message)
+        assertEquals(BackupCodec.NEWER, BackupCodec.decode(file.replace("\"version\":1", "\"version\":3")).exceptionOrNull()!!.message)
     }
 
     /** Made once with the built-in key: fails if the key or format ever changes, which would strand real backups. */
     @Test
     fun `a file made by v2_2_0 still opens`() =
-        assertEquals("hello", BackupCrypto.decrypt("""{"format":"routines-encrypted-backup","version":1,"data":"ok8c0N4YwcFYHEXsGAsr2zgXQJxoMUeYV1qOEmRsoagR"}""").getOrThrow())
+        assertEquals("hello", BackupCrypto.decrypt("""{"format":"routines-encrypted-backup","version":1,"data":"ok8c0N4YwcFYHEXsGAsr2zgXQJxoMUeYV1qOEmRsoagR"}""") { null }.getOrThrow())
+
+    @Test
+    fun `a password backup opens only with its password`() {
+        val file = BackupCodec.encode(sample, BackupCrypto.newKey("correct horse"))
+        assertTrue(BackupCodec.decode(file).exceptionOrNull() is PasswordNeededException)
+        assertEquals(sample, BackupCodec.decodeWithPassword(file, "correct horse").getOrThrow().file)
+        assertEquals(BackupCodec.WRONG_PASSWORD, BackupCodec.decodeWithPassword(file, "Correct horse").exceptionOrNull()!!.message)
+    }
+
+    @Test
+    fun `the key from a typed password can write files that password opens`() {
+        val first = BackupCodec.encode(sample, BackupCrypto.newKey("correct horse"))
+        val key = BackupCodec.decodeWithPassword(first, "correct horse").getOrThrow().key!!
+        val next = BackupCodec.encode(sample.copy(theme = "light"), key)
+        assertEquals("light", BackupCodec.decodeWithPassword(next, "correct horse").getOrThrow().file.theme)
+        assertEquals(sample, BackupCodec.decode(first) { salt -> key.secret.takeIf { salt == key.salt } }.getOrThrow())
+    }
+
+    @Test
+    fun `older protection is replaced by the password, contents unchanged`() {
+        val old = BackupCrypto.newKey("old password")
+        val new = BackupCrypto.newKey("new password")
+        val saved = { salt: String -> listOf(old, new).find { it.salt == salt }?.secret }
+        for (raw in listOf(BackupCodec.toJson(sample), BackupCodec.encode(sample, null), BackupCodec.encode(sample, old))) {
+            val converted = BackupCodec.reprotect(raw, new, saved)!!
+            assertEquals(sample, BackupCodec.decodeWithPassword(converted, "new password").getOrThrow().file)
+            assertEquals("already done", null, BackupCodec.reprotect(converted, new, saved))
+        }
+        val unknown = BackupCodec.encode(sample, BackupCrypto.newKey("someone else"))
+        assertEquals("a file we can't open is left alone", null, BackupCodec.reprotect(unknown, new, saved))
+    }
+
+    @Test
+    fun `a tampered iteration count is refused instead of freezing the app`() {
+        val file = BackupCodec.encode(sample, BackupCrypto.newKey("correct horse")).replace("600000", "2000000000")
+        assertEquals(BackupCodec.DAMAGED, BackupCodec.decodeWithPassword(file, "correct horse").exceptionOrNull()!!.message)
+    }
+
+    @Test
+    fun `new passwords are checked`() {
+        assertEquals("Use at least 8 characters", passwordProblem("short", "short"))
+        assertEquals("The two passwords don't match", passwordProblem("long enough", "long enougH"))
+        assertEquals(null, passwordProblem("long enough", "long enough"))
+    }
 
     @Test
     fun `newer format is refused`() {
@@ -120,7 +165,7 @@ class BackupCodecTest {
         )
         for (f in bad) {
             assertTrue(BackupCodec.validate(f) != null)
-            val result = BackupCodec.decode(BackupCodec.encode(f))
+            val result = BackupCodec.decode(BackupCodec.encode(f, null))
             assertTrue(result.exceptionOrNull()!!.message!!.startsWith("Backup is invalid"))
         }
     }
