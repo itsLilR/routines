@@ -72,8 +72,8 @@ Everything an automation, macro or mode does is a block. The lists below are wha
 
 | Trigger | Starts when |
 |---|---|
-| **Arrive at place** | You arrive at one of your places (noticed within about 2 minutes, to save battery) |
-| **Leave place** | You leave a place |
+| **Arrive at place** | You arrive at one of your places (noticed within about 2 minutes, to save battery). If Android misses it, for example because location was off, a check about every 15 minutes and each time you open the app catches it |
+| **Leave place** | You leave a place (missed ones are caught the same way) |
 | **At time** | A set time of day is reached |
 | **Sunrise / sunset** | The sun rises or sets at one of your places, on time or up to an hour before or after. Worked out on the phone (no internet), and it moves with the seasons. Works for modes too |
 | **Battery drops below / rises to** | The battery crosses a level. Checked about every 15 minutes, since Android doesn't wake a stopped app for battery changes |
@@ -103,6 +103,8 @@ Everything an automation, macro or mode does is a block. The lists below are wha
 | **Screen** | Set brightness (auto or a level) · Auto-rotate on/off · Screen timeout · Flashlight on/off/toggle |
 | **Apps & info** | Send notification · Open an app · Open a link · Speak text · Copy to clipboard · Vibrate · Show a message · Send a web request (https, GET or POST, for smart-home or webhook links) · Log water |
 | **Flow** | Wait · Run a macro · Start or end a mode |
+
+**Tailscale is checked, not just switched.** After asking Tailscale to turn on or off, Routines looks at whether the VPN really changed and tries again if it didn't, up to 3 times, then tells you. While you're at a place with an *Arrive → Tailscale* automation, it also puts Tailscale back if it drops or you switch it yourself. To keep it the other way for that visit, use a Routines macro (such as *VPN off*). Android only shows that *a* VPN is on, so another VPN app counts as Tailscale here.
 
 Actions that change a setting (ringer, Do Not Disturb, volume, brightness, rotation, timeout, flashlight) are undone automatically when a **mode** switches off.
 

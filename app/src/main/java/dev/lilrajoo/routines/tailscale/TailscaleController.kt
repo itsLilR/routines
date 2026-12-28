@@ -33,8 +33,11 @@ class AndroidTailscaleController(context: Context) : TailscaleController {
 
     override fun isConnected(): Boolean? {
         val cm = appContext.getSystemService(android.net.ConnectivityManager::class.java) ?: return null
-        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
-        return caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)
+        // Any network, not just the active one: Tailscale can be up without carrying this app's own traffic.
+        @Suppress("DEPRECATION")
+        return cm.allNetworks.any {
+            cm.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true
+        }
     }
 
     override fun setConnected(on: Boolean) {

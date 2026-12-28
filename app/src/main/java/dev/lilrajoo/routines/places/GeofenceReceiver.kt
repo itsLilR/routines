@@ -6,13 +6,31 @@ import android.content.Intent
 import android.util.Log
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingEvent
+import dev.lilrajoo.routines.AppContainer
 import dev.lilrajoo.routines.RoutinesApp
-import dev.lilrajoo.routines.engine.AndroidBlockContext
+import dev.lilrajoo.routines.device.dispatchDeviceEvent
 import dev.lilrajoo.routines.engine.Event
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
+
+/**
+ * Records entering or leaving an area and runs automations and modes when that means arriving at or leaving the
+ * place. Already-known transitions do nothing, so a geofence and [PlaceWatcher] can both report the same one.
+ */
+internal suspend fun applyAreaTransition(context: Context, container: AppContainer, placeId: Long, areaId: Long, enter: Boolean) {
+    val tracker = PlaceStateTracker()
+    var event: Event? = null
+    container.settings.updateInsidePlaceAreas { inside ->
+        val (next, e) =
+            if (enter) tracker.onAreaEnter(placeId, areaId, inside)
+            else tracker.onAreaExit(placeId, areaId, inside)
+        event = e
+        next
+    }
+    event?.let { dispatchDeviceEvent(context, container, it) }
+}
 
 class GeofenceReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -21,8 +39,9 @@ class GeofenceReceiver : BroadcastReceiver() {
             Log.w(TAG, "Geofencing error code ${geofencingEvent.errorCode}")
             if (shouldClearInsideOnError(geofencingEvent.errorCode)) {
                 // Location was switched off: geofences are gone and EXITs will never arrive. Forget "inside";
-                // registerAll on the next app start or resume puts the geofences back.
+                // PlaceWatcher puts the geofences back once location is on again.
                 val container = (context.applicationContext as RoutinesApp).container
+                container.geofenceManager.registered = false
                 val pending = goAsync()
                 CoroutineScope(Dispatchers.Default).launch {
                     try {
@@ -51,35 +70,9 @@ class GeofenceReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                val tracker = PlaceStateTracker()
                 for ((placeId, areaId) in ids) {
                     try {
-                        var event: Event? = null
-                        container.settings.updateInsidePlaceAreas { inside ->
-                            val (next, e) =
-                                if (enter) tracker.onAreaEnter(placeId, areaId, inside)
-                                else tracker.onAreaExit(placeId, areaId, inside)
-                            event = e
-                            next
-                        }
-                        event?.let {
-                            Log.i(TAG, "$it")
-                            // Independent: a failing rule must not stop mode switching, and vice versa.
-                            try {
-                                container.engine.dispatch(it, AndroidBlockContext(appContext, container.settings))
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                Log.e(TAG, "Running rules for $it failed", e)
-                            }
-                            try {
-                                container.modeManager.onEvent(it)
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                Log.e(TAG, "Switching modes for $it failed", e)
-                            }
-                        }
+                        applyAreaTransition(appContext, container, placeId, areaId, enter)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
