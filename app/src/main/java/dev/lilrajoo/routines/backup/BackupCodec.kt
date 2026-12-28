@@ -51,13 +51,24 @@ data class BackupFile(
 object BackupCodec {
     const val FORMAT_VERSION = 1
     const val NOT_A_BACKUP = "Not a Routines backup"
+    const val DAMAGED = "This backup file is damaged"
     const val NEWER = "Made by a newer version of Routines"
 
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true; prettyPrint = true }
 
-    fun encode(file: BackupFile): String = json.encodeToString(BackupFile.serializer(), file)
+    /** The backup as plain JSON; what goes into a file is [encode]. */
+    internal fun toJson(file: BackupFile): String = json.encodeToString(BackupFile.serializer(), file)
 
-    fun decode(text: String): Result<BackupFile> {
+    /** The encrypted text to write to a file. */
+    fun encode(file: BackupFile): String = BackupCrypto.encrypt(toJson(file))
+
+    /** An encrypted copy of [raw] when it is a readable plain-text backup; null when there is nothing to convert. */
+    fun encryptPlain(raw: String): String? =
+        if (BackupCrypto.isEncrypted(raw) || decode(raw).isFailure) null else BackupCrypto.encrypt(raw)
+
+    /** Reads a backup file, encrypted or (from before v2.2.0) plain. */
+    fun decode(raw: String): Result<BackupFile> {
+        val text = BackupCrypto.decrypt(raw).getOrElse { return Result.failure(it) }
         val version = try {
             val obj: JsonObject = json.parseToJsonElement(text).jsonObject
             obj["formatVersion"]?.jsonPrimitive?.int

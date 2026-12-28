@@ -28,7 +28,7 @@ Routines is built around three ideas: **modes** you switch on and off, **macros*
 | 💧 | **Water tracker** | A bottle that fills through the day, quick-add buttons (250 / 500 ml, or your own sizes), swipe to undo |
 | 🔔 | **Live notification** | Tap **Drank** from the notification; it logs the amount and the bar updates. Optional lock-screen live card |
 | 🧱 | **Resizable widget** | A home-screen widget that grows from a one-tap button to a full bottle view |
-| 💾 | **Auto-backup file** | Pick a folder and Routines keeps `routines-backup.json` up to date after every change. It survives uninstalling, so a reinstall can restore everything |
+| 💾 | **Auto-backup file** | Pick a folder and Routines keeps `routines-backup.json` up to date after every change. It survives uninstalling, so a reinstall can restore everything. The file is encrypted with a key built into the app, so there is no password to remember |
 | ⬆️ | **In-app updater** | Check for new releases and install them from About |
 | 🎨 | **Expressive theme** | Google Sans Flex type, rounder shapes and a tinted accent colour per category (water, place, network, mode, battery, sound). Pick a **colour theme** in Settings: Routines (default), Green Apple, Lavender, Nord, Strawberry, Tidal Wave or Monochrome, each with a light and a dark version. **Follow phone** uses your wallpaper colours (Material You); **Light** (*Sunset*, burnt orange on warm cream) and **Dark** (*Midnight*, soft periwinkle on deep navy) use our own palettes |
 | ✨ | **Smooth animations** | A filling bottle, growing chart bars, pressed tiles and screen transitions. They snap instead when the system "Remove animations" setting is on |
@@ -180,6 +180,8 @@ The first time you open the app after updating, a popup in the middle of the scr
 4. To update, use **Settings → About → Check for updates** (with *Check automatically* on, the app also looks each time you open it and offers the update in a bar at the bottom) and tap **Download & install**. The update notification and dialog have a **See changelog** link to that version's release notes. You can also repeat the steps above. Your data is kept either way, because every release is signed with the same key
 
 Because the auto-backup file lives in a folder you choose, a fresh install can offer to **restore from it** on first launch. The file holds your automations, macros, modes, places, water settings (goal and its history, quick amounts, reminder window and timing, streak restores used) and theme. Drink history and the Log are not included.
+
+The backup is encrypted so your places and webhook links can't be read by just opening the file. The key is built into the app, and this source code is public, so it won't stop someone determined: keep the folder private. Plain backups from versions before v2.2.0 still restore, and the one in your backup folder is converted the first time the new version runs. Older versions can't open an encrypted backup.
 
 > **OPPO / ColorOS users:** ColorOS stops background apps aggressively. On first launch, Routines walks you through location *Allow all the time*, exact alarms, notifications, and battery/auto-start exemptions. Without them, reminders and location rules can stop silently.
 

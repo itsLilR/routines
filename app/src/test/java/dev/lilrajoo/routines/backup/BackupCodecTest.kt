@@ -42,6 +42,40 @@ class BackupCodecTest {
     }
 
     @Test
+    fun `the file does not show places or automations`() {
+        val file = BackupCodec.encode(sample)
+        for (text in listOf("Home", "12.5", "trigger.time", "3000")) assertFalse(text, file.contains(text))
+        assertTrue("same data, different file each time", file != BackupCodec.encode(sample))
+    }
+
+    @Test
+    fun `plain backups from older versions still restore and can be converted`() {
+        val plain = BackupCodec.toJson(sample)
+        assertEquals(sample, BackupCodec.decode(plain).getOrThrow())
+        val converted = BackupCodec.encryptPlain(plain)!!
+        assertTrue(BackupCrypto.isEncrypted(converted))
+        assertEquals(sample, BackupCodec.decode(converted).getOrThrow())
+        assertEquals(null, BackupCodec.encryptPlain(converted))
+        assertEquals("other files are left alone", null, BackupCodec.encryptPlain("{\"foo\":1}"))
+    }
+
+    @Test
+    fun `an edited or cut encrypted file is reported as damaged`() {
+        val file = BackupCodec.encode(sample)
+        val data = file.substringAfter("\"data\":\"").substringBefore('"')
+        val edited = (if (data[40] == 'A') "B" else "A").let { data.replaceRange(40, 41, it) }
+        for (bad in listOf(edited, data.take(80), "", "!!")) {
+            assertEquals(BackupCodec.DAMAGED, BackupCodec.decode(file.replace(data, bad)).exceptionOrNull()!!.message)
+        }
+        assertEquals(BackupCodec.NEWER, BackupCodec.decode(file.replace("\"version\":1", "\"version\":2")).exceptionOrNull()!!.message)
+    }
+
+    /** Made once with the built-in key: fails if the key or format ever changes, which would strand real backups. */
+    @Test
+    fun `a file made by v2_2_0 still opens`() =
+        assertEquals("hello", BackupCrypto.decrypt("""{"format":"routines-encrypted-backup","version":1,"data":"ok8c0N4YwcFYHEXsGAsr2zgXQJxoMUeYV1qOEmRsoagR"}""").getOrThrow())
+
+    @Test
     fun `newer format is refused`() {
         val result = BackupCodec.decode("{\"formatVersion\":2,\"rules\":[]}")
         assertTrue(result.isFailure)
@@ -93,7 +127,7 @@ class BackupCodecTest {
 
     @Test
     fun `old backup without palette loads with the default theme`() {
-        val old = BackupCodec.encode(sample).lines().filterNot { it.contains("\"palette\"") }.joinToString("\n")
+        val old = BackupCodec.toJson(sample).lines().filterNot { it.contains("\"palette\"") }.joinToString("\n")
         val decoded = BackupCodec.decode(old)
         assertTrue(decoded.exceptionOrNull()?.message, decoded.isSuccess)
         assertEquals("default", decoded.getOrThrow().palette)
@@ -101,7 +135,7 @@ class BackupCodecTest {
 
     @Test
     fun `file from before reminder timing and streak state loads with defaults`() {
-        val full = kotlinx.serialization.json.Json.parseToJsonElement(BackupCodec.encode(sample)).jsonObject
+        val full = kotlinx.serialization.json.Json.parseToJsonElement(BackupCodec.toJson(sample)).jsonObject
         val water = kotlinx.serialization.json.JsonObject(full.getValue("water").jsonObject.filterKeys { it !in setOf("reminderMinGapMin", "reminderExtraMin", "goalHistory", "streakRestores") })
         val old = kotlinx.serialization.json.JsonObject(full + ("water" to water)).toString()
         assertFalse(old.contains("reminderMinGapMin"))
