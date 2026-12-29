@@ -6,6 +6,7 @@ import dev.lilrajoo.routines.data.PlaceEntity
 import dev.lilrajoo.routines.data.RuleEntity
 import dev.lilrajoo.routines.ui.theme.AppTheme
 import dev.lilrajoo.routines.ui.theme.ThemeMode
+import javax.crypto.SecretKey
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -48,10 +49,15 @@ data class BackupFile(
     val pureBlack: Boolean = false,
 )
 
+/** A backup that was read, with the key from its password when one had to be typed. */
+class OpenedBackup(val file: BackupFile, val key: BackupKey? = null)
+
 object BackupCodec {
     const val FORMAT_VERSION = 1
     const val NOT_A_BACKUP = "Not a Routines backup"
     const val DAMAGED = "This backup file is damaged"
+    const val PASSWORD_NEEDED = "This backup needs its password"
+    const val WRONG_PASSWORD = "Wrong password, or the file is damaged"
     const val NEWER = "Made by a newer version of Routines"
 
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true; prettyPrint = true }
@@ -59,16 +65,30 @@ object BackupCodec {
     /** The backup as plain JSON; what goes into a file is [encode]. */
     internal fun toJson(file: BackupFile): String = json.encodeToString(BackupFile.serializer(), file)
 
-    /** The encrypted text to write to a file. */
-    fun encode(file: BackupFile): String = BackupCrypto.encrypt(toJson(file))
+    /** The encrypted text to write to a file; [key] is null until a password is set. */
+    fun encode(file: BackupFile, key: BackupKey?): String = BackupCrypto.encrypt(toJson(file), key)
 
-    /** An encrypted copy of [raw] when it is a readable plain-text backup; null when there is nothing to convert. */
-    fun encryptPlain(raw: String): String? =
-        if (BackupCrypto.isEncrypted(raw) || decode(raw).isFailure) null else BackupCrypto.encrypt(raw)
+    /**
+     * The same backup as [raw] but protected with [key]; null when it already is, or when it can't be read.
+     * Handles plain files, the built-in key and an earlier password.
+     */
+    fun reprotect(raw: String, key: BackupKey?, savedKey: (salt: String) -> SecretKey?): String? {
+        if (BackupCrypto.isEncryptedWith(raw, key) || decode(raw, savedKey).isFailure) return null
+        return BackupCrypto.decrypt(raw, savedKey).getOrNull()?.let { BackupCrypto.encrypt(it, key) }
+    }
 
-    /** Reads a backup file, encrypted or (from before v2.2.0) plain. */
-    fun decode(raw: String): Result<BackupFile> {
-        val text = BackupCrypto.decrypt(raw).getOrElse { return Result.failure(it) }
+    /** Opens a password-protected backup with [password]. */
+    fun decodeWithPassword(raw: String, password: String): Result<OpenedBackup> {
+        val key = BackupCrypto.keyFor(raw, password) ?: return Result.failure(IllegalArgumentException(DAMAGED))
+        return decode(raw) { key.secret }.fold(
+            onSuccess = { Result.success(OpenedBackup(it, key)) },
+            onFailure = { Result.failure(if (it.message == DAMAGED) IllegalArgumentException(WRONG_PASSWORD) else it) },
+        )
+    }
+
+    /** Reads a backup file: password-protected, with the built-in key, or (from before v2.2.0) plain. */
+    fun decode(raw: String, savedKey: (salt: String) -> SecretKey? = { null }): Result<BackupFile> {
+        val text = BackupCrypto.decrypt(raw, savedKey).getOrElse { return Result.failure(it) }
         val version = try {
             val obj: JsonObject = json.parseToJsonElement(text).jsonObject
             obj["formatVersion"]?.jsonPrimitive?.int

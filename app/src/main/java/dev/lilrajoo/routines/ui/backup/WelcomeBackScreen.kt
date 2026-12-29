@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import dev.lilrajoo.routines.AppContainer
 import dev.lilrajoo.routines.backup.BackupFile
 import dev.lilrajoo.routines.backup.BackupManager
+import dev.lilrajoo.routines.backup.OpenedBackup
+import dev.lilrajoo.routines.backup.PasswordNeededException
 import dev.lilrajoo.routines.engine.RuleKind
 import kotlinx.coroutines.launch
 
@@ -97,7 +99,8 @@ fun WelcomeBackScreen(container: AppContainer, onDone: () -> Unit, modifier: Mod
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    var found by remember { mutableStateOf<Pair<Uri, BackupFile>?>(null) }
+    var found by remember { mutableStateOf<Pair<Uri, OpenedBackup>?>(null) }
+    var locked by remember { mutableStateOf<Pair<Uri, Uri>?>(null) }
     var result by remember { mutableStateOf<Result<List<String>>?>(null) }
 
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
@@ -111,7 +114,10 @@ fun WelcomeBackScreen(container: AppContainer, onDone: () -> Unit, modifier: Mod
             } else {
                 container.backupManager.readFrom(fileUri)
                     .onSuccess { found = tree to it }
-                    .onFailure { message = "Can't use that backup: ${it.message}" }
+                    .onFailure {
+                        if (it is PasswordNeededException) locked = tree to fileUri
+                        else message = "Can't use that backup: ${it.message}"
+                    }
             }
             busy = false
         }
@@ -136,9 +142,16 @@ fun WelcomeBackScreen(container: AppContainer, onDone: () -> Unit, modifier: Mod
         OutlinedButton(enabled = !busy, onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text("Start fresh") }
     }
 
-    found?.let { (tree, file) ->
+    locked?.let { (tree, fileUri) ->
+        UnlockBackupDialog(
+            open = { container.backupManager.readFrom(fileUri, it) },
+            onOpened = { locked = null; found = tree to it },
+            onDismiss = { locked = null },
+        )
+    }
+    found?.let { (tree, backup) ->
         RestoreConfirmDialog(
-            file,
+            backup.file,
             onConfirm = {
                 found = null
                 busy = true
@@ -147,7 +160,7 @@ fun WelcomeBackScreen(container: AppContainer, onDone: () -> Unit, modifier: Mod
                     val r = try {
                         // Folder only after a successful restore: a failed one must not make the user's only
                         // backup the auto-backup target, to be overwritten by the next change.
-                        container.backupManager.restore(file).also { if (it.isSuccess) container.backupManager.setFolder(tree) }
+                        container.backupManager.restore(backup).also { if (it.isSuccess) container.backupManager.setFolder(tree) }
                     } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                         throw e
                     } catch (e: Exception) {

@@ -60,6 +60,9 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
     private val backupTreeUriKey = stringPreferencesKey("backup_tree_uri")
     private val backupLastSavedKey = longPreferencesKey("backup_last_saved")
     private val backupLastErrorKey = stringPreferencesKey("backup_last_error")
+    private val backupKeySaltKey = stringPreferencesKey("backup_key_salt")
+    private val backupKeyIterationsKey = intPreferencesKey("backup_key_iterations")
+    private val backupPasswordSkippedKey = booleanPreferencesKey("backup_password_skipped")
     private val welcomeDoneKey = booleanPreferencesKey("welcome_done")
     private val lastSeenVersionKey = stringPreferencesKey("last_seen_version")
     private val streakRestoresKey = stringPreferencesKey("streak_restores")
@@ -215,8 +218,32 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
         dataStore.edit { it[lastSeenVersionKey] = version }
     }
 
+    /** Salt and iterations of the current password's key (the key itself is in the key store); null until one is set. */
+    val backupKeyInfo: Flow<Pair<String, Int>?> = dataStore.data.map { prefs ->
+        prefs[backupKeySaltKey]?.let { salt -> prefs[backupKeyIterationsKey]?.let { salt to it } }
+    }
+
+    suspend fun setBackupKeyInfo(salt: String, iterations: Int) {
+        dataStore.edit {
+            it[backupKeySaltKey] = salt
+            it[backupKeyIterationsKey] = iterations
+        }
+    }
+
+    /** Auto-backup is on without a password, and the user hasn't said "Not now" since choosing the folder. */
+    val askForBackupPassword: Flow<Boolean> = dataStore.data.map {
+        it[backupTreeUriKey] != null && it[backupKeySaltKey] == null && it[backupPasswordSkippedKey] != true
+    }
+
+    suspend fun skipBackupPassword() {
+        dataStore.edit { it[backupPasswordSkippedKey] = true }
+    }
+
     suspend fun setBackupTreeUri(uri: String) {
-        dataStore.edit { it[backupTreeUriKey] = uri }
+        dataStore.edit {
+            it[backupTreeUriKey] = uri
+            it.remove(backupPasswordSkippedKey)
+        }
     }
 
     suspend fun setBackupSaved(millis: Long) {
@@ -224,6 +251,10 @@ class Settings(private val dataStore: DataStore<Preferences>) : WaterState, Mode
             it[backupLastSavedKey] = millis
             it.remove(backupLastErrorKey)
         }
+    }
+
+    suspend fun clearBackupError() {
+        dataStore.edit { it.remove(backupLastErrorKey) }
     }
 
     suspend fun setBackupError(message: String) {
