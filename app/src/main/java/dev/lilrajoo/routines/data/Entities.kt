@@ -118,6 +118,15 @@ fun RuleEntity.toRule(registry: BlockRegistry): Rule {
     return Rule(id, name, enabled, ruleKind, category, triggers, conditions, actions)
 }
 
+/** The package of the first "Open an app" action, or null when there is none or the actions can't be read. */
+fun RuleEntity.openedApp(): String? = try {
+    json.decodeFromString(blockListSerializer, actionsJson)
+        .firstOrNull { it.id == "action.open_app" && !it.config["app"].isNullOrBlank() }
+        ?.config?.get("app")
+} catch (e: IllegalArgumentException) {
+    null
+}
+
 /** Colour, icon and last-run fields take their defaults; callers that own them copy the result. */
 fun ruleToEntity(rule: Rule): RuleEntity = RuleEntity(
     id = rule.id,

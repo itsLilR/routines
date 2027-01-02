@@ -20,7 +20,7 @@ Routines is built around three ideas: **modes** you switch on and off, **macros*
 | | Feature | Example |
 |---|---|---|
 | 🌙 | **Modes** | **Sleep** goes silent and dims the screen. Switch it off and everything it changed is put back as it was. Modes can also switch on and off by themselves at set times |
-| ▶️ | **Macros** | A coloured tile on Home that runs a list of actions with one tap: *Tailscale on*, *Silent* |
+| ▶️ | **Macros** | A coloured tile on Home that runs a list of actions with one tap: *Tailscale on*, *Silent*. A macro that opens an app wears that app's icon on the home screen |
 | 🤖 | **Automations: When → Do → Only if** | *Arrive home → Tailscale on*. Several triggers can start one automation, actions run in order, and conditions are optional |
 | ▶️ | **Run now and skip reasons** | Run an automation's actions from its editor (it asks first if an *Only if* isn't met), and the Log says why an automation was skipped |
 | 🏠 | **Home dashboard** | A live "Right now" view: active mode, battery, Wi-Fi, place, location, VPN, ringer, and today's water |
