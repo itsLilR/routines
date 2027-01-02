@@ -211,8 +211,11 @@ fun BlockRow(
                     Text(block.spec.label, style = MaterialTheme.typography.titleSmall)
                     if (block.spec.description.isNotEmpty()) Text(block.spec.description, style = MaterialTheme.typography.bodySmall)
                 }
-                if (onMoveUp != null) IconButton(onClick = onMoveUp) { Icon(Icons.Filled.KeyboardArrowUp, "Move up") }
-                if (onMoveDown != null) IconButton(onClick = onMoveDown) { Icon(Icons.Filled.KeyboardArrowDown, "Move down") }
+                // Numbered blocks run in order: both arrows always show, greyed when the block can't move that way.
+                if (number != null) {
+                    IconButton(onClick = { onMoveUp?.invoke() }, enabled = onMoveUp != null) { Icon(Icons.Filled.KeyboardArrowUp, "Move up") }
+                    IconButton(onClick = { onMoveDown?.invoke() }, enabled = onMoveDown != null) { Icon(Icons.Filled.KeyboardArrowDown, "Move down") }
+                }
                 IconButton(onClick = onRemove) { Icon(Icons.Filled.Close, "Remove ${block.spec.label}") }
             }
             block.spec.params.forEach { param ->
@@ -250,11 +253,23 @@ private fun ParamEditor(param: ParamSpec, value: String, options: ParamOptions, 
         ParamType.PLACE -> ReferenceDropdown(param.label, value, options.places, "No places yet", options.refsLoaded, onChange)
         ParamType.MACRO -> ReferenceDropdown(param.label, value, options.macros, "No macros yet", options.refsLoaded, onChange)
         ParamType.MODE -> ReferenceDropdown(param.label, value, options.modes, "No modes yet", options.refsLoaded, onChange)
-        ParamType.APP -> ReferenceDropdown(
-            param.label, value, options.apps,
-            if (options.appsLoaded) "No apps found" else "Loading apps\u2026",
-            options.appsLoaded, onChange,
-        )
+        ParamType.APP -> AppField(param.label, value, options, onChange)
+    }
+}
+
+@Composable
+private fun AppField(label: String, value: String, options: ParamOptions, onChange: (String) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val selected = options.apps.firstOrNull { it.first == value }?.second
+    val text = when {
+        value.isEmpty() -> "Choose"
+        selected != null -> selected
+        options.appsLoaded -> DELETED
+        else -> value
+    }
+    FieldButton(label, text, value.isNotEmpty() && selected == null && options.appsLoaded) { open = true }
+    if (open) {
+        AppPickerDialog(options.apps, options.appsLoaded, value, onPick = { open = false; onChange(it) }, onDismiss = { open = false })
     }
 }
 
