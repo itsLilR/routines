@@ -1,13 +1,12 @@
 package dev.lilrajoo.routines.ui.water
 
+import dev.lilrajoo.routines.ui.blocks.PickerDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -101,13 +100,15 @@ fun DrinkDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column {
-                        OutlinedButton(onClick = { dayMenu = true }) { Text(dayLabel(day, today)) }
-                        DropdownMenu(expanded = dayMenu, onDismissRequest = { dayMenu = false }) {
-                            (0L..6L).map { today.minusDays(it) }.forEach { d ->
-                                DropdownMenuItem(text = { Text(dayLabel(d, today)) }, onClick = { day = d; dayMenu = false })
-                            }
-                        }
+                    OutlinedButton(onClick = { dayMenu = true }) { Text(dayLabel(day, today)) }
+                    if (dayMenu) {
+                        PickerDialog(
+                            title = "Day",
+                            options = (0L..6L).map { today.minusDays(it) }.map { it.toString() to dayLabel(it, today) },
+                            selected = day.toString(),
+                            onPick = { day = LocalDate.parse(it); dayMenu = false },
+                            onDismiss = { dayMenu = false },
+                        )
                     }
                     OutlinedButton(onClick = { picking = true }) { Text("%02d:%02d".format(time.hour, time.minute)) }
                 }

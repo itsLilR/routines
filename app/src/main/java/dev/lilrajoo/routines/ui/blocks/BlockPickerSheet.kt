@@ -1,5 +1,6 @@
 package dev.lilrajoo.routines.ui.blocks
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -94,7 +95,7 @@ fun BlockPickerSheet(kind: Kind, specs: List<BlockSpec>, onPick: (BlockSpec) -> 
                             color = container,
                             contentColor = content,
                             shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth().clickable { onPick(spec) },
+                            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onPick(spec) },
                         ) {
                             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {

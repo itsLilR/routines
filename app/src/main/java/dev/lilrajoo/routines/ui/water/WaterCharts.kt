@@ -1,5 +1,6 @@
 package dev.lilrajoo.routines.ui.water
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -238,7 +239,7 @@ private fun DayDetails(
         if (drinks.isEmpty()) Text("Nothing logged.", style = MaterialTheme.typography.bodySmall)
         drinks.forEach { d ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onEditDrink(d) }.padding(vertical = 8.dp, horizontal = 4.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { onEditDrink(d) }.padding(vertical = 8.dp, horizontal = 4.dp),
             ) {
                 Text("${d.ml} ml", modifier = Modifier.weight(1f))
                 Text(detailTime.format(Instant.ofEpochMilli(d.timestampMillis).atZone(zone)), style = MaterialTheme.typography.bodyMedium)

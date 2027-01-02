@@ -24,8 +24,6 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -247,7 +245,7 @@ private fun ParamEditor(param: ParamSpec, value: String, options: ParamOptions, 
             label = { Text(param.label) },
             modifier = Modifier.fillMaxWidth(),
         )
-        ParamType.CHOICE -> Dropdown(param.label, value.ifEmpty { "Choose" }, false, param.choices.map { it to it }, onChange)
+        ParamType.CHOICE -> Dropdown(param.label, if (value.isEmpty()) "Choose" else choiceLabel(value), false, value, param.choices.map { it to choiceLabel(it) }, "", onChange)
         ParamType.NUMBER -> NumberSlider(param, value, onChange)
         ParamType.TIME -> TimeField(param.label, value, onChange)
         ParamType.PLACE -> ReferenceDropdown(param.label, value, options.places, "No places yet", options.refsLoaded, onChange)
@@ -289,9 +287,7 @@ private fun ReferenceDropdown(
         itemsKnown -> DELETED
         else -> value
     }
-    Dropdown(label, text, value.isNotEmpty() && selected == null && itemsKnown, items.ifEmpty { listOf("" to emptyText) }) {
-        if (it.isNotEmpty()) onChange(it)
-    }
+    Dropdown(label, text, value.isNotEmpty() && selected == null && itemsKnown, value, items, emptyText, onChange)
 }
 
 @Composable
@@ -314,17 +310,24 @@ private fun FieldButton(label: String, text: String, isError: Boolean, onClick: 
 }
 
 @Composable
-private fun Dropdown(label: String, text: String, isError: Boolean, items: List<Pair<String, String>>, onPick: (String) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        FieldButton(label, text, isError) { open = true }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            items.forEach { (key, itemLabel) ->
-                DropdownMenuItem(text = { Text(itemLabel) }, onClick = { open = false; onPick(key) })
-            }
-        }
+private fun Dropdown(
+    label: String,
+    text: String,
+    isError: Boolean,
+    selected: String,
+    items: List<Pair<String, String>>,
+    emptyText: String,
+    onPick: (String) -> Unit,
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    FieldButton(label, text, isError) { open = true }
+    if (open) {
+        PickerDialog(label, items, selected, onPick = { open = false; onPick(it) }, onDismiss = { open = false }, emptyText = emptyText)
     }
 }
+
+/** "play_pause" -> "Play pause". Only what is shown; the stored value stays as it is. */
+fun choiceLabel(value: String): String = value.replace('_', ' ').replaceFirstChar { it.uppercase() }
 
 @Composable
 private fun NumberSlider(param: ParamSpec, value: String, onChange: (String) -> Unit) {

@@ -1,5 +1,6 @@
 package dev.lilrajoo.routines.ui.places
 
+import androidx.compose.ui.semantics.Role
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -103,7 +104,7 @@ fun PlacesScreen(container: AppContainer, onBack: () -> Unit, modifier: Modifier
 @Composable
 private fun PlaceRow(place: PlaceEntity, areaCount: Int, onOpen: () -> Unit, onDelete: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 8.dp),
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

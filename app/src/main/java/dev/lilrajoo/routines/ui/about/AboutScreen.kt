@@ -1,5 +1,6 @@
 package dev.lilrajoo.routines.ui.about
 
+import androidx.compose.ui.semantics.Role
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -268,7 +269,7 @@ fun AboutScreen(
 
 @Composable
 private fun AboutRow(title: String, subtitle: String?, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall)
     }

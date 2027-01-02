@@ -1,8 +1,11 @@
 package dev.lilrajoo.routines.ui.blocks
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
@@ -53,6 +56,16 @@ val PaletteGradients: List<Pair<Color, Color>> = listOf(
 fun gradientFor(color: Int): Pair<Color, Color> =
     PaletteGradients.firstOrNull { it.first.toArgb() == color } ?: PaletteGradients.first()
 
+/** What a screen reader calls each gradient, in the same order. */
+private val ColourNames = listOf("Indigo", "Teal", "Red", "Orange", "Green", "Purple", "Blue", "Grey")
+
+/** What a screen reader calls an icon; some keys are kept from older icons. */
+private fun iconName(key: String): String = when (key) {
+    "bedtime" -> "Lock"
+    "work" -> "Tool"
+    else -> choiceLabel(key)
+}
+
 /** Icon keys stored on macros and modes, mapped to the icons the app ships. */
 val PaletteIcons: List<Pair<String, ImageVector>> = listOf(
     "star" to Icons.Filled.Star,
@@ -79,13 +92,14 @@ fun iconFor(key: String): ImageVector = PaletteIcons.firstOrNull { it.first == k
 fun ColorPicker(selected: Int, onPick: (Int) -> Unit) {
     val current = gradientFor(selected).first.toArgb()
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PaletteGradients.forEach { (a, b) ->
+        PaletteGradients.forEachIndexed { i, (a, b) ->
             val argb = a.toArgb()
             Box(
-                Modifier.size(40.dp)
+                Modifier.size(48.dp)
+                    .semantics { contentDescription = ColourNames[i] }
+                    .selectable(selected = argb == current, role = Role.RadioButton) { onPick(argb) }
                     .background(Brush.linearGradient(listOf(a, b)), CircleShape)
-                    .then(if (argb == current) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
-                    .clickable { onPick(argb) },
+                    .then(if (argb == current) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier),
             )
         }
     }
@@ -98,17 +112,17 @@ fun IconPicker(selected: String, color: Int, onPick: (String) -> Unit) {
         PaletteIcons.forEach { (key, vector) ->
             val chosen = key == selected || (selected.isEmpty() && key == PaletteIcons.first().first)
             Box(
-                Modifier.size(44.dp)
+                Modifier.size(48.dp)
+                    .selectable(selected = chosen, role = Role.RadioButton) { onPick(key) }
                     .background(
                         if (chosen) Brush.linearGradient(listOf(a, b)) else Brush.linearGradient(
                             listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surfaceVariant),
                         ),
                         RoundedCornerShape(12.dp),
-                    )
-                    .clickable { onPick(key) },
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(vector, contentDescription = key, tint = if (chosen) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(vector, contentDescription = iconName(key), tint = if (chosen) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

@@ -1,5 +1,7 @@
 package dev.lilrajoo.routines.ui.water
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.collectAsState
@@ -240,7 +242,7 @@ fun StreakBadge(container: AppContainer, modifier: Modifier = Modifier) {
         }
     }
     Row(
-        Modifier.clickable { menu = true }.padding(horizontal = 8.dp, vertical = 4.dp)
+        Modifier.clickable(role = Role.Button) { menu = true }.heightIn(min = 48.dp).padding(horizontal = 8.dp)
             .semantics(mergeDescendants = true) { contentDescription = listOfNotNull(streakLabel(s), bestLabel(s), restoreLabel(s)).joinToString(". ") },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),

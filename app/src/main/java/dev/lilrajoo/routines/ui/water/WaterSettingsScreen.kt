@@ -1,5 +1,8 @@
 package dev.lilrajoo.routines.ui.water
 
+import dev.lilrajoo.routines.ui.blocks.PickerDialog
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,8 +18,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -262,13 +263,15 @@ fun timingLabel(minutes: Int): String {
 @Composable
 private fun HourPicker(hour: Int, onPick: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Column {
-        OutlinedButton(onClick = { open = true }) { Text("%02d:00".format(hour)) }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            (0..23).forEach { h ->
-                DropdownMenuItem(text = { Text("%02d:00".format(h)) }, onClick = { open = false; onPick(h) })
-            }
-        }
+    OutlinedButton(onClick = { open = true }) { Text("%02d:00".format(hour)) }
+    if (open) {
+        PickerDialog(
+            title = "Time",
+            options = (0..23).map { it.toString() to "%02d:00".format(it) },
+            selected = hour.toString(),
+            onPick = { open = false; onPick(it.toInt()) },
+            onDismiss = { open = false },
+        )
     }
 }
 
@@ -286,16 +289,21 @@ private fun PlacesSection(container: AppContainer) {
         )
         if (places.isEmpty()) Text("No places defined yet.")
         places.forEach { place ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(
-                    checked = place.id in selected,
-                    onCheckedChange = { checked ->
+            Row(
+                // The whole row ticks the box, and a screen reader reads the name with it.
+                Modifier.fillMaxWidth().toggleable(
+                    value = place.id in selected,
+                    role = Role.Checkbox,
+                    onValueChange = { checked ->
                         scope.launch {
                             container.settings.updateWaterPlaceIds { if (checked) it + place.id else it - place.id }
                             WaterReminders.scheduleNext(context)
                         }
                     },
-                )
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = place.id in selected, onCheckedChange = null, modifier = Modifier.padding(12.dp))
                 Text(place.name)
             }
         }

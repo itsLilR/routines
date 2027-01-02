@@ -1,5 +1,7 @@
 package dev.lilrajoo.routines.ui.rules
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -168,7 +170,7 @@ fun RulesScreen(
                 val isCollapsed = collapsed[category] == true
                 item(key = "cat:$category") {
                     Row(
-                        Modifier.animateItem().fillMaxWidth().clickable { collapsed[category] = !isCollapsed }.padding(top = 12.dp, bottom = 2.dp),
+                        Modifier.animateItem().fillMaxWidth().clickable(role = Role.Button) { collapsed[category] = !isCollapsed }.heightIn(min = 48.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
