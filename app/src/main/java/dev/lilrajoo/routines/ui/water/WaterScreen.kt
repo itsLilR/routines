@@ -1,5 +1,6 @@
 package dev.lilrajoo.routines.ui.water
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
@@ -210,7 +211,7 @@ private fun DrinkRow(drink: DrinkEntity, onUndo: () -> Unit, onClick: () -> Unit
         },
     ) {
         Row(
-            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).clickable(onClick = onClick).padding(vertical = 12.dp),
+            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).clickable(role = Role.Button, onClick = onClick).padding(vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("${drink.ml} ml", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))

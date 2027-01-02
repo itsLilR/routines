@@ -1,5 +1,6 @@
 package dev.lilrajoo.routines.ui.rules
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -85,7 +86,7 @@ fun TemplatesScreen(kind: TemplateKind, onPick: (String) -> Unit, onBack: () -> 
             }
             LazyColumn(Modifier.fillMaxSize()) {
                 items(shown, key = { it.id }) { t ->
-                    Column(Modifier.fillMaxWidth().clickable { onPick(t.id) }.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { onPick(t.id) }.padding(horizontal = 16.dp, vertical = 12.dp)) {
                         Text(t.name, style = MaterialTheme.typography.titleMedium)
                         Text(t.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
